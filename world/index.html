@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Explorer</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="A tap-the-map geography and history game for young children. Kids learn the seven continents and five oceans, find places when a friendly voice asks, match animals to where they live, and travel back in time to find famous landmarks like the pyramids. Bright cartoon world map on a deep blue sea, with stars to earn.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#1565a8;--sea2:#0f4f86;--bg:light-dark(#0d3b66,#081f36);--ink:#fff;--card:light-dark(#fff,#13263c);--cink:light-dark(#16324f,#eaf2fb);--sun:#ffd166;--pink:#ff5c8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;letter-spacing:.03em;word-spacing:.08em;background:var(--bg);color:var(--ink);font:20px/1.5 Andika,Verdana,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;min-height:44px}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1100px;margin:0 auto;padding:12px 12px 28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:4px 0;font-weight:700}
+h1 span{color:var(--sun)}
+#gu,#fs{width:44px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:22px}
+#stars{font-size:22px;color:var(--sun);font-weight:700;white-space:nowrap}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0}
+nav button{border-radius:14px;padding:4px 8px;flex-direction:row!important;justify-content:center;gap:8px!important;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:clamp(17px,2.6vw,22px);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:22px;line-height:1}
+nav button[aria-pressed=true]{background:var(--sun);color:#16324f}
+</style>
+<main>
+<header><h1>World <span>Explorer</span></h1><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a id="back" href="../" style="color:#fff;font-weight:700;text-decoration:none;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 14px">← My trail</a><div id="kids"><span>Explorer:</span></div><div id="stars" aria-live="polite"></div><button id="gu" aria-label="Grown-ups" title="Grown-ups">🔒</button><button id="fs" aria-label="Full screen" title="Full screen">⛶</button></div></header>
+<nav>
+<button data-m="learn" aria-pressed="false"><b>🌍</b>Learn</button>
+<button data-m="find" aria-pressed="false"><b>🔍</b>Find it</button>
+<button data-m="animals" aria-pressed="false"><b>🦘</b>Animals</button>
+<button data-m="history" aria-pressed="false"><b>⏳</b>Time travel</button>
+</nav>
+<style>
+#maps{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+#maps>span{font-weight:700;font-size:18px}
+#maps button{border-radius:999px;padding:4px 14px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:18px;min-height:40px}
+#maps button[aria-pressed=true]{background:#8fd3ff;color:#16324f}
+#maps button.lock{opacity:.55}
+nav button:disabled{opacity:.35;cursor:default}
+.ctx{fill:#cfd8e3;stroke:#7a8ea6;stroke-width:1;pointer-events:none}
+g.region:hover .land,.zone:hover{filter:brightness(1.12)}
+.zone:hover{fill:rgba(255,255,255,.08)}
+.rip{fill:none;stroke:#fff;stroke-width:4;pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{from{r:4;opacity:.9}to{r:46;opacity:0}}
+.spark{pointer-events:none;font-size:30px;animation:spark .9s ease-out forwards}
+@keyframes spark{from{opacity:1;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.2)}}
+g.region.ok{animation:pop .45s ease-out}
+@keyframes pop{40%{transform:scale(1.06)}}
+.stk{cursor:pointer}.stk text{font-size:38px;text-anchor:middle;dominant-baseline:central}
+.stk circle{fill:#fff;stroke:#16324f;stroke-width:2.5;opacity:.92}
+.stk:hover circle{fill:#ffd166}
+.stk.bob{animation:bob .6s ease-out}
+@keyframes bob{30%{transform:translateY(-14px) scale(1.15)}}
+.stk{transform-box:fill-box;transform-origin:center}
+#map.nostk #stk{display:none}
+#mapbox.drag{cursor:grabbing}
+.hitc{fill:transparent;stroke:rgba(255,255,255,.7);stroke-width:2;stroke-dasharray:4 4}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#ffd166;color:#16324f;font-weight:700;font-size:22px;border-radius:16px;padding:10px 20px;z-index:8;display:none}
+#toast.on{display:block}
+</style>
+<div id="maps" aria-label="Maps"></div><div id="toast" role="status"></div>
+<style>
+#kids{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:600px){#kids span{display:none}#kids button{font-size:19px;padding:6px 14px}h1{font-size:28px}}
+#kids span{font-weight:700;font-size:20px}
+#kids button{border-radius:999px;padding:6px 20px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:22px}
+#kids button[aria-pressed=true]{background:#7bd389;color:#16324f}
+#kids.need{animation:wig .4s 2}
+</style>
+
+<style>
+#card{display:flex;align-items:center;gap:12px;padding:6px 12px!important;min-height:0!important;background:light-dark(#fffdf3,#13263c);color:var(--cink);border-radius:20px;padding:10px 14px;min-height:84px}
+#pic{font-size:40px;line-height:1;flex:none;width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+#pic svg{width:48px;height:48px}
+#say{flex:1;font-size:clamp(22px,4.6vw,32px);font-weight:700;line-height:1.4}
+#again{flex:none;width:52px;height:52px;border-radius:50%;background:var(--pink);color:#fff;font-size:24px}
+#again[hidden]{display:none}
+</style>
+<div id="testbar" role="status"><span>Grown-up test mode: the right answer has a dashed pink outline. Nothing is saved.</span><button id="testoff">Turn off</button></div>
+<div id="card"><div id="pic">🧭</div><div id="say" aria-live="polite">Pick a game to start exploring!</div><button id="again" hidden aria-label="Hear it again">🔊</button></div>
+
+<style>
+#mapbox{position:relative;margin:8px auto 0;overflow:auto;border-radius:20px;overflow:hidden;background:var(--sea)}
+#map{display:block;width:100%;height:auto;touch-action:manipulation}
+#zoom{position:absolute;right:max(8px,calc((100% - var(--mbw,100%)) / 2 + 8px));top:16px;z-index:2;width:52px;height:52px;border-radius:50%;background:#ffd166;color:#16324f;font-size:30px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#mapbox.zoomed{max-width:100%!important;height:var(--mh,60vh);min-height:300px}
+#mapbox.zoomed #map{width:220%;max-width:none}
+.land{stroke:#0b3a63;stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:filter .2s}
+.zone{fill:transparent;cursor:pointer}
+.zone.ok{fill:rgba(255,209,102,.45)}
+g.ok .land{stroke:#fff;stroke-width:8;paint-order:stroke;filter:brightness(1.12)}
+g.no{animation:wig .4s}
+.zone.no{fill:rgba(255,92,138,.35)}
+g.peek .land{stroke:#ff5c8a;stroke-width:6;stroke-dasharray:12 7;paint-order:stroke}
+.zone.peek{fill:rgba(255,92,138,.22)}
+#testbar{display:none;margin:0 0 10px;border-radius:14px;padding:8px 14px;background:#ff5c8a;color:#fff;font-weight:700;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#testbar.on{display:flex}#testbar button{border-radius:12px;background:#fff;color:#b0123f;font-weight:700;padding:4px 14px;min-height:40px}
+@keyframes wig{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+g.region{transform-box:fill-box;transform-origin:center}
+.lbl{font:700 30px Andika,Verdana,sans-serif;letter-spacing:.02em;fill:#16324f;stroke:#fff;stroke-width:5px;paint-order:stroke;pointer-events:none;text-anchor:middle}
+.lbl.sea{fill:#fff;stroke:#0f4f86;stroke-width:6px;font-size:26px}
+#map.nolabels .lbl{display:none}
+.hint{font-size:16px;opacity:.85;margin:8px 4px 0}
+@media(orientation:portrait) and (max-width:600px){.hint.turn{display:block}}
+.hint.turn{display:none}
+</style>
+<div id="mapwrap" style="position:relative"><button id="zoom" aria-label="Zoom in on the map" aria-pressed="false" title="Zoom">＋</button><div id="mapbox">
+<svg id="map" class="nolabels nostk" viewBox="0 -30 1000 545" role="img" aria-label="World map with continents and oceans">
+<g id="oceans">
+<polygon class="zone" data-id="arctic" points="0,-30 1000,-30 1000,62 0,62"/>
+<polygon class="zone" data-id="southern" points="0,398 1000,398 1000,490 0,490"/>
+<polygon class="zone" data-id="pacific" points="0,62 140,62 150,120 200,200 260,240 280,300 290,398 0,398"/>
+<polygon class="zone" data-id="pacific" points="870,62 1000,62 1000,398 935,398 935,360 905,240 860,240 860,180"/>
+<polygon class="zone" data-id="atlantic" points="290,62 470,62 470,140 450,190 520,250 560,360 562,398 300,398 410,260 268,190 330,110"/>
+<polygon class="zone" data-id="indian" points="600,220 700,190 760,200 800,280 830,300 865,365 935,360 935,398 562,398 560,360 620,300"/>
+</g>
+<g id="lands"></g>
+<g id="labels"></g>
+<g id="lvl"></g>
+<g id="stk"></g>
+<g id="fx"></g>
+</svg>
+</div>
+</div><p class="hint turn">Tip: turn the phone sideways for a bigger map.</p>
+
+</main>
+
+<style>
+#win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,31,54,.75);z-index:5;padding:20px}
+#win.on{display:flex}
+#win div{background:var(--card);color:var(--cink);border-radius:24px;padding:24px;text-align:center;max-width:420px;width:100%}
+#win h2{font-size:40px;margin:0 0 6px}
+#win p{font-size:30px;margin:6px 0 16px;color:#e0a100}
+#win button{background:var(--pink);color:#fff;border-radius:16px;padding:10px 24px;font-size:24px;font-weight:700}
+.cf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:6;animation:fall 2.4s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<div id="win" role="dialog" aria-modal="true"><div><h2>You did it!</h2><p id="winstars"></p><button id="replay">Play again</button></div></div>
+
+<style>
+#pin,#par{position:fixed;inset:0;display:none;background:rgba(8,31,54,.85);z-index:7;padding:16px;overflow:auto}
+#pin.on{display:flex;align-items:center;justify-content:center}#par.on{display:block}
+.box{background:var(--card);color:var(--cink);border-radius:24px;padding:20px;width:100%;max-width:360px;text-align:center}
+#par .box{max-width:760px;margin:0 auto;text-align:left}
+.box h2{margin:0 0 8px;font-size:30px}
+#dots{font-size:34px;letter-spacing:.3em;margin:4px 0 12px;min-height:44px}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#pad button{font-size:30px;font-weight:700;border-radius:16px;background:light-dark(#e8f0f8,#22384f);color:inherit;min-height:64px}
+.row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.btn{border-radius:14px;padding:8px 18px;background:var(--pink);color:#fff;font-weight:700;font-size:20px}
+.btn.alt{background:light-dark(#e8f0f8,#22384f);color:inherit}
+.btn[aria-pressed=true]{background:#7bd389;color:#16324f}
+.wk{border-top:2px solid light-dark(#e3eaf2,#2a425c);padding-top:10px;margin-top:12px}
+.wk h3{margin:0 0 6px;font-size:22px}
+.bars div{display:grid;grid-template-columns:7.5em 1fr 4.5em;gap:8px;align-items:center;margin:6px 0;font-size:18px}
+.bars i{display:block;height:16px;border-radius:8px;background:light-dark(#e3eaf2,#2a425c);overflow:hidden}.bars i b{display:block;height:100%;background:#1565a8}
+.tag{display:inline-block;border-radius:999px;padding:2px 12px;margin:3px;font-size:17px;background:#ffe3ea;color:#8a1538}
+.tag.ok{background:#dff5e6;color:#14532d}
+.muted{opacity:.75;font-size:17px}
+#prints a,.wk a{color:light-dark(#0b5a8f,#8fd3ff);font-weight:700}
+.pc{border:2px solid light-dark(#e3eaf2,#2a425c);border-radius:16px;padding:10px 14px;margin:8px 0}
+.pc h4{margin:0 0 4px;font-size:20px}.pc ul{margin:4px 0 0;padding-left:22px}.pc li{margin:3px 0}
+</style>
+<div id="pin" role="dialog" aria-modal="true" aria-label="Grown-ups code"><div class="box"><h2>Grown-ups</h2><div class="muted">Type the code</div><div id="dots"></div><div id="pad"></div><button class="btn alt" id="pinx" style="margin-top:12px;width:100%">Back to the game</button></div></div>
+<div id="par" role="dialog" aria-modal="true" aria-label="Grown-ups"><div class="box">
+<div class="row2"><h2>Grown-ups</h2><button class="btn" id="parx">Done</button></div>
+<div class="wk" style="border:0;margin-top:0;padding-top:0"><h3>To print this week</h3><div id="prints"><p class="muted">Loading…</p></div>
+<p class="muted" style="margin-bottom:0">Always here: <a href="https://claude.ai/artifact/Sc3yGdLRJb24KWynyE7FAx" target="_blank" rel="noopener">World Explorer Workbook</a> · <a href="https://claude.ai/artifact/4nLJpNuDXC5t7XaTAXQpYp" target="_blank" rel="noopener">Science &amp; History Notebooks</a> · <a href="https://claude.ai/artifact/4gpCjxcztNAQkUa5YZ4sfb" target="_blank" rel="noopener">Me on the Map</a></p></div>
+<div class="row2" style="justify-content:flex-start"><span>Child:</span><span id="pk"></span></div>
+<div id="pdata"><p class="muted">Loading…</p></div>
+<div class="wk"><h3>Check that everything works</h3>
+<div class="row2" style="justify-content:flex-start"><button class="btn alt" id="tmode">Start test mode</button><button class="btn alt" id="tsnd">Test all sounds</button><button class="btn alt" id="tsave">Test saving</button></div>
+<p id="tout" class="muted" aria-live="polite">Test mode lets you play every game yourself: it shows the right answer and keeps your answers off the boys' records.</p></div>
+<div class="wk"><h3>Maps</h3><p class="muted">Maps open by themselves: Continents first, then US states, then one continent at a time. Tap a map to open or close it for this child yourself.</p><div class="row2" style="justify-content:flex-start" id="pmaps"></div></div>
+<div class="wk"><h3>Questions in a round</h3><div class="row2" style="justify-content:flex-start" id="rl"></div></div>
+<div class="wk muted">The geography worksheet for the boys is made every Sunday at 5:23 pm from this week's play. Kids' answers only count when their name is picked.</div>
+</div></div>
+<script>
+/* Echoledge time limit: each section (math, read, geo) gets at most 15 minutes of real work a day.
+   Time counts only while the page is on screen and the child tapped or typed in the last 90 seconds.
+   Shared by every page on the site through localStorage (same web address). */
+window.ELT = (function () {
+  var LIM = 15 * 60000, IDLE = 90000, STEP = 5000;
+  var sec = null, id = null, last = Date.now(), cb = null, iv = null;
+  function day() { return new Date().toDateString(); }
+  function rd(k) { try { var o = JSON.parse(localStorage.getItem(k) || "{}"); return o.d === day() ? o : { d: day() }; } catch (e) { return { d: day() }; } }
+  function wr(k, o) { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} }
+  function used(i, s) { var o = rd("echoledge-time"); return ((o[i || id] || {})[s || sec]) || 0; }
+  function add(ms) { var o = rd("echoledge-time"); o[id] = o[id] || {}; o[id][sec] = (o[id][sec] || 0) + ms; wr("echoledge-time", o); }
+  function done(i, s) { var o = rd("echoledge-done"); return !!((o[i] || {})[s]); }
+  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); return true; }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (e) { addEventListener(e, function () { last = Date.now(); }, { passive: true, capture: true }); });
+  function up() { stop(); markDone(id, sec, "time"); if (cb) cb(); }
+  function start(s, i, onUp) {
+    if (!i) return; sec = s; id = i; cb = onUp; last = Date.now(); stop();
+    if (used() >= LIM) { up(); return; }
+    iv = setInterval(function () { if (document.hidden || Date.now() - last > IDLE) return; add(STEP); if (used() >= LIM) up(); }, STEP);
+  }
+  function stop() { clearInterval(iv); iv = null; }
+  function wall(title, msg) {
+    if (document.getElementById("elt-wall")) return;
+    var d = document.createElement("div"); d.id = "elt-wall";
+    d.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(20,40,60,.92);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif");
+    d.innerHTML = '<div style="background:#fff;border-radius:24px;padding:28px 24px;max-width:440px;text-align:center;color:#1d2b36;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+      + '<div style="font-size:64px">⏰</div><h1 style="margin:8px 0;font-size:1.6rem">' + title + '</h1><p style="font-size:1.15rem;margin:0 0 18px">' + msg + '</p>'
+      + '<button id="elt-back" style="font-size:1.2rem;font-weight:700;border:0;border-radius:16px;padding:14px 24px;background:#2f8f5b;color:#fff;cursor:pointer">← Back to my trail</button></div>';
+    document.body.appendChild(d);
+    document.getElementById("elt-back").onclick = function () { try { window.close(); } catch (e) {} setTimeout(function () { location.href = "../"; }, 300); };
+    try { speechSynthesis.cancel(); } catch (e) {}
+    try { var u = new SpeechSynthesisUtterance(title + " " + msg); u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
+  }
+  return { start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+})();
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const REG={
+namerica:{n:"North America",c:"#ff9f43",l:[215,130],p:["33,67 67,53 111,56 153,56 194,47 236,50 272,58 278,75 250,89 264,97 283,106 306,86 322,83 344,106 317,125 306,133 289,153 275,164 278,181 269,169 250,167 231,175 231,189 250,192 258,192 256,206 269,222 283,228 261,217 244,208 208,194 194,186 181,167 172,156 156,139 156,117 133,97 111,83 78,86 61,92 42,83","347,22 417,19 444,42 439,56 383,83 361,72 347,50 306,33"]},
+samerica:{n:"South America",c:"#7bd389",l:[335,295],p:["283,228 300,217 328,219 356,236 403,264 403,275 392,292 386,311 367,322 353,342 339,356 325,364 319,378 311,394 306,403 294,389 297,361 300,333 306,300 289,289 275,264 278,250"]},
+europe:{n:"Europe",c:"#c39bd3",l:[560,100],p:["472,150 475,131 494,128 486,117 506,108 514,103 522,92 514,78 533,67 556,56 583,53 617,61 667,61 667,111 639,122 617,128 611,136 578,136 567,144 564,150 556,139 550,139 542,144 533,133 522,128 508,131 500,142 494,150","486,111 503,108 494,94 492,89 483,89 486,97 492,100","472,106 483,106 483,97 472,100"]},
+africa:{n:"Africa",c:"#ffd166",l:[555,255],p:["453,192 456,172 472,167 483,150 528,147 531,158 556,164 589,164 592,172 600,189 608,206 619,217 642,217 642,222 633,236 611,258 608,278 614,292 597,311 592,322 583,336 556,347 550,342 542,325 533,297 536,283 525,253 525,239 514,233 494,236 478,239 464,228 453,211","622,286 639,292 631,319 622,314"]},
+asia:{n:"Asia",c:"#ef6f6c",l:[760,110],p:["667,61 694,47 722,47 778,33 814,44 861,50 917,53 972,56 1000,61 1000,69 972,83 944,83 933,108 897,86 875,97 889,117 867,131 856,144 850,153 839,139 828,144 839,167 828,183 806,192 800,206 803,217 792,225 778,214 778,231 786,247 772,228 769,206 756,189 744,189 722,208 717,228 703,200 700,189 686,181 658,181 664,189 644,203 619,214 608,194 597,172 594,164 600,150 583,150 575,147 578,136 611,136 617,128 639,122 667,111","861,164 875,156 889,150 894,139 892,125 900,128 889,136 878,147 864,153","803,247 825,231 831,247 822,261 806,258","764,236 772,239 794,264 789,267 778,253","792,267 817,269 817,273 794,271"]},
+australia:{n:"Australia",c:"#f7a6c8",l:[870,328],p:["817,311 817,344 828,347 844,342 867,339 883,347 892,355 908,355 917,353 925,328 925,319 906,303 894,281 892,297 878,283 864,281 850,289 839,300","861,253 889,258 917,278 889,275 878,264","978,347 994,355 986,364 964,378 972,372"]},
+antarctica:{n:"Antarctica",c:"#f4f8fb",l:[640,505],p:["0,483 80,477 160,470 240,475 300,455 333,440 340,450 400,473 500,477 600,471 700,465 800,467 900,473 1000,480 1000,515 0,515"]},
+pacific:{n:"Pacific Ocean",sea:1,l:[120,260]},
+atlantic:{n:"Atlantic Ocean",sea:1,l:[420,385]},
+indian:{n:"Indian Ocean",sea:1,l:[700,370]},
+arctic:{n:"Arctic Ocean",sea:1,l:[560,15]},
+southern:{n:"Southern Ocean",sea:1,l:[170,440]}};
+const IDS=Object.keys(REG);
+const ANIMALS=[["kangaroo","🦘","kangaroos","australia"],["koala","🐨","koalas","australia"],["penguin","🐧","penguins","antarctica"],["panda","🐼","pandas","asia"],["tiger","🐅","tigers","asia"],["lion","🦁","lions","africa"],["giraffe","🦒","giraffes","africa"],["zebra","🦓","zebras","africa"],["sloth","🦥","sloths","samerica"],["llama","🦙","llamas","samerica"],["bison","🦬","bison","namerica"],["raccoon","🦝","raccoons","namerica"],["polarbear","🐻‍❄️","polar bears","arctic"]];
+const PYR='<svg viewBox="0 0 64 64"><rect x="0" y="50" width="64" height="14" fill="#f2c46d"/><polygon points="6,52 30,14 54,52" fill="#e0a83a"/><polygon points="30,14 54,52 40,52" fill="#b9802a"/><polygon points="40,52 52,32 62,52" fill="#e0a83a"/></svg>';
+const WALL='<svg viewBox="0 0 64 64"><path d="M0 50 L14 34 L30 40 L46 22 L64 28 L64 40 L46 34 L30 52 L14 46 L0 60Z" fill="#a0785a"/><path d="M14 34v-5h4v4h4v-3h4v8M46 22v-5h4v4h4v-3h4v8" stroke="#7a5a43" stroke-width="2" fill="#a0785a"/></svg>';
+const STONE='<svg viewBox="0 0 64 64"><rect x="0" y="52" width="64" height="12" fill="#8cc06b"/><g fill="#8d97a3"><rect x="6" y="26" width="10" height="27" rx="2"/><rect x="27" y="22" width="10" height="31" rx="2"/><rect x="48" y="26" width="10" height="27" rx="2"/><rect x="3" y="19" width="36" height="8" rx="2"/><rect x="25" y="19" width="36" height="8" rx="2" fill="#7a8490"/></g></svg>';
+const HIST=[["pyramids",PYR,"africa","The pyramids were built in Egypt. Where is Egypt?"],["wall",WALL,"asia","The Great Wall was built in China. Where is China?"],["taj","🕌","asia","The Taj Mahal is in India. Where is India?"],["colosseum","🏟️","europe","The Colosseum is in Rome, Italy. Where is Italy?"],["stonehenge",STONE,"europe","Stonehenge is a circle of giant stones in England. Where is England?"],["machu","⛰️","samerica","The Inca built Machu Picchu in the mountains of Peru. Where is Peru?"],["liberty","🗽","namerica","The Statue of Liberty stands in New York. Where is New York?"],["plane","✈️","namerica","The Wright brothers flew the first airplane in North Carolina. Where is that?"],["moai","🗿","pacific","The Moai statues are on a tiny island near South America. Which ocean is it in?"],["pole","🚩","antarctica","Explorers raced to reach the South Pole. Where is it?"],["opera","🎭","australia","The Sydney Opera House has a roof like sails. Where is Sydney?"]];
+const HANS={pyramids:"Egypt is in Africa. The pyramids are more than 4,000 years old!",wall:"China is in Asia. People built the Great Wall over hundreds of years.",taj:"India is in Asia. An emperor built the Taj Mahal almost 400 years ago.",colosseum:"Italy is in Europe. The Colosseum is almost 2,000 years old.",stonehenge:"England is in Europe. People set up those stones thousands of years ago.",machu:"Peru is in South America. Machu Picchu is more than 500 years old.",liberty:"New York is in North America. France gave the statue as a gift.",plane:"It's in North America. That first flight was more than 100 years ago.",moai:"The Moai are on Easter Island, in the Pacific Ocean.",pole:"The South Pole is in Antarctica. Explorers first got there more than 100 years ago.",opera:"Sydney is in Australia. The Opera House is about 50 years old."};
+const FACTS={africa:"It has the Sahara, the biggest hot desert. Lions and giraffes live here.",asia:"The biggest continent. Mount Everest, the tallest mountain, is here.",europe:"Lots of countries close together, and many old castles.",namerica:"The United States, Canada and Mexico are here.",samerica:"Home of the Amazon, the biggest rainforest.",australia:"A continent and a country! Kangaroos and koalas live here.",antarctica:"The coldest place on Earth, covered in ice. Penguins live here.",pacific:"The biggest and deepest ocean.",atlantic:"Between the Americas, and Europe and Africa.",indian:"The warmest ocean.",arctic:"The smallest, coldest ocean. Polar bears hunt on its ice.",southern:"It goes all the way around Antarctica."};
+let ROUND=8;try{ROUND=+localStorage.getItem("we-round")||8}catch(e){}
+
+// draw map
+$("lands").innerHTML=IDS.filter(k=>!REG[k].sea).map(k=>`<g class="region" data-id="${k}">${REG[k].p.map(p=>`<polygon class="land" points="${p}" fill="${REG[k].c}"/>`).join("")}</g>`).join("");
+$("labels").innerHTML=IDS.map(k=>`<text class="lbl${REG[k].sea?" sea":""}" x="${REG[k].l[0]}" y="${REG[k].l[1]}">${REG[k].n}</text>`).join("");
+
+// audio
+let cur=null,last="";
+function play(key){return new Promise(res=>{try{if(cur){cur.pause();cur.onended=null}}catch(e){}last=key;const a=new Audio("audio/"+key+".mp3");cur=a;let done=false;const fin=()=>{if(!done){done=true;res()}};a.onended=fin;a.onerror=fin;a.play().catch(fin);setTimeout(fin,9000)})}
+$("again").onclick=()=>{if(last)play(last)};
+
+// who's playing + weekly progress (saved for the Sunday worksheet)
+let KID="",KIDID="";try{KID=localStorage.getItem("we-kid")||"";KIDID=localStorage.getItem("we-kidid")||""}catch(e){}
+{const q=new URLSearchParams(location.search);if(q.get("kid")){KID=q.get("kid");KIDID=q.get("id")||"";try{localStorage.setItem("we-kid",KID);localStorage.setItem("we-kidid",KIDID);const all=JSON.parse(localStorage.getItem("we-kids")||"{}");all[KID]=KIDID;localStorage.setItem("we-kids",JSON.stringify(all))}catch(e){}}}
+const KNOWN=(()=>{try{return Object.keys(JSON.parse(localStorage.getItem("we-kids")||"{}"))}catch(e){return []}})();
+$("kids").insertAdjacentHTML("beforeend",(KNOWN.length?KNOWN:[KID]).filter(Boolean).map(k=>`<button data-k="${k.replace(/[^\w ]/g,"")}">${k.replace(/[<>&"]/g,"")}</button>`).join("")||'<span>open me from Reading Trail</span>');
+/* every finished round goes to the child's report tab in the Reading Trail spreadsheet */
+const RT_API="https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
+const REP_HEAD=["Date","Time","Activity","Minutes","Questions","Right on first try","Result","What he practiced","Needs help with","Notes"];
+function report(act,o){if(!KID||TEST)return;o=o||{};const d=new Date(),pct=o.n?Math.round(100*(o.c||0)/o.n):"";
+ const row=[d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}),d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}),act,o.min??"",o.n??"",pct===""?"":pct+"%",o.result??(pct===""?"":pct>=90?"⭐ Great":pct>=75?"👍 Good":"🔁 Keep practicing"),o.what||"",o.help||"",o.notes||""];
+ const key="we-pend-"+KID;let pend=[];try{pend=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}pend.push(row);try{localStorage.setItem(key,JSON.stringify(pend))}catch(e){}
+ sendRep(key)}
+let repBusy=false;function sendRep(key){if(repBusy)return;let pend=[];try{pend=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}if(!pend.length)return;repBusy=true;const tab=KID.replace(/[\[\]\*\?\/\\:']/g,"").trim().slice(0,50)+" report";
+ fetch(RT_API,{method:"POST",credentials:"omit",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"appendRows",args:[tab,REP_HEAD,JSON.stringify(pend),{kidId:KIDID}],key:(()=>{try{return localStorage.getItem("echoledge-key")||""}catch(e){return ""}})()})}).then(r=>r.json()).then(j=>{if(j&&j.ok){let now=[];try{now=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}try{localStorage.setItem(key,JSON.stringify(now.slice(pend.length)))}catch(e){}}repBusy=false;sendRep(key)}).catch(()=>{repBusy=false;setTimeout(()=>sendRep(key),60000)})}
+setTimeout(()=>{if(KID)sendRep("we-pend-"+KID)},3000);
+let T0=Date.now();
+if(KIDID&&window.ELT)ELT.start("geo",KIDID,()=>{try{report("⏰ World Explorer: 15 minutes done",{result:"⭐ Done",notes:"Stopped at the 15-minute limit for geography today"})}catch(e){}ELT.wall("15 minutes of geography done!","Great exploring today! You finished your trail.")});
+const drawKids=()=>document.querySelectorAll("#kids button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===KID));
+document.querySelectorAll("#kids button").forEach(b=>b.onclick=()=>{KID=b.dataset.k;try{localStorage.setItem("we-kid",KID);KIDID=JSON.parse(localStorage.getItem("we-kids")||"{}")[KID]||"";localStorage.setItem("we-kidid",KIDID)}catch(e){}drawKids();if(typeof loadKS==="function"){loadKS().then(()=>{if(!isU(LEVELS.findIndex(l=>l.id===LVL)))setLevel("world")})}});drawKids();
+let DB=null;try{window.claude?.use?.("db")?.then(d=>{DB=d}).catch(()=>{})}catch(e){}
+const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let pend={},chain=Promise.resolve(),tmr=0;
+let TEST=false;
+function rec(kind,id,ok){if(!KID||TEST)return;const k=KID+"-"+weekKey();const p=pend[k]||(pend[k]={kid:KID,week:weekKey(),items:{},learn:{},rounds:0});
+ if(kind==="learn")p.learn[id]=(p.learn[id]||0)+1;else if(kind==="round")p.rounds++;else{const x=p.items[kind+":"+id]||(p.items[kind+":"+id]={n:0,c:0});x.n++;if(ok)x.c++}
+ clearTimeout(tmr);tmr=setTimeout(flush,1500)}
+function flush(){if(!DB)return;const all=pend;pend={};for(const k in all){const p=all[k];chain=chain.then(async()=>{const ref=DB.doc("progress/"+k);const s=await ref.get();if(s.metadata&&s.metadata.fromCache)throw 0;
+ const o=s.exists?JSON.parse(JSON.stringify(s.data())):{kid:p.kid,week:p.week,items:{},learn:{},rounds:0};o.items=o.items||{};o.learn=o.learn||{};
+ for(const i in p.items){const x=o.items[i]||(o.items[i]={n:0,c:0});x.n+=p.items[i].n;x.c+=p.items[i].c}for(const i in p.learn)o.learn[i]=(o.learn[i]||0)+p.learn[i];
+ o.rounds=(o.rounds||0)+p.rounds;o.updated=new Date().toISOString();await ref.set(o)}).catch(()=>{const q=pend[k]||(pend[k]={kid:p.kid,week:p.week,items:{},learn:{},rounds:0});for(const i in p.items){const x=q.items[i]||(q.items[i]={n:0,c:0});x.n+=p.items[i].n;x.c+=p.items[i].c}for(const i in p.learn)q.learn[i]=(q.learn[i]||0)+p.learn[i];q.rounds+=p.rounds;clearTimeout(tmr);tmr=setTimeout(flush,8000)})}}
+addEventListener("pagehide",flush);
+
+// map levels: continents first, then US states, then one continent of countries at a time
+const LEVELS=[{id:"world",name:"Continents"},{id:"usa",name:"US states",n:50,intro:"Let's learn the fifty states of the United States!"},{id:"samerica",name:"South America",n:12},{id:"europe",name:"Europe",n:14},{id:"africa",name:"Africa",n:12},{id:"asia",name:"Asia",n:12},{id:"oceania",name:"Oceania",n:3,full:"Australia and Oceania"}];
+LEVELS.forEach(l=>{if(!l.intro&&l.id!=="world")l.intro=`Let's learn the countries of ${l.full||l.name}!`});
+const CONT=["africa","asia","europe","namerica","samerica","australia","antarctica"];
+let LVL="world",PL=REG,KS={first:{},manual:[]};const LVC={};const LVM=()=>LEVELS.find(l=>l.id===LVL);
+const isM=i=>{const l=LEVELS[i];if(l.id==="world")return CONT.every(c=>KS.first["world/"+c]);return Object.keys(KS.first).filter(k=>k.startsWith(l.id+"/")).length>=Math.ceil(l.n*.8)};
+const isU=i=>i===0||TEST||KS.manual.includes(LEVELS[i].id)||(!!KID&&isM(i-1)&&isU(i-1));
+function drawMaps(){$("maps").innerHTML="<span>Map:</span>"+LEVELS.map((l,i)=>`<button data-l="${l.id}" class="${isU(i)?"":"lock"}" aria-pressed="${l.id===LVL}" ${isU(i)?"":'aria-label="'+l.name+', locked"'}>${isU(i)?"":"🔒 "}${l.name}</button>`).join("")}
+$("maps").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=LEVELS.findIndex(l=>l.id===b.dataset.l);
+ if(!isU(i)){show("🔒",KID?`Learn the ${LEVELS[i-1].name} map first to open ${LEVELS[i].name}!`:"Pick who's playing to open more maps.","");return}setLevel(b.dataset.l)};
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),4000)}
+async function setLevel(id){setTimeout(showStk,0);if(id===LVL&&id==="world"){drawMaps();return}
+ const W=id==="world";["oceans","lands","labels"].forEach(g=>$(g).style.display=W?"":"none");$("lvl").innerHTML="";
+ document.querySelectorAll('nav button[data-m="animals"],nav button[data-m="history"]').forEach(b=>b.disabled=!W);
+ if(W){LVL="world";PL=REG;$("map").setAttribute("viewBox","0 -30 1000 545");$("mapbox").style.setProperty("--ar",1.835)}
+ else{let J=LVC[id];if(!J){show("⏳","Loading the map…","");try{J=LVC[id]=await (await fetch("levels/"+id+".json")).json()}catch(e){show("⚠️","That map didn't load. Try again.","");return}}
+  LVL=id;PL={};J.shapes.forEach(x=>{if(x.id)PL[x.id]={n:x.n}});const[w,h]=J.vb;$("map").setAttribute("viewBox",`0 0 ${w} ${h}`);$("mapbox").style.setProperty("--ar",w/h);
+  $("lvl").innerHTML=J.shapes.map(x=>x.id?`<g class="region" data-id="${x.id}"><path class="land" d="${x.d}" fill="${x.c}"/></g>`:`<path class="ctx" d="${x.d}"/>`).join("")+J.shapes.filter(x=>x.hit).map(x=>`<circle class="zone hitc" data-id="${x.id}" cx="${x.hit[0]}" cy="${x.hit[1]}" r="18"/>`).join("")}
+ S={mode:"",q:[],i:0,stars:0,tries:0,busy:false};document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed","false"));clearMarks();drawStars();drawMaps();
+ show(W?"🌍":"📍",W?"Pick a game to start exploring!":LVM().intro+" Pick Learn or Find it.",W?"":"lvl_"+LVL);if(!W)play("lvl_"+LVL)}
+function master(key){if(!KID||TEST||KS.first[key])return null;const before=LEVELS.map((l,i)=>isU(i));KS.first[key]=1;saveKS();
+ const i=LEVELS.findIndex((l,j)=>isU(j)&&!before[j]);drawMaps();return i>=0?LEVELS[i]:null}
+let ksT=0;function saveKS(){try{localStorage.setItem("we-ks-"+KID,JSON.stringify(KS))}catch(e){}clearTimeout(ksT);const k=KID,o=JSON.parse(JSON.stringify(KS));ksT=setTimeout(async()=>{try{if(DB)await DB.doc("kids/"+k).set(o)}catch(e){}},1200)}
+async function loadKS(){const k=KID;let loc=null;try{loc=JSON.parse(localStorage.getItem("we-ks-"+k)||"null")}catch(e){}KS=loc||{first:{},manual:[]};drawMaps();
+ for(let t=0;t<10&&!DB;t++)await new Promise(r=>setTimeout(r,500));if(!DB||!k||k!==KID)return;
+ try{const s2=await DB.doc("kids/"+k).get();if(k!==KID||s2.metadata?.fromCache)return;if(s2.exists){const d=s2.data();KS={first:Object.assign({},d.first||{},KS.first),manual:[...new Set([...(d.manual||[]),...(KS.manual||[])])]};if(loc&&Object.keys(loc.first).length>Object.keys(d.first||{}).length)saveKS()}else if(Object.keys(KS.first).length)saveKS()}catch(e){}drawMaps()}
+
+// state
+let S={mode:"",q:[],i:0,stars:0,tries:0,busy:false};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+function show(pic,text,key){$("pic").innerHTML=pic;$("say").textContent=text;$("again").hidden=!key}
+function clearMarks(){document.querySelectorAll(".ok,.no,.peek").forEach(e=>e.classList.remove("ok","no","peek"))}
+function mark(id,c){document.querySelectorAll(`[data-id="${id}"]`).forEach(e=>{e.classList.remove(c);void e.getBoundingClientRect();e.classList.add(c)})}
+function drawStars(){$("stars").textContent=S.mode&&S.mode!=="learn"?`⭐ ${S.stars} / ${S.q.length}`:""}
+function item(){const x=S.q[S.i];if(S.mode==="find"&&LVL!=="world")return{ans:x,pic:"📍",text:`Can you find ${PL[x].n}?`,key:`find_${LVL}_${x}`};if(S.mode==="find")return{ans:x,pic:"🔍",text:`Can you find ${REG[x].sea?"the ":""}${REG[x].n}?`,key:"find_"+x};
+ if(S.mode==="animals"){const a=ANIMALS.find(v=>v[0]===x);return{ans:a[3],pic:a[1],text:`Where do ${a[2]} live?`,key:"where_"+x,yes:"yes_"+x,yt:`Yes! ${a[2][0].toUpperCase()+a[2].slice(1)} live in ${REG[a[3]].sea?"the ":""}${REG[a[3]].n}.`}}
+ const h=HIST.find(v=>v[0]===x);return{ans:h[2],pic:h[1],text:h[3],key:"hq_"+x,yes:"ha_"+x,yt:"Yes! "+HANS[x]}}
+function ask(speak){clearMarks();S.tries=0;S.busy=false;drawStars();const it=item();show(it.pic,it.text,it.key);if(TEST)mark(it.ans,"peek");if(speak)play(it.key)}
+async function start(m){setTimeout(showStk,0);T0=Date.now();if(!KID){const k=$("kids");k.classList.remove("need");void k.offsetWidth;k.classList.add("need")}S={mode:m,q:[],i:0,stars:0,tries:0,busy:false};document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+ $("map").classList.toggle("nolabels",m!=="learn");clearMarks();
+ if(LVL!=="world"&&(m==="animals"||m==="history"))return;
+ if(m==="learn"&&LVL!=="world"){drawStars();show("📍",LVM().intro+" Tap a place to hear its name.","lvl_"+LVL);play("lvl_"+LVL);return}
+ if(m==="learn"){drawStars();show("🌍","There are 7 continents and 5 oceans. Tap one to learn about it!","hi_learn");play("hi_learn");return}
+ if(m==="find"&&LVL!=="world"){const ids=Object.keys(PL),un=shuffle(ids.filter(i=>!KS.first[LVL+"/"+i])),dn=shuffle(ids.filter(i=>KS.first[LVL+"/"+i]));S.q=[...un,...dn].slice(0,ROUND);drawStars();show("📍",LVM().intro,"lvl_"+LVL);S.busy=true;await play("lvl_"+LVL);if(S.mode===m)ask(true);return}
+ S.q=m==="find"?shuffle(IDS).slice(0,ROUND):m==="animals"?shuffle(ANIMALS.map(a=>a[0])).slice(0,ROUND):shuffle(HIST.map(h=>h[0])).slice(0,ROUND);
+ drawStars();const hi={find:"hi_find",animals:"hi_animals",history:"hi_history"}[m];
+ show({find:"🔍",animals:"🐾",history:"⏳"}[m],{find:"Let's find places on the map!",animals:"Let's find where the animals live!",history:"Let's travel back in time!"}[m],hi);
+ S.busy=true;await play(hi);if(S.mode===m)ask(true)}
+async function tap(id){
+ if(!S.mode){start("learn");return}
+ if(S.mode==="learn"&&LVL!=="world"){clearMarks();mark(id,"ok");rec("learn",LVL+"/"+id);show("📍",PL[id].n,"name_"+LVL+"_"+id);play("name_"+LVL+"_"+id);return}
+ if(S.mode==="learn"){clearMarks();mark(id,"ok");rec("learn",id);show(REG[id].sea?"🌊":"📍",`${REG[id].n}: ${FACTS[id]}`,"fact_"+id);play("fact_"+id);return}
+ if(S.busy)return;const it=item(),m=S.mode;
+ if(id===it.ans){S.busy=true;burst(LASTEV);if(S.tries===0)S.ft=(S.ft||0)+1;else (S.miss=S.miss||[]).push(it.text.replace(/^Can you find |^Where do |\?$/g,""));const qk=(LVL==="world"?"":LVL+"/")+S.q[S.i];rec(m,qk,S.tries===0);let nu=null;if(m==="find"&&S.tries===0)nu=master(LVL+"/"+S.q[S.i]);mark(id,"ok");if(S.tries<2)S.stars++;drawStars();
+  if(it.yes){$("say").textContent=it.yt;await play(it.yes)}else{const g=pick(["good1","good2","good3","good4"]);await play(g);await new Promise(r=>setTimeout(r,300))}
+  if(nu){report("🌎 World Explorer: new map unlocked",{what:nu.name});toast("New map unlocked: "+nu.name+"!");$("say").textContent="Hooray! You unlocked a new map: "+nu.name+"!";await play("unlock")}
+  if(S.mode!==m)return;S.i++;if(S.i>=S.q.length){rec("round");return win()}ask(true)}
+ else{S.tries++;mark(id,"no");if(S.tries>=2){mark(it.ans,"ok");play("here")}else play(pick(["try1","try2"]))}}
+function win(){try{const M={find:"Find it",animals:"Animals",history:"Time travel"};report("🌎 World Explorer: "+(M[S.mode]||S.mode),{min:Math.max(1,Math.round((Date.now()-T0)/60000)),n:S.q.length,c:S.ft||0,what:(LVM()||{}).name+" map",help:(S.miss||[]).slice(0,10).join(", "),notes:"⭐ "+S.stars+" of "+S.q.length+" stars"})}catch(e){}$("winstars").textContent="⭐".repeat(S.stars)+(S.stars<S.q.length?"☆".repeat(S.q.length-S.stars):"");$("win").classList.add("on");play("done");
+ if(!matchMedia("(prefers-reduced-motion:reduce)").matches)for(let i=0;i<40;i++){const c=document.createElement("span");c.className="cf";c.style.left=Math.random()*100+"vw";c.style.background=pick(["#ffd166","#ff5c8a","#7bd389","#8fd3ff","#ff9f43"]);c.style.animationDelay=Math.random()*.8+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),3500)}}
+$("replay").onclick=()=>{$("win").classList.remove("on");start(S.mode)};
+$("map").addEventListener("click",e=>{if(e.target.closest(".stk"))return;ripple(e);LASTEV=e;const t=e.target.closest("[data-id]");if(t)tap(t.dataset.id)});let LASTEV=null;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>start(b.dataset.m));
+
+$("fs").onclick=()=>{try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen().catch(()=>{$("fs").hidden=true})}catch(e){$("fs").hidden=true}};
+// grown-ups area (a kid lock, not a password)
+const CODE="0121";let typed="";
+const LM={pyramids:"Pyramids",wall:"Great Wall",taj:"Taj Mahal",colosseum:"Colosseum",stonehenge:"Stonehenge",machu:"Machu Picchu",liberty:"Statue of Liberty",plane:"First airplane",moai:"Moai statues",pole:"South Pole",opera:"Sydney Opera House"};
+$("pad").innerHTML=[1,2,3,4,5,6,7,8,9,"⌫",0,"✓"].map(k=>`<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k==="✓"?"Enter":k}">${k}</button>`).join("");
+const dots=()=>{$("dots").textContent="●".repeat(typed.length)+"○".repeat(4-typed.length)};
+$("gu").onclick=()=>{typed="";dots();$("pin").classList.add("on")};
+$("pinx").onclick=()=>$("pin").classList.remove("on");
+$("pad").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;
+ if(k==="⌫")typed=typed.slice(0,-1);else if(k!=="✓"&&typed.length<4)typed+=k;dots();
+ if(typed.length===4||k==="✓"){if(typed===CODE){$("pin").classList.remove("on");openPar()}else if(typed.length===4){$("dots").textContent="Try again";typed="";setTimeout(dots,900)}}};
+let PK=KID||KNOWN[0]||"";
+const nm=(mode,id)=>mode==="find"?REG[id]?.n:mode==="animals"?(ANIMALS.find(a=>a[0]===id)||[])[2]:LM[id];
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function prevWeek(k){const d=new Date(k+"T12:00:00");d.setDate(d.getDate()-7);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function weekHtml(title,o){if(!o)return`<div class="wk"><h3>${title}</h3><p class="muted">No play recorded.</p></div>`;
+ const M={find:"Find it",animals:"Animals",history:"Time travel"},by={};for(const k in o.items||{}){const[m,id]=k.split(":");(by[m]=by[m]||[]).push([id,o.items[k]])}
+ let bars="",hard=[],good=[];for(const m of["find","animals","history"]){const L=by[m]||[];if(!L.length)continue;let n=0,c=0;for(const[id,x]of L){n+=x.n;c+=x.c;(x.c/x.n<.8?hard:good).push(nm(m,id))}
+  const pc=Math.round(100*c/n);bars+=`<div><span>${M[m]}</span><i><b style="width:${pc}%"></b></i><span>${pc}% (${n})</span></div>`}
+ const lt=Object.values(o.learn||{}).reduce((a,b)=>a+(+b||0),0);
+ return`<div class="wk"><h3>${title}</h3><p class="muted">${+o.rounds||0} rounds finished · ${lt} Learn taps · % right on the first try (questions)</p><div class="bars">${bars||'<p class="muted">No quiz answers yet.</p>'}</div>
+ ${hard.length?`<p><b>Still tricky:</b><br>${hard.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</p>`:""}${good.length?`<p><b>Got it:</b><br>${good.map(t=>`<span class="tag ok">${esc(t)}</span>`).join("")}</p>`:""}</div>`}
+const lnk=(u,t)=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:"";
+async function loadPrints(){if(!DB){$("prints").innerHTML='<p class="muted">Weekly printables are in your Claude chat. Every round the boys play is in their report tab in the Reading Trail spreadsheet.</p>';return}
+ try{const q=await DB.collection("printables").get();const L=q.docs.map(d=>d.data()).filter(d=>d&&d.week).sort((a,b)=>String(b.week).localeCompare(String(a.week))).slice(0,3);
+  if(!L.length){$("prints").innerHTML='<p class="muted">The first week\'s worksheet, activities and read-aloud book show up here on Sunday evening.</p>';return}
+  $("prints").innerHTML=L.map((d,i)=>{const b=d.book||{};return`<div class="pc"><h4>${i?"Week of ":"This week · "}${esc(d.week)}</h4>
+  ${d.worksheet?.url?`<p style="margin:4px 0">📝 ${lnk(d.worksheet.url,d.worksheet.title||"Geography worksheets")} <span class="muted">(open, then Share › Export › PDF to print)</span></p>`:""}
+  ${b.title?`<p style="margin:8px 0 2px">📚 <b>Read-aloud: ${esc(b.title)}</b>${b.author?" by "+esc(b.author):""}</p>${b.why?`<p class="muted" style="margin:0">${esc(b.why)}</p>`:""}<p style="margin:4px 0">${[lnk(b.audible,"Audible"),lnk(b.youtube,"YouTube read-aloud"),lnk(b.library,"Library")].filter(Boolean).join(" · ")}</p>`:""}
+  ${(d.videos||[]).length?`<p style="margin:8px 0 2px">🎬 <b>Watch together, then notebook</b></p><ul>${d.videos.map(v=>`<li>${v.for?"<b>"+esc(v.for[0].toUpperCase()+v.for.slice(1))+":</b> ":""}${lnk(v.url,v.title||"Video")}${v.channel?" · "+esc(v.channel):""}${v.minutes?" · "+esc(v.minutes)+" min":""}</li>`).join("")}</ul>`:""}
+  ${d.notebook?.url?`<p style="margin:4px 0">📓 ${lnk(d.notebook.url,"This week's notebook pages")}${d.notebook.science?" · Science: "+esc(d.notebook.science):""}${d.notebook.history?" · History: "+esc(d.notebook.history):""}</p>`:""}
+  ${(d.activities||[]).length?`<p style="margin:8px 0 0">✂️ <b>Hands-on activities</b></p><ul>${d.activities.map(a=>`<li><b>${esc(a.title)}</b>${a.how?": "+esc(a.how):""}</li>`).join("")}</ul>`:""}</div>`}).join("")
+ }catch(e){$("prints").innerHTML='<p class="muted">Couldn\'t load the printables right now.</p>'}}
+async function loadPar(){drawPM();loadPrints();$("pk").innerHTML=(KNOWN.length?KNOWN:[KID]).filter(Boolean).map(k=>`<button class="btn alt" data-pk="${k}" aria-pressed="${k===PK}">${k}</button>`).join(" ");
+ if(!DB){$("pdata").innerHTML='<p class="muted">Progress is in the Reading Trail spreadsheet: each boy\'s report tab has a row for every World Explorer round.</p>';return}
+ $("pdata").innerHTML='<p class="muted">Loading…</p>';flush();await new Promise(r=>setTimeout(r,800));
+ try{const w=weekKey(),[a,b]=await Promise.all([DB.doc("progress/"+PK+"-"+w).get(),DB.doc("progress/"+PK+"-"+prevWeek(w)).get()]);
+  $("pdata").innerHTML=weekHtml("This week",a.exists?a.data():null)+weekHtml("Last week",b.exists?b.data():null)}catch(e){$("pdata").innerHTML='<p class="muted">Couldn\'t load progress right now. Try again in a moment.</p>'}}
+function openPar(){$("par").classList.add("on");drawRL();loadPar()}
+async function getKS(k){if(k===KID)return KS;let o=null;try{o=JSON.parse(localStorage.getItem("we-ks-"+k)||"null")}catch(e){}o=o||{first:{},manual:[]};
+ try{if(DB){const s2=await DB.doc("kids/"+k).get();if(s2.exists){const d=s2.data();o={first:Object.assign({},d.first||{},o.first),manual:[...new Set([...(d.manual||[]),...(o.manual||[])])]}}}}catch(e){}return o}
+async function drawPM(){const ks=await getKS(PK);
+ $("pmaps").innerHTML=LEVELS.slice(1).map(l=>{const got=Object.keys(ks.first).filter(k=>k.startsWith(l.id+"/")).length,man=ks.manual.includes(l.id);return`<button class="btn alt" data-pm="${l.id}" aria-pressed="${man}">${man?"Opened: ":""}${l.name} (${got}/${l.n})</button>`}).join(" ")}
+$("pmaps").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.pm,ks=JSON.parse(JSON.stringify(await getKS(PK)));
+ ks.manual=ks.manual.includes(id)?ks.manual.filter(x=>x!==id):[...ks.manual,id];if(PK===KID)KS=ks;try{localStorage.setItem("we-ks-"+PK,JSON.stringify(ks))}catch(x){}
+ try{if(DB)await DB.doc("kids/"+PK).set(ks)}catch(x){}drawMaps();drawPM()};
+$("pk").onclick=e=>{const b=e.target.closest("button");if(b){PK=b.dataset.pk;loadPar()}};
+$("parx").onclick=()=>$("par").classList.remove("on");
+function drawRL(){$("rl").innerHTML=[5,8,12].map(n=>`<button class="btn alt" data-n="${n}" aria-pressed="${n===ROUND}">${n}</button>`).join(" ")}
+$("rl").onclick=e=>{const b=e.target.closest("button");if(b){ROUND=+b.dataset.n;try{localStorage.setItem("we-round",ROUND)}catch(x){}drawRL()}};
+
+drawMaps();if(KID)loadKS();
+$("zoom").onclick=()=>{const b=$("mapbox"),on=!b.classList.contains("zoomed");b.classList.toggle("zoomed",on);fitMap();$("zoom").textContent=on?"－":"＋";$("zoom").setAttribute("aria-pressed",on);$("zoom").setAttribute("aria-label",on?"Zoom out":"Zoom in on the map");
+ if(on){const t=b.querySelector(".peek,.ok");if(t){const r=t.getBoundingClientRect(),m=b.getBoundingClientRect();b.scrollLeft+=r.left-m.left-m.width/2+r.width/2;b.scrollTop+=r.top-m.top-m.height/2+r.height/2}else{b.scrollLeft=(b.scrollWidth-b.clientWidth)/2;b.scrollTop=(b.scrollHeight-b.clientHeight)/2}}};
+// talking stickers in Learn mode
+const STK=[["lion","🦁",600,300,"Lions live in Africa."],["pyramids","🔺",592,176,"The pyramids are in Egypt, in Africa."],["panda","🐼",800,168,"Pandas live in Asia."],["wall","🧱",852,122,"The Great Wall is in China, in Asia."],["taj","🕌",722,196,"The Taj Mahal is in India, in Asia."],["colosseum","🏟️",538,132,"The Colosseum is in Italy, in Europe."],["bison","🦬",190,178,"Bison live in North America."],["liberty","🗽",292,172,"The Statue of Liberty stands in New York."],["sloth","🦥",350,250,"Sloths live in South America."],["machu","⛰️",306,348,"Machu Picchu is in Peru, in South America."],["kangaroo","🦘",840,372,"Kangaroos live in Australia."],["koala","🐨",902,378,"Koalas live in Australia."],["penguin","🐧",470,478,"Penguins live in Antarctica."],["polarbear","🐻‍❄️",700,22,"Polar bears live on the ice of the Arctic Ocean."],["moai","🗿",200,325,"The Moai are on Easter Island, in the Pacific Ocean."]];
+$("stk").innerHTML=STK.map(([id,e,x,y])=>`<g class="stk" data-stk="${id}"><circle cx="${x}" cy="${y}" r="24"/><text x="${x}" y="${y+2}">${e}</text></g>`).join("");
+function showStk(){$("map").classList.toggle("nostk",!(S.mode==="learn"&&LVL==="world"))}
+$("stk").addEventListener("click",e=>{const g=e.target.closest(".stk");if(!g)return;e.stopPropagation();const t=STK.find(s=>s[0]===g.dataset.stk);
+ g.classList.remove("bob");void g.getBoundingClientRect();g.classList.add("bob");show(t[1],t[4],"st_"+t[0]);play("st_"+t[0])});
+// tap ripples and star bursts
+function svgPt(e){const m=$("map"),pt=m.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(m.getScreenCTM().inverse())}
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+function ripple(e){if(RM.matches)return;const p=svgPt(e),c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);c.setAttribute("r",4);c.setAttribute("class","rip");$("fx").appendChild(c);setTimeout(()=>c.remove(),700)}
+function burst(e){if(RM.matches||!e)return;const p=svgPt(e);for(let i=0;i<8;i++){const a=i*Math.PI/4,t=document.createElementNS("http://www.w3.org/2000/svg","text");t.textContent="⭐";t.setAttribute("x",p.x-15);t.setAttribute("y",p.y+10);t.setAttribute("class","spark");t.style.setProperty("--dx",Math.cos(a)*70+"px");t.style.setProperty("--dy",Math.sin(a)*70+"px");$("fx").appendChild(t);setTimeout(()=>t.remove(),1000)}}
+// drag to move the map when zoomed in
+{let d=null,moved=false;const b=$("mapbox");
+ b.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||!b.classList.contains("zoomed"))return;d={x:e.clientX,y:e.clientY,l:b.scrollLeft,t:b.scrollTop};moved=false});
+ addEventListener("pointermove",e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>6){moved=true;b.classList.add("drag")}b.scrollLeft=d.l-dx;b.scrollTop=d.t-dy});
+ addEventListener("pointerup",()=>{d=null;b.classList.remove("drag")});
+ b.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true)}
+// fit the map to the space left on screen
+function fitMap(){const b=$("mapbox"),top=b.getBoundingClientRect().top+scrollY,avail=Math.max(260,innerHeight-top-14),ar=parseFloat(getComputedStyle(b).getPropertyValue("--ar"))||1.835;
+ b.style.maxWidth=b.classList.contains("zoomed")?"100%":Math.max(320,avail*ar)+"px";b.style.setProperty("--mh",avail+"px");requestAnimationFrame(()=>{const w=$("mapwrap").clientWidth,mw=b.getBoundingClientRect().width;$("zoom").style.right=Math.max(8,(w-mw)/2+10)+"px"})}
+addEventListener("resize",fitMap);new ResizeObserver(fitMap).observe(document.querySelector("main"));
+document.addEventListener("click",()=>setTimeout(fitMap,50));setTimeout(fitMap,0);
+// grown-up checks
+function setTest(on){TEST=on;drawMaps();if(!on&&!isU(LEVELS.findIndex(l=>l.id===LVL)))setLevel("world");$("testbar").classList.toggle("on",on);$("tmode").textContent=on?"Stop test mode":"Start test mode";if(S.mode&&S.mode!=="learn"&&S.i<S.q.length)ask(false)}
+$("tmode").onclick=()=>{setTest(!TEST);if(TEST){$("par").classList.remove("on");$("say").textContent="Test mode is on. Pick a game: Find it, Animals or Time travel."}};
+$("testoff").onclick=()=>setTest(false);
+const ALLSND=()=>[...IDS.flatMap(k=>["find_"+k,"fact_"+k]),...ANIMALS.flatMap(a=>["where_"+a[0],"yes_"+a[0]]),...HIST.flatMap(h=>["hq_"+h[0],"ha_"+h[0]]),"good1","good2","good3","good4","try1","try2","here","done","hi_learn","hi_find","hi_animals","hi_history"];
+$("tsnd").onclick=async()=>{const L=ALLSND(),bad=[];let n=0;$("tout").textContent="Checking sounds…";
+ await Promise.all(L.map(async k=>{try{const r=await fetch("audio/"+k+".mp3");const b=await r.arrayBuffer();if(!r.ok||b.byteLength<1000)bad.push(k)}catch(e){bad.push(k)}$("tout").textContent=`Checking sounds… ${++n} of ${L.length}`}));
+ $("tout").textContent=bad.length?`${L.length-bad.length} of ${L.length} sounds work. Missing: ${bad.join(", ")}`:`All ${L.length} sounds are there. You should hear one now; if not, check the volume.`;play("good3")};
+$("tsave").onclick=async()=>{if(!DB){$("tout").textContent="Saving does not work on this device: it isn't signed in to Claude. The game still plays, but the boys' answers won't reach the worksheet.";return}
+ $("tout").textContent="Testing saving…";try{const at=new Date().toISOString(),ref=DB.doc("checks/device");await ref.set({at});const s2=await ref.get();
+ $("tout").textContent=s2.exists&&s2.data().at===at?"Saving works on this device. The boys' answers will reach Sunday's worksheet.":"Saving didn't confirm. Try again in a moment."}catch(e){$("tout").textContent="Saving failed on this device. Make sure it's signed in to your Claude account."}};
+
+// keep the game going if the page refreshes
+const boot=d=>{if(d&&d.mode&&d.mode!=="learn"&&d.q&&d.i<d.q.length&&d.q.every(x=>REG[x]||ANIMALS.some(a=>a[0]===x)||HIST.some(h=>h[0]===x))){S=Object.assign({},d);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));$("map").classList.add("nolabels");ask(false)}};
+try{window.claude?.hot?.snapshot(()=>({mode:S.mode,q:S.q,i:S.i,stars:S.stars}))}catch(e){}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
