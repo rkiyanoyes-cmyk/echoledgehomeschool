@@ -2811,7 +2811,7 @@ function ufTick(k){ if(!k||!ufOn(k)||(k.ufPlace&&!k.ufPlace.done)) return; const
 const ufPhase = k => ufMs(k)<UF_PHASE_MS?"ufli":"grammar";
 const UF_LIMIT_MS=15*60000;   // whole day in Reading Trail, reward games included: never more than 15 minutes
 const ufTotal = k => ufMs(k)+((k&&k.ufDay&&k.ufDay.d===ufToday()&&k.ufDay.gms)||0);
-function ufCount(k){ if(!k||!ufOn(k)||(k.ufPlace&&!k.ufPlace.done)) return; const t=ufToday(); if(!k.ufDay||k.ufDay.d!==t) k.ufDay={d:t,ms:0}; k.ufDay.q=(k.ufDay.q||0)+1; if(!k.ufDay.next) k.ufDay.next=8+Math.floor(Math.random()*3); if(k.ufDay.q>=k.ufDay.next&&ufTotal(k)<UF_LIMIT_MS-60000){ k.ufDay.rw=(k.ufDay.rw||0)+1; k.ufDay.next=k.ufDay.q+8+Math.floor(Math.random()*3); earnGame(k,true); A.rewardDue=true; } }
+function ufCount(k){ if(!k||!ufOn(k)||(k.ufPlace&&!k.ufPlace.done)) return; const t=ufToday(); if(!k.ufDay||k.ufDay.d!==t) k.ufDay={d:t,ms:0}; k.ufDay.q=(k.ufDay.q||0)+1; if(!k.ufDay.next) k.ufDay.next=8; if(k.ufDay.q>=k.ufDay.next&&ufTotal(k)<UF_LIMIT_MS-60000){ k.ufDay.rw=(k.ufDay.rw||0)+1; k.ufDay.next=k.ufDay.q+8; earnGame(k,true); A.rewardDue=true; } }
 
 /* ---------- UFLI placement check: ~3–6 minutes, reading only. Starts at short-vowel words (Lessons 35–41);
    goes up a group at a time while the child gets 3 of 4 right, or back to the letter sounds if not.
@@ -3466,7 +3466,7 @@ function nextProblem(){ A.hint=null; const k=kid(); if(!k) return;
   if(A.fixDue){ const f=A.fixDue; A.fixDue=null; GX(`Quick Fix for <b>${esc(skName(f.skill))}</b>: teach it, show it, then two tries right away.`,"pick"); quickFix(f); return; }
   if(A.dive){ const D=A.dive; if(D.i<D.list.length){ show(D.list[D.i]); return; } const key=D.key, passed=(D.right||0)>=D.list.length-1; A.dive=null; k.help[key]=Object.assign(k.help[key]||{},{since:0,dives:((k.help[key]||{}).dives||0)+1}); trail(k,"dive",D.list[0]&&D.list[0].skill,{ok:passed?1:0,card:(GRK[key]||{}).disp||key}); if(passed) earnGame(k); saveKid(k); GX(`Core Memory Upgrade finished: ${D.right||0} of ${D.list.length} right${passed?", passed (a reward game unlocks)":", not yet (the card stays on watch)"}.`,passed?"ok":"no"); toast(passed?"Core memory upgraded! 🧠"+(k.noGames?"":" 🎮 Game unlocked!"):"Good practice! We will keep working on this sound card."); }
   { const bi=(s.back||[]).findIndex(b=>s.n>=b.at||s.n>=s.goal); if(bi>=0){ const b=s.back.splice(bi,1)[0]; if(SK[b.id]&&!STRAND_OFF(SK[b.id])){ GX(`Comeback: <b>${esc(skName(b.id))}</b> was missed earlier, so it returns a few questions later to check it stuck.`,"pick"); const st=sk(k,b.id); if(st.relearn){ A.pending={id:b.id,review:false}; renderLesson(b.id); return; } const it=makeProblem(k,b.id,false,false); it.comeback=true; show(it); return; } } }
-  if(ufOn(k)&&A.rewardDue&&gameTokens(k)){ A.rewardDue=false; saveKid(k); return startGame(()=>{ rerender=null; nextProblem(); }); }   /* a reward round every 8–10 questions */
+  if(ufOn(k)&&A.rewardDue&&gameTokens(k)){ A.rewardDue=false; saveKid(k); return startGame(()=>{ rerender=null; nextProblem(); }); }   /* a reward round every 8 questions */
   if(ufOn(k)&&(ufMs(k)>=UF_DAY_MS||ufTotal(k)>=UF_LIMIT_MS)){ k.dayDone=new Date().toDateString(); saveKid(k); GX("Day done: 15 minutes in all (5 UFLI + 10 grammar, reward games included).","pick"); renderDone(); return; }
   if(s.n>=s.goal){ GX(`Session goal of ${s.goal} questions reached, so it stops here.`,"pick"); renderDone(); return; }
   if(A.diveDue){ const key=A.diveDue; A.diveDue=null; GX(`Core Memory Upgrade for sound card <b>${esc((GRK[key]||{}).disp||key)}</b>: the keyword card was peeked at ${DIVE_AFTER_OPENS} times.`,"pick"); startDive(key); return; }
@@ -5056,18 +5056,18 @@ function coached(kidId,id,said){ const k=KIDS().find(x=>x.id===kidId); if(!k) re
 // ---------- reward mini-games: each newly mastered skill earns one 40-second game ----------
 const GAME_SEC=40;
 /* One reward round at a time (earned every 10 questions); none once the 20-minute day is used up. */
-/* UFLI kids: one reward every 8–10 questions, used that same day (never more than one waiting). */
+/* UFLI kids: one reward every 8 questions, used that same day (never more than one waiting). */
 const gameTokens = k => (k&&!k.noGames&&k.games&&k.games.t&&!(typeof ufOn==="function"&&ufOn(k)&&(ufTotal(k)>=UF_LIMIT_MS||k.games.day!==ufToday())))?Math.min(1,k.games.t):0;
 function earnGame(k,every10){ if(!k||k.noGames) return; if(!every10&&typeof ufOn==="function"&&ufOn(k)) return;   /* UFLI days: rewards come every 10 questions */ k.games=k.games||{t:0,played:0,best:{}}; if(every10){ k.games.t=1; k.games.day=ufToday(); } else k.games.t++; }
-const RGAMES=[{id:"balloons",name:"Balloon Pop",icon:"🎈",how:"Tap the balloons before they float away! Gold ones are worth 3."},
+const RGAMES=[{id:"bubbles",name:"Bubble Pop",icon:"🫧",how:"Pop the bubbles as they float up! Rainbow ones are worth 3."},{id:"balloons",name:"Balloon Pop",icon:"🎈",how:"Tap the balloons before they float away! Gold ones are worth 3."},
   {id:"stars",name:"Star Catcher",icon:"⭐",how:"Slide the basket to catch falling stars! Rainbow stars are worth 3."}];
 let RG=null, RG_BACK=null;
-const REWARDS=[...RGAMES,{id:"madlib",name:"Silly Story",icon:"🤪",how:"Pick funny words, then hear your silly story!"}];
+const REWARDS=[...RGAMES];
 function startGame(back){ const k=kid(); if(!gameTokens(k)) return; stopSay(); A.fb=null; if(typeof back==="function") RG_BACK=back; rerender=()=>startGame();
   app.innerHTML=header()+`<div class="card"><h1>Pick your reward!</h1><div class="gchoose">${REWARDS.map(g=>`<button onclick="playReward('${g.id}')"><b>${g.icon}</b><span><strong>${g.name}</strong><br><span class="small muted">${g.how}</span></span></button>`).join("")}</div>
     <div class="row"><button class="ghost" onclick="gameDone()">Save it for later</button></div></div>`;
   say("Pick your reward! "+REWARDS.map(g=>g.name).join(", or ")+"."); }
-function playReward(id){ const k=kid(); if(!gameTokens(k)) return; stopSay(); try{ const nmg=id==="madlib"?"Silly Story":((RGAMES.find(g=>g.id===id)||{}).name||id); reportRow(k,"🎮 Reward game",{what:nmg,notes:"Earned after 8–10 questions"}); }catch(e){} k.games.t--; k.games.played=(k.games.played||0)+1; if(typeof ufOn==="function"&&ufOn(k)){ const t=ufToday(); if(!k.ufDay||k.ufDay.d!==t) k.ufDay={d:t,ms:0}; k.ufDay.gms=(k.ufDay.gms||0)+(GAME_SEC+5)*1000; } saveKid(k);
+function playReward(id){ const k=kid(); if(!gameTokens(k)) return; stopSay(); try{ const nmg=id==="madlib"?"Silly Story":((RGAMES.find(g=>g.id===id)||{}).name||id); reportRow(k,"🎮 Reward game",{what:nmg,notes:"Earned after 8 questions"}); }catch(e){} k.games.t--; k.games.played=(k.games.played||0)+1; if(typeof ufOn==="function"&&ufOn(k)){ const t=ufToday(); if(!k.ufDay||k.ufDay.d!==t) k.ufDay={d:t,ms:0}; k.ufDay.gms=(k.ufDay.gms||0)+(GAME_SEC+5)*1000; } saveKid(k);
   if(id==="madlib") return startMadlib(); const def=RGAMES.find(g=>g.id===id)||RGAMES[0];
   RG={def,score:0,left:GAME_SEC,items:[],bits:[],t0:0,last:0,spawn:0,raf:0,bx:0.5,run:true}; renderGame(); }
 function stopGame(){ if(RG){ RG.run=false; cancelAnimationFrame(RG.raf); } }
@@ -5079,7 +5079,7 @@ function renderGame(){ rerender=()=>{}; const G=RG;
   const cv=document.getElementById("gcv"), dpr=window.devicePixelRatio||1, r=cv.getBoundingClientRect();
   cv.width=r.width*dpr; cv.height=r.height*dpr; G.W=r.width; G.H=r.height; G.ctx=cv.getContext("2d"); G.ctx.scale(dpr,dpr);
   const pos=e=>{ const b=cv.getBoundingClientRect(); return {x:e.clientX-b.left,y:e.clientY-b.top}; };
-  cv.addEventListener("pointerdown",e=>{ e.preventDefault(); const p=pos(e); G.def.id==="balloons"?popAt(p.x,p.y):(G.bx=p.x/G.W); });
+  cv.addEventListener("pointerdown",e=>{ e.preventDefault(); const p=pos(e); G.def.id!=="stars"?popAt(p.x,p.y):(G.bx=p.x/G.W); });
   cv.addEventListener("pointermove",e=>{ if(G.def.id==="stars"){ const p=pos(e); G.bx=Math.max(0.08,Math.min(0.92,p.x/G.W)); } });
   G.t0=G.last=performance.now(); G.raf=requestAnimationFrame(gameTick); }
 function blip(f,d=0.08){ try{ const A0=blip.a||(blip.a=new (window.AudioContext||window.webkitAudioContext)()); const o=A0.createOscillator(), g=A0.createGain(); o.frequency.value=f; o.type="triangle"; g.gain.setValueAtTime(0.12,A0.currentTime); g.gain.exponentialRampToValueAtTime(0.001,A0.currentTime+d); o.connect(g); g.connect(A0.destination); o.start(); o.stop(A0.currentTime+d); }catch(e){} }
@@ -5092,10 +5092,16 @@ function gameTick(now){ const G=RG; if(!G||!G.run||!document.getElementById("gcv
   const dt=Math.min(0.05,(now-G.last)/1000); G.last=now; const el=(now-G.t0)/1000, left=Math.max(0,Math.ceil(GAME_SEC-el)), ramp=1+el/GAME_SEC;
   if(left!==G.left){ G.left=left; const t=document.getElementById("g-time"); if(t) t.textContent="⏱ "+left; }
   const {ctx,W,H}=G; G.spawn-=dt;
-  if(G.spawn<=0){ if(G.def.id==="balloons"){ const r=Math.max(22,Math.min(38,W/11)); G.items.push({x:r+Math.random()*(W-2*r),y:H+r,r,v:(55+Math.random()*45)*ramp,col:GCOL[Math.random()*GCOL.length|0],gold:Math.random()<0.12,sway:Math.random()*6}); G.spawn=0.75/ramp; }
+  if(G.spawn<=0){ if(G.def.id==="bubbles"){ const r=Math.max(18,Math.min(44,W/(9+Math.random()*6))); G.items.push({x:r+Math.random()*(W-2*r),y:H+r,r,v:(40+Math.random()*35)*ramp,rainbow:Math.random()<0.12,sway:Math.random()*6,hue:Math.random()*360}); G.spawn=0.6/ramp; } else if(G.def.id==="balloons"){ const r=Math.max(22,Math.min(38,W/11)); G.items.push({x:r+Math.random()*(W-2*r),y:H+r,r,v:(55+Math.random()*45)*ramp,col:GCOL[Math.random()*GCOL.length|0],gold:Math.random()<0.12,sway:Math.random()*6}); G.spawn=0.75/ramp; }
     else { G.items.push({x:20+Math.random()*(W-40),y:-20,r:16,v:(90+Math.random()*60)*ramp,rainbow:Math.random()<0.12,spin:Math.random()*6}); G.spawn=0.8/ramp; } }
   ctx.clearRect(0,0,W,H);
-  if(G.def.id==="balloons"){ for(let i=G.items.length-1;i>=0;i--){ const b=G.items[i]; b.y-=b.v*dt; b.sway+=dt*2; const x=b.x+Math.sin(b.sway)*8; if(b.y<-b.r*2){ G.items.splice(i,1); continue; }
+  if(G.def.id==="bubbles"){ for(let i=G.items.length-1;i>=0;i--){ const b=G.items[i]; b.y-=b.v*dt; b.sway+=dt*1.6; const x=b.x+Math.sin(b.sway)*14; if(b.y<-b.r*2){ G.items.splice(i,1); continue; }
+      const hue=b.rainbow?(now/6+b.hue)%360:b.hue; const g=ctx.createRadialGradient(x-b.r*0.3,b.y-b.r*0.3,b.r*0.1,x,b.y,b.r);
+      g.addColorStop(0,"rgba(255,255,255,.15)"); g.addColorStop(0.75,`hsla(${hue},80%,70%,${b.rainbow?0.45:0.22})`); g.addColorStop(1,`hsla(${hue},85%,55%,${b.rainbow?0.8:0.55})`);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,b.y,b.r,0,6.29); ctx.fill(); ctx.strokeStyle=`hsla(${hue},80%,45%,.6)`; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle="rgba(255,255,255,.8)"; ctx.beginPath(); ctx.ellipse(x-b.r*0.38,b.y-b.r*0.4,b.r*0.16,b.r*0.26,-0.6,0,6.29); ctx.fill();
+      if(b.rainbow){ ctx.fillStyle="#3b2a6b"; ctx.font=`bold ${b.r*0.75}px sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("3",x,b.y); } b.hx=x; b.gold=b.rainbow; b.col=`hsl(${hue},80%,60%)`; } }
+  else if(G.def.id==="balloons"){ for(let i=G.items.length-1;i>=0;i--){ const b=G.items[i]; b.y-=b.v*dt; b.sway+=dt*2; const x=b.x+Math.sin(b.sway)*8; if(b.y<-b.r*2){ G.items.splice(i,1); continue; }
       ctx.strokeStyle="#7a8a99"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x,b.y+b.r); ctx.quadraticCurveTo(x-6,b.y+b.r*1.6,x,b.y+b.r*2.2); ctx.stroke();
       ctx.fillStyle=b.gold?"#ffcc00":b.col; ctx.beginPath(); ctx.ellipse(x,b.y,b.r*0.85,b.r,0,0,6.29); ctx.fill();
       ctx.fillStyle="rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(x-b.r*0.3,b.y-b.r*0.35,b.r*0.18,b.r*0.28,-0.5,0,6.29); ctx.fill();
