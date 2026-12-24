@@ -582,7 +582,18 @@ window.ELT = (function () {
   function used(i, s) { var o = rd("echoledge-time"); return ((o[i || id] || {})[s || sec]) || 0; }
   function add(ms) { var o = rd("echoledge-time"); o[id] = o[id] || {}; o[id][sec] = (o[id][sec] || 0) + ms; wr("echoledge-time", o); }
   function done(i, s) { var o = rd("echoledge-done"); return !!((o[i] || {})[s]); }
-  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); return true; }
+  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); addCoins(i, BONUS, s + " done"); return true; }
+  /* Coins: 1 for each answer right on the first try, +10 for finishing a part of the day. Spent in the arcade. */
+  var BONUS = 10;
+  function cread() { try { return JSON.parse(localStorage.getItem("echoledge-coins") || "{}") || {}; } catch (e) { return {}; } }
+  function cwrite(o) { try { localStorage.setItem("echoledge-coins", JSON.stringify(o)); } catch (e) {} }
+  function coins(i) { var o = cread(); return (o[i] && o[i].c) || 0; }
+  function addCoins(i, n, why) { if (!i || !n) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.c = Math.max(0, (r.c || 0) + n); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), n, why || ""]); cwrite(o); try { coinPop(n); } catch (e) {} return r.c; }
+  function earn(i, src, total) { if (!i) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.aw = r.aw || {}; var d = day(); if (!r.aw[d]) r.aw = {}; r.aw[d] = r.aw[d] || {}; r.aw[d] = r.aw[d]; var had = r.aw[d][src] || 0; if (total <= had) return 0; r.aw[d][src] = total; cwrite(o); addCoins(i, total - had, src); return total - had; }
+  function spend(i, n) { var o = cread(); var r = o[i]; if (!r || (r.c || 0) < n) return false; r.c -= n; r.log = (r.log || []).slice(-60); r.log.push([Date.now(), -n, "arcade"]); cwrite(o); return true; }
+  var popT = null;
+  function coinPop(n) { if (n <= 0 || !document.body) return; var d = document.getElementById("elt-coin"); if (!d) { d = document.createElement("div"); d.id = "elt-coin"; d.setAttribute("style", "position:fixed;top:12px;right:12px;z-index:2147483646;background:#ffcf3a;color:#5a3b00;font:700 18px system-ui,sans-serif;border-radius:999px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:none;transition:opacity .4s"); document.body.appendChild(d); }
+    d.textContent = "🪙 +" + n; d.style.opacity = "1"; clearTimeout(popT); popT = setTimeout(function () { d.style.opacity = "0"; }, 1400); }
   ["pointerdown", "keydown", "touchstart"].forEach(function (e) { addEventListener(e, function () { last = Date.now(); }, { passive: true, capture: true }); });
   function up() { stop(); markDone(id, sec, "time"); if (cb) cb(); }
   function start(s, i, onUp) {
@@ -603,7 +614,7 @@ window.ELT = (function () {
     try { speechSynthesis.cancel(); } catch (e) {}
     try { var u = new SpeechSynthesisUtterance(title + " " + msg); u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
   }
-  return { start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+  return { coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
 })();
 </script>
 <script>/*NT_CFG*/</script>
@@ -3972,7 +3983,7 @@ function renderHome() {
       <div class="avatar">${esc((k.name || "?")[0].toUpperCase())}</div>
       <div class="kidname">${esc(k.name)}</div>
       <div class="muted small"><span class="starcount">⭐ ${k.stars}</span>${gameTokens(k) ? ` · <span class="starcount">🎁 ${gameTokens(k)}</span>` : ""}${(() => { const n = Object.values(k.flu || {}).filter(s => s.fluent).length; return n ? ` · <span class="starcount">⚡ ${n} facts</span>` : ""; })()}</div>
-    </button>${k.placed ? `<div class="extras"><button data-act="gk-growth" data-kid="${id}">🌱 My growth</button><button data-act="gm-stickers" data-kid="${id}">🐣 Creatures</button>${gameTokens(k) ? `<button data-act="rw-open" data-kid="${id}">🎁 Reward (${gameTokens(k)})</button>` : ""}</div>` : ""}</div>`; }).join("")}
+    </button>${k.placed ? `<div class="extras"><button data-act="gk-growth" data-kid="${id}">🌱 My growth</button><button data-act="gm-stickers" data-kid="${id}">🐣 Creatures</button>${arcadeUrl(k) ? `<button onclick="location.href=arcadeUrl(app.kids['${id}'])">🎮 Arcade · 🪙 ${ELT.coins(coinId(k))}</button>` : ""}${gameTokens(k) ? `<button data-act="rw-open" data-kid="${id}">🎁 Reward (${gameTokens(k)})</button>` : ""}</div>` : ""}</div>`; }).join("")}
     ${app.kids.ghost ? `<button class="card kidcard namebtn ghostcard" data-act="play" data-kid="ghost" aria-label="Ghost of ${esc(app.kids.ghost.name)}, test only">
       <div class="donebadge" style="background:#ede7ff;color:#5b3fd1">Test only · not saved</div>
       <div class="avatar">👻</div><div class="kidname">${esc(app.kids.ghost.name)}</div>
@@ -4776,7 +4787,10 @@ function ntSessRow(k, S) { if (!S || !S.n) return; const lg = (k.log || []).filt
   const all = [...new Set(lg.map(x => x.s).filter(Boolean))], miss = [...new Set(lg.filter(x => !x.ok).map(x => x.s).filter(Boolean))];
   ntReport(k, "🔢 Number Trail practice", { min: Math.max(1, Math.round(ELT_MS(S) / 60000)), n: S.n, c: S.c, what: all.slice(0, 6).map(nm).join("; "), help: miss.slice(0, 4).map(nm).join("; "), notes: (S.learned || []).length ? "New: " + S.learned.map(nm).join("; ") : "" }); }
 const ELT_MS = S => Math.min(Date.now() - S.start, 15 * 60000);
-function ntDoneCheck(k) { if (!SITE_ID || !k || k.id !== KID_LOCK || k.ghost) return; if (doneToday(k) && ELT.markDone(SITE_ID, "math", "goal")) ntReport(k, "✅ Number Trail done for today", { n: todayCount(k), result: "⭐ Done", notes: "Daily goal of " + (k.goal || 15) + " questions reached" }); }
+const coinId = k => SITE_ID ? (k.id === KID_LOCK ? SITE_ID : null) : k.id;
+function ntCoins(k) { const id = k && !k.ghost && coinId(k); if (!id) return; const t = new Date().toDateString(); let n = 0; for (let i = (k.log || []).length - 1; i >= 0; i--) { const e = k.log[i]; if (new Date(e.t).toDateString() !== t) break; if (e.ok && !e.pl) n++; } ELT.earn(id, "math", n); if (!SITE_ID && doneToday(k)) ELT.markDone(id, "math", "goal"); }
+function arcadeUrl(k) { const id = coinId(k); return id ? "../arcade/?kid=" + encodeURIComponent(k.name) + "&id=" + encodeURIComponent(id) + "&grade=" + encodeURIComponent(k.grade || "K") + "&need=" + (SITE_ID ? "math,read,geo" : "math") : ""; }
+function ntDoneCheck(k) { try { ntCoins(k); } catch (e) {} if (!SITE_ID || !k || k.id !== KID_LOCK || k.ghost) return; if (doneToday(k) && ELT.markDone(SITE_ID, "math", "goal")) ntReport(k, "✅ Number Trail done for today", { n: todayCount(k), result: "⭐ Done", notes: "Daily goal of " + (k.goal || 15) + " questions reached" }); }
 function ntTimeUp() { const k = app.cur ? kidOf() : app.kids[KID_LOCK]; try { if (app.sess) endSession(); } catch (e) {} try { stopGame(); } catch (e) {} try { stopSpeak(); } catch (e) {}
   if (k) ntReport(k, "⏰ Number Trail: 15 minutes done", { n: todayCount(k), result: "⭐ Done", notes: "Stopped at the 15-minute limit for math today" });
   app.cur = null; app.sess = null; ELT.wall("15 minutes of math done!", "Great work today. Next is Reading Trail."); }
