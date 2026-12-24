@@ -2517,8 +2517,9 @@ const pOf = (kid,id) => kid.skills[id]?kid.skills[id].p:P0;
 // Read-alouds (listening comprehension) and reading stories together happen in person with a grown-up, so a grown-up can switch on (per child) leaving out story questions, listening comprehension and story reading, and spends the time on sounds, phonics,
 // spelling, heart words, vocabulary and grammar. Grown-ups can switch this per child.
 const IN_PERSON = s => s.d==="CO" || s.d==="FL" || /^v\.(SYN|INF)\./.test(s.id);
-/* Kindergarten grammar is only nouns and verbs (then finding the noun / verb in a sentence once those are mastered). */
-const K_NV=new Set(["lang.L.K.g1","lang.L.K.g4","lang.L.K.1b","lang.L.1.g1","lang.L.1.g4"]);
+/* Kindergarten grammar is only nouns, verbs and adjectives (describing words) (then finding the noun / verb in a sentence once those are mastered). */
+const K_NV=new Set(["lang.L.K.g1","lang.L.K.g4","lang.L.K.1b","lang.L.1.g1","lang.L.1.g4","lang.L.1.1f"]);
+const K_TOP={noun:["lang.L.K.g1","lang.L.K.1b","lang.L.1.g1"],verb:["lang.L.K.g4","lang.L.K.1b","lang.L.1.g4"],adjective:["lang.L.1.1f"]};
 const kGramOff=(kid,s)=>!!kid&&kid.grade==="K"&&!!s&&(s.d==="GR"||(typeof UF_GRAM!=="undefined"&&UF_GRAM.includes(s.id)))&&!K_NV.has(s.id);
 const openSkills = kid => SKILLS.filter(s=>!kGramOff(kid,s) && !(s.uf&&!(Number(kid.ufli)>0)) && !(s.uf&&s.uf>Number(kid.ufli)) && GORDER[s.g] <= Math.min(3,GORDER[kid.grade]+1) && !((kid.inPerson===true||(typeof ufOn==="function"&&ufOn(kid))) && IN_PERSON(s)) && !(s.id==="v.fixit"&&fixWords(kid).length<3));
 const speedLimit = kid => Math.round(((Number(L.get("rt_"+kid.grade,0))||FLU_SEC[kid.grade]||5)*gkSpeed(kid) + (kid.readAloud?1:0))*10)/10;
@@ -2801,7 +2802,7 @@ const UF_GRAM=Object.values(UF_TOPICS).flat();
 let UF_LASTTOPIC=null;
 function ufGram(kid,lastId){ const gi=GORD(kid.grade);
   const topics=Object.keys(UF_TOPICS).filter(t=>t!==UF_LASTTOPIC);
-  for(const t of shuffle(topics)){ const all=(kid.grade==="K"&&(t==="noun"||t==="verb")?[...new Set([...UF_TOPICS[t],...K_NV])]:UF_TOPICS[t]).map(id=>SK[id]).filter(s=>s&&GORD(s.g)<=gi+1&&!kGramOff(kid,s)).sort((a,b)=>(GORD(a.g)-GORD(b.g))||((a.bwG||'')<(b.bwG||'')?-1:(a.bwG||'')>(b.bwG||'')?1:0));
+  for(const t of shuffle(topics)){ const all=(kid.grade==="K"?(K_TOP[t]||[]):UF_TOPICS[t]).map(id=>SK[id]).filter(s=>s&&GORD(s.g)<=gi+1&&!kGramOff(kid,s)).sort((a,b)=>(GORD(a.g)-GORD(b.g))||((a.bwG||'')<(b.bwG||'')?-1:(a.bwG||'')>(b.bwG||'')?1:0));
     if(!all.length) continue; UF_LASTTOPIC=t;
     const front=all.filter(s=>!isMastered(kid,s.id)&&GORD(s.g)<=gi+(all.some(x=>GORD(x.g)<=gi&&!isMastered(kid,x.id))?0:1));
     if(front.length&&Math.random()<0.8){ const c=front.filter(s=>s.id!==lastId); return {id:(c[0]||front[0]).id,review:false}; }
