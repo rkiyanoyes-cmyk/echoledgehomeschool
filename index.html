@@ -3048,6 +3048,15 @@ const LOGO = `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"
 function toggleVoice(){ S.voice=!S.voice; L.set("voice",S.voice); stopSay(); rerender(); }
 let rerender=()=>home();
 function goHome(){ stopSay(); stopGame(); app.style.removeProperty("--kc"); if(A.sess) endSession(); A={screen:"home",sess:null,P:null,prob:null,fb:null,lastId:null,dive:null}; S.cur=null; S.forceRA=false; home(); }
+/* Math-only children (for example an older brother who only uses Number Trail). Their names are not in this public file:
+   they are read with the family code from the family's private Drive folder (family-mathonly.json). */
+let MATHONLY=null;
+function mathOnlyCards(){ if(!window.RT_SITE||!window.ESYNC) return;
+  const put=()=>{ const box=document.querySelector(".kids"); if(!box||!MATHONLY||rerender!==home) return; box.querySelectorAll(".mocard").forEach(x=>x.remove());
+    const gb=box.querySelector(".grownbtn"); MATHONLY.forEach((m,i)=>(gb||box).insertAdjacentHTML(gb?"beforebegin":"beforeend",`<div class="kidcol mocard" style="--kc:${AVC[(i+2)%4]}"><button class="card kidcard namebtn" onclick="mathOnlyGo('${esc(m.id)}')" aria-label="${esc(m.name)}, Number Trail"><div class="avatar">${esc((m.name||"?")[0].toUpperCase())}</div><div class="kidname">${esc(m.name)}</div><div class="small muted">🔢 Number Trail</div></button></div>`)); };
+  try{ MATHONLY=JSON.parse(localStorage.getItem("echoledge-mathonly")||"null"); }catch(e){} put();
+  ESYNC.pull(["family-mathonly"]).then(r=>{ const t=r["family-mathonly"]; if(!t) return; try{ MATHONLY=(JSON.parse(t).kids||[]).filter(m=>m&&m.id&&m.name); localStorage.setItem("echoledge-mathonly",JSON.stringify(MATHONLY)); }catch(e){} put(); }); }
+function mathOnlyGo(id){ const m=(MATHONLY||[]).find(x=>x.id===id); if(!m) return; location.href="math/?kid="+encodeURIComponent(m.name)+"&id="+encodeURIComponent(m.id)+"&grade="+encodeURIComponent(m.grade||"6")+"&only=math"; }
 function home(){ rerender=home; if(VK){ VK=null; BEST_VOICE=pickVoice(); } app.style.removeProperty("--kc");
   const real=realKids(), ks=ONLYKID&&real.some(k=>k.id===ONLYKID)?real.filter(k=>k.id===ONLYKID):real, gh=KIDS().find(k=>k.ghostCopy), wk=isoWeek();
   const showGrown=!(KIDMODE&&!GAS)&&!ONLYKID, needs=real.filter(k=>stuckList(k).length).map(k=>esc(k.name));
@@ -3064,6 +3073,7 @@ function home(){ rerender=home; if(VK){ VK=null; BEST_VOICE=pickVoice(); } app.s
       ${gh?`<button class="card kidcard namebtn ghostcard" onclick="kidGo('ghost','play')" aria-label="Ghost of ${esc(gh.name)}, test only"><div class="donebadge" style="background:#ede7ff;color:#5b3fd1">Test only · not saved</div><div class="avatar">👻</div><div class="kidname">${esc(gh.name)}</div><div class="muted small">Ghost copy · <span role="button" class="linkish" onclick="event.stopPropagation();endGhost()">Exit ghost</span></div></button>`:""}
       ${showGrown?`<button class="card kidcard namebtn grownbtn" onclick="grownGate()" aria-label="Grown-ups: progress, reports and testing"><div class="avatar">🔒</div><div class="kidname">Grown-ups</div><div class="muted small">${needs.length?`<span class="needyou">🙋 ${needs.join(", ")} need${needs.length===1?"s":""} you</span><br>`:""}Progress, reports, worksheets, testing</div></button>`:""}</div>
     ${ks.length&&!KIDMODE?`<div class="row"><button class="ghost" onclick="grownGate('add')">👥 Add or remove readers</button></div>`:""}`;
+  mathOnlyCards();
 }
 function startPlay(id){ S.cur=KIDS().find(k=>k.id===id); if(!S.cur){ toast("Couldn't find that reader. Try again."); return; } normKid(S.cur); const k=S.cur; S.guest=false;
   if(!k.placed){ A.screen="placeIntro"; rerender=renderPlaceIntro; renderPlaceIntro(); return; }
