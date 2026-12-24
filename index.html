@@ -3178,6 +3178,15 @@ function saveKid(k){ if(!k) return; k.updatedAt=Date.now(); if(k.ghostCopy) retu
    11. PLAY: home, sessions, questions, lessons, keyword cards, core memory upgrade
    ===================================================================== */
 function readAloudOK(){ return S.forceRA || stuGrade()==="K" || !!(S.cur && S.cur.readAloud); }
+/* Point at an answer to hear it (mouse or pen hover), for read-aloud readers. Only on grammar, vocabulary and story questions:
+   on word-reading and spelling questions, hearing the choices would give the answer away. */
+let HOVB=null, HOVT=null;
+const hoverSayOK = it => { if(!it||!readAloudOK()) return false; const S0=SK[it.skill]; return !!S0 && ["GR","VO","CO"].includes(S0.d) && !/^(spell|dict|order)$/.test(it.type||""); };
+document.addEventListener("pointerover",e=>{ if(e.pointerType&&e.pointerType!=="mouse"&&e.pointerType!=="pen") return;
+  const b=e.target&&e.target.closest&&e.target.closest("button.choice"); if(!b||b===HOVB) return; HOVB=b; const it=A.prob; if(!hoverSayOK(it)||b.disabled) return;
+  const c=(it.choices||[])[+b.dataset.k]; const t=c&&String(c.label||"").trim(); if(!t) return;
+  clearTimeout(HOVT); HOVT=setTimeout(()=>{ if(HOVB===b) say(t); },200); });
+document.addEventListener("pointerout",e=>{ const b=e.target&&e.target.closest&&e.target.closest("button.choice"); if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget))&&HOVB===b){ HOVB=null; clearTimeout(HOVT); } });
 let A = {screen:"home", sess:null, P:null, prob:null, fb:null, lastId:null, dive:null};
 S.cur=null;
 const kid = () => S.cur;
