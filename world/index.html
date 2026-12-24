@@ -197,15 +197,15 @@ window.ELT = (function () {
   function used(i, s) { var o = rd("echoledge-time"); return ((o[i || id] || {})[s || sec]) || 0; }
   function add(ms) { var o = rd("echoledge-time"); o[id] = o[id] || {}; o[id][sec] = (o[id][sec] || 0) + ms; wr("echoledge-time", o); }
   function done(i, s) { var o = rd("echoledge-done"); return !!((o[i] || {})[s]); }
-  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); addCoins(i, BONUS, s + " done"); return true; }
+  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); kidPush(i); addCoins(i, BONUS, s + " done"); return true; }
   /* Coins: 1 for each answer right on the first try, +10 for finishing a part of the day. Spent in the arcade. */
   var BONUS = 10;
   function cread() { try { return JSON.parse(localStorage.getItem("echoledge-coins") || "{}") || {}; } catch (e) { return {}; } }
-  function cwrite(o) { try { localStorage.setItem("echoledge-coins", JSON.stringify(o)); } catch (e) {} }
+  function cwrite(o, who) { try { localStorage.setItem("echoledge-coins", JSON.stringify(o)); } catch (e) {} }
   function coins(i) { var o = cread(); return (o[i] && o[i].c) || 0; }
-  function addCoins(i, n, why) { if (!i || !n) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.c = Math.max(0, (r.c || 0) + n); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), n, why || ""]); cwrite(o); try { coinPop(n); } catch (e) {} return r.c; }
-  function earn(i, src, total) { if (!i) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.aw = r.aw || {}; var d = day(); if (!r.aw[d]) r.aw = {}; r.aw[d] = r.aw[d] || {}; r.aw[d] = r.aw[d]; var had = r.aw[d][src] || 0; if (total <= had) return 0; r.aw[d][src] = total; cwrite(o); addCoins(i, total - had, src); return total - had; }
-  function spend(i, n) { var o = cread(); var r = o[i]; if (!r || (r.c || 0) < n) return false; r.c -= n; r.log = (r.log || []).slice(-60); r.log.push([Date.now(), -n, "arcade"]); cwrite(o); return true; }
+  function addCoins(i, n, why) { if (!i || !n) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.c = Math.max(0, (r.c || 0) + n); r.u = Date.now(); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), n, why || ""]); cwrite(o); kidPush(i); try { coinPop(n); } catch (e) {} return r.c; }
+  function earn(i, src, total) { if (!i) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.aw = r.aw || {}; var d = day(); if (!r.aw[d]) r.aw = {}; r.aw[d] = r.aw[d] || {}; r.aw[d] = r.aw[d]; var had = r.aw[d][src] || 0; if (total <= had) return 0; r.aw[d][src] = total; r.u = Date.now(); cwrite(o); addCoins(i, total - had, src); return total - had; }
+  function spend(i, n) { var o = cread(); var r = o[i]; if (!r || (r.c || 0) < n) return false; r.c -= n; r.u = Date.now(); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), -n, "arcade"]); cwrite(o); kidPush(i); return true; }
   var popT = null;
   function coinPop(n) { if (n <= 0 || !document.body) return; var d = document.getElementById("elt-coin"); if (!d) { d = document.createElement("div"); d.id = "elt-coin"; d.setAttribute("style", "position:fixed;top:12px;right:12px;z-index:2147483646;background:#ffcf3a;color:#5a3b00;font:700 18px system-ui,sans-serif;border-radius:999px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:none;transition:opacity .4s"); document.body.appendChild(d); }
     d.textContent = "🪙 +" + n; d.style.opacity = "1"; clearTimeout(popT); popT = setTimeout(function () { d.style.opacity = "0"; }, 1400); }
@@ -214,7 +214,7 @@ window.ELT = (function () {
   function start(s, i, onUp) {
     if (!i) return; sec = s; id = i; cb = onUp; last = Date.now(); stop();
     if (used() >= LIM) { up(); return; }
-    iv = setInterval(function () { if (document.hidden || Date.now() - last > IDLE) return; add(STEP); if (used() >= LIM) up(); }, STEP);
+    iv = setInterval(function () { if (document.hidden || Date.now() - last > IDLE) return; add(STEP); if (used() % 60000 < STEP) kidPush(id); if (used() >= LIM) up(); }, STEP);
   }
   function stop() { clearInterval(iv); iv = null; }
   function wall(title, msg) {
@@ -229,7 +229,36 @@ window.ELT = (function () {
     try { speechSynthesis.cancel(); } catch (e) {}
     try { var u = new SpeechSynthesisUtterance(title + " " + msg); u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
   }
-  return { coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+
+  /* ---- sync: coins and today's checkmarks follow the child to any computer (saved through the family's Google script) ---- */
+  function kidRec(i) { var c = cread()[i] || null, dn = rd("echoledge-done")[i] || null, tm = rd("echoledge-time")[i] || null; return { d: day(), coins: c, done: dn, time: tm }; }
+  function kidMerge(i, rem) { if (!rem) return false; var ch = false, o = cread(), loc = o[i];
+    if (rem.coins && (!loc || (rem.coins.u || 0) > (loc.u || 0))) { o[i] = rem.coins; cwrite(o); ch = true; }
+    if (rem.d === day()) { var D = rd("echoledge-done"); D[i] = D[i] || {}; for (var s in (rem.done || {})) if (!D[i][s]) { D[i][s] = rem.done[s]; ch = true; } try { localStorage.setItem("echoledge-done", JSON.stringify(D)); } catch (e) {}
+      var T = rd("echoledge-time"); T[i] = T[i] || {}; for (var t in (rem.time || {})) if ((rem.time[t] || 0) > (T[i][t] || 0)) { T[i][t] = rem.time[t]; ch = true; } try { localStorage.setItem("echoledge-time", JSON.stringify(T)); } catch (e) {} }
+    return ch; }
+  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }); }
+  var lastPull = {};
+  function kidPull(i) { if (!window.ESYNC || !i || Date.now() - (lastPull[i] || 0) < 20000) return Promise.resolve(false); lastPull[i] = Date.now(); return ESYNC.pull(["kid-" + i]).then(function (r) { var t = r["kid-" + i]; var rem = null; try { rem = t ? JSON.parse(t) : null; } catch (e) {} var ch = kidMerge(i, rem); kidPush(i); return ch; }); }
+  return { kidPull: kidPull, kidPush: kidPush, coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+})();
+
+/* Shared saving service for the website (the family's Google script). Needs the family code on this computer. */
+window.ESYNC = (function () {
+  var API = "https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
+  function fk() { try { return localStorage.getItem("echoledge-key") || ""; } catch (e) { return ""; } }
+  function call(fn, args) { if (!fk()) return Promise.reject("no family code");
+    return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }); }
+  var T = {}, F = {};
+  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; }
+    call("syncPut", [k, text]).catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function push(k, getText) { F[k] = getText; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
+  function flush() { Object.keys(F).forEach(send); }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
+  addEventListener("pagehide", flush);
+  function pull(keys) { return call("syncGet", [keys]).then(function (r) { return r || {}; }).catch(function () { return {}; }); }
+  return { push: push, pull: pull, flush: flush, call: call };
 })();
 </script>
 <script>
@@ -321,8 +350,11 @@ async function setLevel(id){setTimeout(showStk,0);if(id===LVL&&id==="world"){dra
  show(W?"🌍":"📍",W?"Pick a game to start exploring!":LVM().intro+" Pick Learn or Find it.",W?"":"lvl_"+LVL);if(!W)play("lvl_"+LVL)}
 function master(key){if(!KID||TEST||KS.first[key])return null;const before=LEVELS.map((l,i)=>isU(i));KS.first[key]=1;saveKS();
  const i=LEVELS.findIndex((l,j)=>isU(j)&&!before[j]);drawMaps();return i>=0?LEVELS[i]:null}
-let ksT=0;function saveKS(){try{localStorage.setItem("we-ks-"+KID,JSON.stringify(KS))}catch(e){}clearTimeout(ksT);const k=KID,o=JSON.parse(JSON.stringify(KS));ksT=setTimeout(async()=>{try{if(DB)await DB.doc("kids/"+k).set(o)}catch(e){}},1200)}
+let ksT=0;function saveKS(){try{localStorage.setItem("we-ks-"+KID,JSON.stringify(KS))}catch(e){}if(KIDID&&window.ESYNC){const sk="we-"+KIDID;ESYNC.push(sk,()=>localStorage.getItem("we-ks-"+KID)||"{}")}clearTimeout(ksT);const k=KID,o=JSON.parse(JSON.stringify(KS));ksT=setTimeout(async()=>{try{if(DB)await DB.doc("kids/"+k).set(o)}catch(e){}},1200)}
 async function loadKS(){const k=KID;let loc=null;try{loc=JSON.parse(localStorage.getItem("we-ks-"+k)||"null")}catch(e){}KS=loc||{first:{},manual:[]};drawMaps();
+ if(KIDID&&window.ESYNC){ELT.kidPull(KIDID);ESYNC.pull(["we-"+KIDID]).then(r=>{const s=r["we-"+KIDID];if(!s||k!==KID)return;let rem=null;try{rem=JSON.parse(s)}catch(e){return}if(!rem)return;
+  const m={first:Object.assign({},rem.first||{},KS.first||{}),manual:[...new Set([...(rem.manual||[]),...(KS.manual||[])])]};for(const x in rem)if(!(x in m)&&!(x in KS))m[x]=rem[x];for(const x in KS)if(!(x in m))m[x]=KS[x];
+  const changed=JSON.stringify(m)!==JSON.stringify(KS);KS=m;try{localStorage.setItem("we-ks-"+k,JSON.stringify(KS))}catch(e){}if(changed){drawMaps();ESYNC.push("we-"+KIDID,()=>JSON.stringify(KS))}})}
  for(let t=0;t<10&&!DB;t++)await new Promise(r=>setTimeout(r,500));if(!DB||!k||k!==KID)return;
  try{const s2=await DB.doc("kids/"+k).get();if(k!==KID||s2.metadata?.fromCache)return;if(s2.exists){const d=s2.data();KS={first:Object.assign({},d.first||{},KS.first),manual:[...new Set([...(d.manual||[]),...(KS.manual||[])])]};if(loc&&Object.keys(loc.first).length>Object.keys(d.first||{}).length)saveKS()}else if(Object.keys(KS.first).length)saveKS()}catch(e){}drawMaps()}
 

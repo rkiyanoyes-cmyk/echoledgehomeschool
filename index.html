@@ -283,7 +283,8 @@
   body.dys .card p,body.dys .book .cap,body.dys .sect{opacity:1}
   body.dys{text-align:left}
 .glex{font-size:1.55rem;line-height:2.5;opacity:0;animation:glin .6s forwards}@keyframes glin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.glhl{display:inline-flex;flex-direction:column;align-items:center;background:#fff3c4;border:2px solid #f2c94c;border-radius:10px;padding:0 6px;line-height:1.15;vertical-align:middle}.glhl small{font-size:.72rem;color:#8a5a00;font-weight:700}
-#rtcap{position:fixed;left:50%;bottom:14px;transform:translateX(-50%) translateY(20px);max-width:min(92vw,760px);background:#1d2533;color:#e9eef2;border-radius:16px;padding:10px 18px;font-size:1.2rem;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;text-align:center}#rtcap.on{opacity:1;transform:translateX(-50%)}#rtcap b{color:#ffd54a}#rtcap span{opacity:.6}
+#rtcap{display:none!important}  /* captions turned off by request */
+#rtcapOLD{position:fixed;left:50%;bottom:14px;transform:translateX(-50%) translateY(20px);max-width:min(92vw,760px);background:#1d2533;color:#e9eef2;border-radius:16px;padding:10px 18px;font-size:1.2rem;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;text-align:center}#rtcap.on{opacity:1;transform:translateX(-50%)}#rtcap b{color:#ffd54a}#rtcap span{opacity:.6}
 .readtext{font-family:var(--read,"Andika"),var(--body);font-size:1.75rem;line-height:2.1;word-spacing:.18em;padding:6px 4px;transition:filter .3s}.readtext.blur{filter:blur(7px);user-select:none}.rw{cursor:pointer;border-radius:8px;padding:0 2px}.rw:hover{background:#eef4f1}.rw.helped{text-decoration:underline dotted #c8424f 3px;text-underline-offset:6px}
 .rw.heard{background:#d8f3e3;color:#16683f}.rw.nextw{outline:3px solid #f2c94c;outline-offset:2px}
   /* ===== Number Trail look & incentives: name cards, daily badges, reward games, ghost mode, coaching, reports ===== */
@@ -498,15 +499,15 @@ window.ELT = (function () {
   function used(i, s) { var o = rd("echoledge-time"); return ((o[i || id] || {})[s || sec]) || 0; }
   function add(ms) { var o = rd("echoledge-time"); o[id] = o[id] || {}; o[id][sec] = (o[id][sec] || 0) + ms; wr("echoledge-time", o); }
   function done(i, s) { var o = rd("echoledge-done"); return !!((o[i] || {})[s]); }
-  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); addCoins(i, BONUS, s + " done"); return true; }
+  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); kidPush(i); addCoins(i, BONUS, s + " done"); return true; }
   /* Coins: 1 for each answer right on the first try, +10 for finishing a part of the day. Spent in the arcade. */
   var BONUS = 10;
   function cread() { try { return JSON.parse(localStorage.getItem("echoledge-coins") || "{}") || {}; } catch (e) { return {}; } }
-  function cwrite(o) { try { localStorage.setItem("echoledge-coins", JSON.stringify(o)); } catch (e) {} }
+  function cwrite(o, who) { try { localStorage.setItem("echoledge-coins", JSON.stringify(o)); } catch (e) {} }
   function coins(i) { var o = cread(); return (o[i] && o[i].c) || 0; }
-  function addCoins(i, n, why) { if (!i || !n) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.c = Math.max(0, (r.c || 0) + n); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), n, why || ""]); cwrite(o); try { coinPop(n); } catch (e) {} return r.c; }
-  function earn(i, src, total) { if (!i) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.aw = r.aw || {}; var d = day(); if (!r.aw[d]) r.aw = {}; r.aw[d] = r.aw[d] || {}; r.aw[d] = r.aw[d]; var had = r.aw[d][src] || 0; if (total <= had) return 0; r.aw[d][src] = total; cwrite(o); addCoins(i, total - had, src); return total - had; }
-  function spend(i, n) { var o = cread(); var r = o[i]; if (!r || (r.c || 0) < n) return false; r.c -= n; r.log = (r.log || []).slice(-60); r.log.push([Date.now(), -n, "arcade"]); cwrite(o); return true; }
+  function addCoins(i, n, why) { if (!i || !n) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.c = Math.max(0, (r.c || 0) + n); r.u = Date.now(); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), n, why || ""]); cwrite(o); kidPush(i); try { coinPop(n); } catch (e) {} return r.c; }
+  function earn(i, src, total) { if (!i) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.aw = r.aw || {}; var d = day(); if (!r.aw[d]) r.aw = {}; r.aw[d] = r.aw[d] || {}; r.aw[d] = r.aw[d]; var had = r.aw[d][src] || 0; if (total <= had) return 0; r.aw[d][src] = total; r.u = Date.now(); cwrite(o); addCoins(i, total - had, src); return total - had; }
+  function spend(i, n) { var o = cread(); var r = o[i]; if (!r || (r.c || 0) < n) return false; r.c -= n; r.u = Date.now(); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), -n, "arcade"]); cwrite(o); kidPush(i); return true; }
   var popT = null;
   function coinPop(n) { if (n <= 0 || !document.body) return; var d = document.getElementById("elt-coin"); if (!d) { d = document.createElement("div"); d.id = "elt-coin"; d.setAttribute("style", "position:fixed;top:12px;right:12px;z-index:2147483646;background:#ffcf3a;color:#5a3b00;font:700 18px system-ui,sans-serif;border-radius:999px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:none;transition:opacity .4s"); document.body.appendChild(d); }
     d.textContent = "🪙 +" + n; d.style.opacity = "1"; clearTimeout(popT); popT = setTimeout(function () { d.style.opacity = "0"; }, 1400); }
@@ -515,7 +516,7 @@ window.ELT = (function () {
   function start(s, i, onUp) {
     if (!i) return; sec = s; id = i; cb = onUp; last = Date.now(); stop();
     if (used() >= LIM) { up(); return; }
-    iv = setInterval(function () { if (document.hidden || Date.now() - last > IDLE) return; add(STEP); if (used() >= LIM) up(); }, STEP);
+    iv = setInterval(function () { if (document.hidden || Date.now() - last > IDLE) return; add(STEP); if (used() % 60000 < STEP) kidPush(id); if (used() >= LIM) up(); }, STEP);
   }
   function stop() { clearInterval(iv); iv = null; }
   function wall(title, msg) {
@@ -530,7 +531,36 @@ window.ELT = (function () {
     try { speechSynthesis.cancel(); } catch (e) {}
     try { var u = new SpeechSynthesisUtterance(title + " " + msg); u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
   }
-  return { coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+
+  /* ---- sync: coins and today's checkmarks follow the child to any computer (saved through the family's Google script) ---- */
+  function kidRec(i) { var c = cread()[i] || null, dn = rd("echoledge-done")[i] || null, tm = rd("echoledge-time")[i] || null; return { d: day(), coins: c, done: dn, time: tm }; }
+  function kidMerge(i, rem) { if (!rem) return false; var ch = false, o = cread(), loc = o[i];
+    if (rem.coins && (!loc || (rem.coins.u || 0) > (loc.u || 0))) { o[i] = rem.coins; cwrite(o); ch = true; }
+    if (rem.d === day()) { var D = rd("echoledge-done"); D[i] = D[i] || {}; for (var s in (rem.done || {})) if (!D[i][s]) { D[i][s] = rem.done[s]; ch = true; } try { localStorage.setItem("echoledge-done", JSON.stringify(D)); } catch (e) {}
+      var T = rd("echoledge-time"); T[i] = T[i] || {}; for (var t in (rem.time || {})) if ((rem.time[t] || 0) > (T[i][t] || 0)) { T[i][t] = rem.time[t]; ch = true; } try { localStorage.setItem("echoledge-time", JSON.stringify(T)); } catch (e) {} }
+    return ch; }
+  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }); }
+  var lastPull = {};
+  function kidPull(i) { if (!window.ESYNC || !i || Date.now() - (lastPull[i] || 0) < 20000) return Promise.resolve(false); lastPull[i] = Date.now(); return ESYNC.pull(["kid-" + i]).then(function (r) { var t = r["kid-" + i]; var rem = null; try { rem = t ? JSON.parse(t) : null; } catch (e) {} var ch = kidMerge(i, rem); kidPush(i); return ch; }); }
+  return { kidPull: kidPull, kidPush: kidPush, coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+})();
+
+/* Shared saving service for the website (the family's Google script). Needs the family code on this computer. */
+window.ESYNC = (function () {
+  var API = "https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
+  function fk() { try { return localStorage.getItem("echoledge-key") || ""; } catch (e) { return ""; } }
+  function call(fn, args) { if (!fk()) return Promise.reject("no family code");
+    return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }); }
+  var T = {}, F = {};
+  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; }
+    call("syncPut", [k, text]).catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function push(k, getText) { F[k] = getText; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
+  function flush() { Object.keys(F).forEach(send); }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
+  addEventListener("pagehide", flush);
+  function pull(keys) { return call("syncGet", [keys]).then(function (r) { return r || {}; }).catch(function () { return {}; }); }
+  return { push: push, pull: pull, flush: flush, call: call };
 })();
 </script>
 <script>window.RT_API="https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";window.RT_SITE=true;</script>
@@ -1213,7 +1243,11 @@ const GEN = {
 };
 /* Near-miss distractors: wrong answers share letters, vowel, length or ending with the target (cat → cap, cut),
    so the only way to the right answer is to read all the way through the word (full alphabetic decoding, Ehri). */
-function nearMiss(t,pool,n,key=x=>x,uniq=key){ const a=String(key(t)).toLowerCase(), vow=s=>s.replace(/[^aeiouy]/g,""), A=new Set(a);
+/* Words that sound almost the same out loud (sat / sad, cap / cab, bug / buck, tin / Tim): only the voicing of one sound, or m / n, differs.
+   They are never offered together, so "tap the word you hear" is always fair. */
+const SOUND_KEY = w => String(w).toLowerCase().replace(/ng/g,"\u014b").replace(/[mn]+/g,"m").replace(/ck/g,"k").replace(/dge/g,"j").replace(/tch/g,"ch").replace(/ph/g,"f").replace(/[dt]+/g,"t").replace(/[bp]+/g,"p").replace(/[gkcq]+/g,"k").replace(/[vf]+/g,"f").replace(/[zs]+/g,"s").replace(/j/g,"ch").replace(/e$/,"");
+const voicingAlike = (x,y) => String(x).toLowerCase()!==String(y).toLowerCase() && SOUND_KEY(x)===SOUND_KEY(y);
+function nearMiss(t,pool,n,key=x=>x,uniq=key){ const a=String(key(t)).toLowerCase(), vow=s=>s.replace(/[^aeiouy]/g,""), A=new Set(a); pool=pool.filter(x=>!voicingAlike(key(x),key(t)));
   const sc=x=>{ const b=String(key(x)).toLowerCase(); let s=0; if(b[0]===a[0]) s+=3; if(b.slice(-1)===a.slice(-1)) s+=3; const dl=Math.abs(b.length-a.length); s+=dl===0?2:dl===1?1:0;
     if(vow(b)===vow(a)) s+=2; s+=[...new Set(b)].filter(c=>A.has(c)).length*0.5; return s+Math.random()*1.5; };
   const seen=new Set([uniq(t)]), out=[]; pool.filter(x=>key(x)!==key(t)).map(x=>[sc(x),x]).sort((p,q)=>q[0]-p[0]).forEach(([,x])=>{ const u=uniq(x); if(out.length<n&&!seen.has(u)){ seen.add(u); out.push(x); } });
@@ -1949,12 +1983,20 @@ const rulesTo = n => RULES.filter(r=>r.lv<=n);
 function ruleChoose(r,w){ const choices=[ch(w.w,"",1),...w.bad.slice(0,2).map(b=>ch(b,""))];
   return {code:"OG.RULE",sec:"spell",meta:{word:w.w,rule:r.id},prompt:`Which spelling is right? Think: ${r.tip}.`,speak:`${w.w}. Which spelling of ${w.w} follows the rule?`,hearBtn:w.w,
     disp:w.pic?`<span class="big">${w.pic}</span>`:"",choices:mix(choices),row3:choices.length>2}; }
+/* Word chains in UFLI style: "We have the word in. What letter do we change to make it?" (the new word is heard, not shown).
+   The spoken line uses the recorded voice: the full question when every word has a recording, otherwise the closest recorded wording. */
+const CHAIN_PROMPT = a => `We have the word “${a}”. What letter do we change to make the new word? 🔊`;
+function chainSay(a,b){ const full=`We have the word ${a}. What letter do we change to make ${b}?`, mid=`We have the word ${a}. Change one sound to make ${b}.`;
+  const ok=t=>{ try{ return typeof ufSay!=="function"||ufSay(t); }catch(e){ return true; } };
+  const alt=`We have the word ${a}. Change one sound to make a new word. The new word is ${b}.`;
+  const alt2=`Change one sound to make a new word. The new word is ${b}.`;
+  return ok(full)?full:ok(mid)?mid:ok(alt)?alt:ok(alt2)?alt2:`${b}. ${b}.`; }
 function ruleSpell(r,w){ return spellItem(w.w,w.t,{code:"OG.RULE",rule:r.id,extra:r.bank,prompt:`Spell the word. Rule: ${r.tip}.`}); }
 function ruleChain(r){ const c=r.chain; if(!c||c.length<2) return null; const i=Math.floor(Math.random()*(c.length-1)); const a=c[i].replace(/\*/g,"").replace(/ /g,""), bt=c[i+1].split(" "), b=bt.join("").replace(/\*/g,"");
-  return spellItem(b,bt,{code:"OG.RULE",rule:r.id,chain:a,extra:r.bank,prompt:`Word chain: ${a} → ? Change one sound.`,say:`This word is ${a}. Change one sound to make ${b}. Spell ${b}.`}); }
+  return spellItem(b,bt,{code:"OG.RULE",rule:r.id,chain:a,extra:r.bank,prompt:CHAIN_PROMPT(a),say:chainSay(a,b)}); }
 // word chains from the words a reader already knows (change just one sound)
-function chainItem(n){ const lv=LV[n-1], all=allWordsTo(n); for(let t=0;t<20;t++){ const a=rand(lv.W); const near=all.filter(x=>x.w!==a.w && x.t.length===a.t.length && x.t.filter((g,i)=>g!==a.t[i]).length===1);
-    if(near.length){ const b=rand(near); return spellItem(b.w,b.t,{chain:a.w,prompt:`Word chain: ${a.w} → ? Change one sound.`,say:`This word is ${a.w}. Change one sound to make ${b.w}. Spell ${b.w}.`,bank:[...new Set(all.flatMap(x=>x.t.map(tileLabel)))]}); } } return null; }
+function chainItem(n){ const lv=LV[n-1], all=allWordsTo(n); for(let t=0;t<20;t++){ const a=rand(lv.W); const near=all.filter(x=>x.w!==a.w && x.t.length===a.t.length && x.t.filter((g,i)=>g!==a.t[i]).length===1 && !voicingAlike(x.w,a.w));
+    if(near.length){ const b=rand(near); return spellItem(b.w,b.t,{chain:a.w,prompt:CHAIN_PROMPT(a.w),say:chainSay(a.w,b.w),bank:[...new Set(all.flatMap(x=>x.t.map(tileLabel)))]}); } } return null; }
 RULES.forEach(r=>addSkill({id:"rule."+r.id,g:lvGrade(r.lv),d:"SP",rope:"spell",lvl:r.lv,name:`Spelling rule: ${r.name}`,std:"Spelling rules (Maine Language: conventions) · "+(r.lv<=5?"L.K.2d":r.lv<=10?"L.1.2d":"L.2.2d"),
   pre:["og"+r.lv+".spell"],learn:r.learn,rule:r.id,
   gen:(l)=>{ const w=rand(r.W); if(l===0) return ruleChoose(r,w); if(l===1) return Math.random()<.5?ruleChoose(r,w):ruleSpell(r,w); const c=Math.random()<.4?ruleChain(r):null; return c||ruleSpell(r,w); }}));
@@ -2570,8 +2612,8 @@ function ufItem(n,l,kid){ const f=ufFocus(n), all=ufWordsTo(n), W=ufPool(n);
     if(k==="hear"){ const w=rand(sayW), d=nearMiss(w,all.filter(x=>x.w!==w.w),2,x=>x.w).map(x=>x.w); if(d.length<2) continue; const sp=`Tap the word: ${w.w}.`; if(!ufSay(sp)) continue;
       return {code:"OG.READ",sec:"decode",meta:{word:w.w},timed:true,prompt:"Tap the word you hear.",speak:sp,hearBtn:w.w,choices:shuffle([ch(w.w,"",1),...d.map(x=>ch(x))]),row3:true}; }
     if(k==="spell"){ const w=rand(sayW); const sp=ufSay(`Spell ${w.w}.`)?`Spell ${w.w}. ${w.w}.`:`${w.w}. ${w.w}.`; return spellItem(w.w,w.t,{bank:ufBank(n,w.t),say:sp}); }
-    if(k==="chain"){ const b=rand(sayW), near=all.filter(a=>a.w!==b.w&&a.t.length===b.t.length&&a.t.filter((g,i)=>g!==b.t[i]).length===1); if(!near.length) continue; const a=rand(near);
-      const sp=ufSay(`Spell ${b.w}.`)?`Spell ${b.w}. ${b.w}.`:`${b.w}. ${b.w}.`; return spellItem(b.w,b.t,{chain:a.w,prompt:`Word chain: ${a.w} → ? Change one sound.`,say:sp,bank:ufBank(n,b.t)}); } }
+    if(k==="chain"){ const b=rand(sayW), near=all.filter(a=>a.w!==b.w&&a.t.length===b.t.length&&a.t.filter((g,i)=>g!==b.t[i]).length===1&&!voicingAlike(a.w,b.w)); if(!near.length) continue; const a=rand(near);
+      const sp=ufSay(`Spell ${b.w}.`)?`Spell ${b.w}. ${b.w}.`:`${b.w}. ${b.w}.`; return spellItem(b.w,b.t,{chain:a.w,prompt:CHAIN_PROMPT(a.w),say:chainSay(a.w,b.w),bank:ufBank(n,b.t)}); } }
   return ufCard(n,null)||decodeItem(rand(picAll.length?picAll:allWordsTo(1).filter(w=>w.pic)),picAll.length>=3?picAll:allWordsTo(3));
 }
 UFL.forEach(U=>addSkill({id:"uf"+U.n,uf:U.n,g:U.n<=34?"K":U.n<=68?"1":"2",d:"PH",rope:"decode",name:`UFLI ${U.n}: ${U.name}`,std:"UFLI Foundations",pre:[],
@@ -3228,7 +3270,7 @@ const readDoneToday = k => (typeof ufOn==="function"&&ufOn(k))?(ufMs(k)>=UF_DAY_
 function dayRead(){ const k=kid(); if(!k) return; stopSay(); wotdFor(k); if(!k.wotd.shown) return wotdView(k,()=>beginSession()); beginSession(); }
 function dayOpen(which){ const k=kid(); if(!k) return; const D=day3(k); D[which]=true; saveKid(k); try{ reportRow(k,which==="math"?"🔢 Opened Number Trail":"🌎 Opened World Explorer",{notes:"Its scores are kept in that app"}); }catch(e){} const u=(which==="math"?NT_URL:GEO_URL)+(window.RT_SITE?"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"):""); window.open(u,"_blank"); setTimeout(()=>dayView(k),300); }
 function arcadeOpen(){ const k=kid(); if(!k) return; location.href="arcade/?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")+"&need=math,read,geo"; }
-function dayView(k){ k=k||kid(); if(!k) return home(); S.cur=k; rerender=DAY_RR=()=>dayView(k); stopSay(); try{ coinSync(k); }catch(e){} const D=day3(k), r=readDoneToday(k), SITE=!!window.RT_SITE&&window.ELT, m=SITE?ELT.done(k.id,"math"):!!D.math, g=SITE?ELT.done(k.id,"geo"):!!D.geo;
+function dayView(k){ k=k||kid(); if(!k) return home(); S.cur=k; rerender=DAY_RR=()=>dayView(k); stopSay(); try{ coinSync(k); }catch(e){} if(window.RT_SITE&&window.ELT) ELT.kidPull(k.id).then(ch=>{ if(ch) dayRefresh(); }); const D=day3(k), r=readDoneToday(k), SITE=!!window.RT_SITE&&window.ELT, m=SITE?ELT.done(k.id,"math"):!!D.math, g=SITE?ELT.done(k.id,"geo"):!!D.geo;
   const step=(n,icon,name,done,open,btn,note)=>`<div class="daystep ${done?"dsdone":open?"open":"locked"}"><div class="dayicon">${done?"✅":open?icon:"🔒"}</div><div style="flex:1;text-align:left"><b>${n}. ${name}</b><div class="small muted">${note}</div></div>${open&&!done?btn:done?`<span class="small">Done!</span>`:""}</div>`;
   const left=r?"":`${Math.max(0,Math.ceil((UF_DAY_MS-ufMs(k))/60000))} minutes left`;
   app.innerHTML=header()+`<div class="card" style="display:grid;gap:12px"><h1 style="margin:0">Hi, ${esc(k.name)}! 👋</h1><p class="muted" style="margin:0">Here is your trail for today. One step at a time!</p>

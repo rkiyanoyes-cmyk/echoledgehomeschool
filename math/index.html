@@ -582,15 +582,15 @@ window.ELT = (function () {
   function used(i, s) { var o = rd("echoledge-time"); return ((o[i || id] || {})[s || sec]) || 0; }
   function add(ms) { var o = rd("echoledge-time"); o[id] = o[id] || {}; o[id][sec] = (o[id][sec] || 0) + ms; wr("echoledge-time", o); }
   function done(i, s) { var o = rd("echoledge-done"); return !!((o[i] || {})[s]); }
-  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); addCoins(i, BONUS, s + " done"); return true; }
+  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); kidPush(i); addCoins(i, BONUS, s + " done"); return true; }
   /* Coins: 1 for each answer right on the first try, +10 for finishing a part of the day. Spent in the arcade. */
   var BONUS = 10;
   function cread() { try { return JSON.parse(localStorage.getItem("echoledge-coins") || "{}") || {}; } catch (e) { return {}; } }
-  function cwrite(o) { try { localStorage.setItem("echoledge-coins", JSON.stringify(o)); } catch (e) {} }
+  function cwrite(o, who) { try { localStorage.setItem("echoledge-coins", JSON.stringify(o)); } catch (e) {} }
   function coins(i) { var o = cread(); return (o[i] && o[i].c) || 0; }
-  function addCoins(i, n, why) { if (!i || !n) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.c = Math.max(0, (r.c || 0) + n); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), n, why || ""]); cwrite(o); try { coinPop(n); } catch (e) {} return r.c; }
-  function earn(i, src, total) { if (!i) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.aw = r.aw || {}; var d = day(); if (!r.aw[d]) r.aw = {}; r.aw[d] = r.aw[d] || {}; r.aw[d] = r.aw[d]; var had = r.aw[d][src] || 0; if (total <= had) return 0; r.aw[d][src] = total; cwrite(o); addCoins(i, total - had, src); return total - had; }
-  function spend(i, n) { var o = cread(); var r = o[i]; if (!r || (r.c || 0) < n) return false; r.c -= n; r.log = (r.log || []).slice(-60); r.log.push([Date.now(), -n, "arcade"]); cwrite(o); return true; }
+  function addCoins(i, n, why) { if (!i || !n) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.c = Math.max(0, (r.c || 0) + n); r.u = Date.now(); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), n, why || ""]); cwrite(o); kidPush(i); try { coinPop(n); } catch (e) {} return r.c; }
+  function earn(i, src, total) { if (!i) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.aw = r.aw || {}; var d = day(); if (!r.aw[d]) r.aw = {}; r.aw[d] = r.aw[d] || {}; r.aw[d] = r.aw[d]; var had = r.aw[d][src] || 0; if (total <= had) return 0; r.aw[d][src] = total; r.u = Date.now(); cwrite(o); addCoins(i, total - had, src); return total - had; }
+  function spend(i, n) { var o = cread(); var r = o[i]; if (!r || (r.c || 0) < n) return false; r.c -= n; r.u = Date.now(); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), -n, "arcade"]); cwrite(o); kidPush(i); return true; }
   var popT = null;
   function coinPop(n) { if (n <= 0 || !document.body) return; var d = document.getElementById("elt-coin"); if (!d) { d = document.createElement("div"); d.id = "elt-coin"; d.setAttribute("style", "position:fixed;top:12px;right:12px;z-index:2147483646;background:#ffcf3a;color:#5a3b00;font:700 18px system-ui,sans-serif;border-radius:999px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:none;transition:opacity .4s"); document.body.appendChild(d); }
     d.textContent = "🪙 +" + n; d.style.opacity = "1"; clearTimeout(popT); popT = setTimeout(function () { d.style.opacity = "0"; }, 1400); }
@@ -599,7 +599,7 @@ window.ELT = (function () {
   function start(s, i, onUp) {
     if (!i) return; sec = s; id = i; cb = onUp; last = Date.now(); stop();
     if (used() >= LIM) { up(); return; }
-    iv = setInterval(function () { if (document.hidden || Date.now() - last > IDLE) return; add(STEP); if (used() >= LIM) up(); }, STEP);
+    iv = setInterval(function () { if (document.hidden || Date.now() - last > IDLE) return; add(STEP); if (used() % 60000 < STEP) kidPush(id); if (used() >= LIM) up(); }, STEP);
   }
   function stop() { clearInterval(iv); iv = null; }
   function wall(title, msg) {
@@ -614,7 +614,36 @@ window.ELT = (function () {
     try { speechSynthesis.cancel(); } catch (e) {}
     try { var u = new SpeechSynthesisUtterance(title + " " + msg); u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
   }
-  return { coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+
+  /* ---- sync: coins and today's checkmarks follow the child to any computer (saved through the family's Google script) ---- */
+  function kidRec(i) { var c = cread()[i] || null, dn = rd("echoledge-done")[i] || null, tm = rd("echoledge-time")[i] || null; return { d: day(), coins: c, done: dn, time: tm }; }
+  function kidMerge(i, rem) { if (!rem) return false; var ch = false, o = cread(), loc = o[i];
+    if (rem.coins && (!loc || (rem.coins.u || 0) > (loc.u || 0))) { o[i] = rem.coins; cwrite(o); ch = true; }
+    if (rem.d === day()) { var D = rd("echoledge-done"); D[i] = D[i] || {}; for (var s in (rem.done || {})) if (!D[i][s]) { D[i][s] = rem.done[s]; ch = true; } try { localStorage.setItem("echoledge-done", JSON.stringify(D)); } catch (e) {}
+      var T = rd("echoledge-time"); T[i] = T[i] || {}; for (var t in (rem.time || {})) if ((rem.time[t] || 0) > (T[i][t] || 0)) { T[i][t] = rem.time[t]; ch = true; } try { localStorage.setItem("echoledge-time", JSON.stringify(T)); } catch (e) {} }
+    return ch; }
+  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }); }
+  var lastPull = {};
+  function kidPull(i) { if (!window.ESYNC || !i || Date.now() - (lastPull[i] || 0) < 20000) return Promise.resolve(false); lastPull[i] = Date.now(); return ESYNC.pull(["kid-" + i]).then(function (r) { var t = r["kid-" + i]; var rem = null; try { rem = t ? JSON.parse(t) : null; } catch (e) {} var ch = kidMerge(i, rem); kidPush(i); return ch; }); }
+  return { kidPull: kidPull, kidPush: kidPush, coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+})();
+
+/* Shared saving service for the website (the family's Google script). Needs the family code on this computer. */
+window.ESYNC = (function () {
+  var API = "https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
+  function fk() { try { return localStorage.getItem("echoledge-key") || ""; } catch (e) { return ""; } }
+  function call(fn, args) { if (!fk()) return Promise.reject("no family code");
+    return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }); }
+  var T = {}, F = {};
+  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; }
+    call("syncPut", [k, text]).catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function push(k, getText) { F[k] = getText; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
+  function flush() { Object.keys(F).forEach(send); }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
+  addEventListener("pagehide", flush);
+  function pull(keys) { return call("syncGet", [keys]).then(function (r) { return r || {}; }).catch(function () { return {}; }); }
+  return { push: push, pull: pull, flush: flush, call: call };
 })();
 </script>
 <script>/*NT_CFG*/</script>
@@ -2777,6 +2806,7 @@ function save(kid) {
   try { helpUpdate(kid); } catch (e) {}
   try { localStorage.setItem("nt-" + kid.id, JSON.stringify(kid)); } catch (e) {}
   try { ntDoneCheck(kid); } catch (e) {}
+  try { if (SITE_ID && kid.id === KID_LOCK && !kid.ghost) ESYNC.push("nt-" + SITE_ID, () => localStorage.getItem("nt-" + kid.id) || JSON.stringify(kid)); } catch (e) {}
   if (GAS) { clearTimeout(dbTimer[kid.id]); dbTimer[kid.id] = setTimeout(() => gasFlush(kid.id), 2000); return; }
   if (!DB) return;
   dbDirty[kid.id] = true; clearTimeout(dbTimer[kid.id]);
@@ -4771,6 +4801,14 @@ function renderReport() {
 }
 
 
+/* Progress follows the child: get the newest saved copy from the family's Google script. */
+function ntPull() { if (!SITE_ID || !window.ESYNC) return; ELT.kidPull(SITE_ID).then(ch => { if (ch && app.screen === "home") render(); });
+  ESYNC.pull(["nt-" + SITE_ID]).then(r => { const t = r["nt-" + SITE_ID]; if (!t) return; let rem = null; try { rem = JSON.parse(t); } catch (e) { return; } const loc = app.kids[KID_LOCK];
+    if (!rem || !rem.skills || (rem.updatedAt || 0) <= ((loc && loc.updatedAt) || 0)) { if (loc && (loc.updatedAt || 0) > (rem && rem.updatedAt || 0)) save(loc); return; }
+    if (!["home", "setup", "loading"].includes(app.screen)) return;
+    rem.id = KID_LOCK; const f = FAMILY[KID_LOCK]; if (f) { rem.name = f[0]; } app.kids[KID_LOCK] = rem; try { localStorage.setItem("nt-" + KID_LOCK, JSON.stringify(rem)); } catch (e) {}
+    render(); }); }
+
 /* ===== Echoledge site: report rows, "math done" signal, 15-minute limit ===== */
 const ECHO_API = "https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
 const REP_HEAD = ["Date","Time","Activity","Minutes","Questions","Right on first try","Result","What he practiced","Needs help with","Notes"];
@@ -5173,7 +5211,7 @@ document.addEventListener("keydown", e => {
 });
 
 loadLocal();
-if (SITE_ID) { ELT.start("math", SITE_ID, ntTimeUp); setTimeout(() => { const k = app.kids[KID_LOCK]; if (k) ntSend(k.name); }, 3000); }
+if (SITE_ID) { ntPull(); ELT.start("math", SITE_ID, ntTimeUp); setTimeout(() => { const k = app.kids[KID_LOCK]; if (k) ntSend(k.name); }, 3000); }
 if (GAS) gasStart();
 else {
   app.screen = KIDS.some(id => !app.kids[id].name) ? "setup" : "home";
