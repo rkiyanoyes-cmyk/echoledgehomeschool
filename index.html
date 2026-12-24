@@ -2260,7 +2260,7 @@ LANG["3"]=[
   ["Last summer, we ___ to the lake.",[["went","🏞️",1],["will go",""],["go",""]]],["Which verb is PRESENT tense?",[["jumps","🐸",1],["jumped",""],["will jump",""]]]]],
  ["L.3.1f","Subject–verb and pronoun agreement","The verb must match the subject: The dog runs. The dogs run. A pronoun must match its noun: Mia lost her hat.",[
   ["The cats ___ milk.",[["drink","🐱",1],["drinks",""],["drinking",""]]],["My brother ___ fast.",[["runs","🏃",1],["run",""],["running",""]]],
-  ["The girls packed ___ bags.",[["their","🎒",1],["her",""],["his",""]]],["Each student brought ___ own pencil.",[["his or her","✏️",1],["their",""],["our",""]]],
+  ["The girls packed ___ bags.",[["their","🎒",1],["her",""],["his",""]]],["The boys grabbed ___ coats.",[["their","🧥",1],["his",""],["her",""]]],
   ["The flowers ___ pretty.",[["are","🌸",1],["is",""],["was",""]]],["Jake and I ___ friends.",[["are","🤝",1],["is",""],["am",""]]]]],
  ["L.3.1g","Comparing: -er, -est, more, most","Use -er or more to compare two (taller, more careful). Use -est or most to compare three or more (tallest, most careful).",[
   ["An elephant is ___ than a dog.",[["bigger","🐘",1],["biggest",""],["more big",""]]],["The cheetah is the ___ animal of all.",[["fastest","🐆",1],["faster",""],["most fast",""]]],
@@ -3204,7 +3204,7 @@ function mathOnlyCards(){ if(!window.RT_SITE||!window.ESYNC) return; if(ONLYKID)
   ESYNC.pull(["family-mathonly"]).then(r=>{ const t=r["family-mathonly"]; if(!t) return; try{ MATHONLY=(JSON.parse(t).kids||[]).filter(m=>m&&m.id&&m.name); localStorage.setItem("echoledge-mathonly",JSON.stringify(MATHONLY)); }catch(e){} put(); }); }
 function mathOnlyGo(id){ const m=(MATHONLY||[]).find(x=>x.id===id); if(!m) return; location.href="math/?kid="+encodeURIComponent(m.name)+"&id="+encodeURIComponent(m.id)+"&grade="+encodeURIComponent(m.grade||"6")+"&only=math"; }
 function home(){ rerender=home; if(VK){ VK=null; BEST_VOICE=pickVoice(); } app.style.removeProperty("--kc");
-  const real=realKids(), ks=ONLYKID&&real.some(k=>k.id===ONLYKID)?real.filter(k=>k.id===ONLYKID):real, gh=KIDS().find(k=>k.ghostCopy), wk=isoWeek();
+  const real=realKids().filter(k=>!isTestKid(k)), ks=ONLYKID&&real.some(k=>k.id===ONLYKID)?real.filter(k=>k.id===ONLYKID):real, gh=KIDS().find(k=>k.ghostCopy), wk=isoWeek();
   const showGrown=!(KIDMODE&&!GAS)&&!ONLYKID, needs=real.filter(k=>stuckList(k).length).map(k=>esc(k.name));
   app.innerHTML = header()+`
     ${ks.length?"":`<div class="card" style="text-align:center"><h2>Welcome!</h2><p class="muted">A grown-up adds each reader and their grade. A quick check finds where they are, then the trail moves at each child's pace.</p><div class="row"><button class="btn" onclick="grownGate('add')">Add a reader</button></div></div>`}
@@ -4535,7 +4535,7 @@ function gasStart(){ app.innerHTML=`<div class="card done"><div class="bigstar">
    Everything the child has done is already saved online, so his trail picks up where he left off. */
 function whoPick(){ const done=v=>{ L.set("onlykid",v||""); try{ localStorage.removeItem("echoledge-askwho"); }catch(e){} location.reload(); };
   window.__whoDone=done;
-  const draw=mo=>{ rerender=()=>draw(mo); const kids=Store.students.filter(k=>!k.ghostCopy);
+  const draw=mo=>{ rerender=()=>draw(mo); const kids=Store.students.filter(k=>!k.ghostCopy&&!isTestKid(k));
     app.innerHTML=`<div class="top"><span class="brand">${LOGO}<span><h1 style="font-size:1.6rem">Echo Ledge Homeschool</h1></span></span></div>
     <div class="card" style="max-width:620px;margin:20px auto;text-align:center;display:grid;gap:12px"><div style="font-size:48px">💻</div><h2 style="margin:0">Who uses this computer?</h2>
     <p class="muted" style="margin:0">Pick once. This computer will open only his own trail, with all his progress. A grown-up can change it later (hold the logo for 2 seconds).</p>
@@ -5165,6 +5165,8 @@ function gameDone(){ stopGame(); RG=null; const b=RG_BACK; RG_BACK=null; if(b&&k
 let GHOST=null, GXL=[], GWHY=true;
 const isGhost = () => !!(S.cur&&S.cur.ghostCopy);
 const realKids = () => KIDS().filter(k=>!k.ghostCopy);
+/* Test accounts ("Test", "… (ghost)") are for grown-ups: kept in Grown-ups, never on the kids' name screen. */
+const isTestKid = k => !!k && (/\(ghost\)\s*$/i.test(k.name||"") || /^test$/i.test((k.name||"").trim()));
 function GX(msg,kind=""){ if(!isGhost()) return; GXL.unshift({t:Date.now(),msg,kind}); if(GXL.length>80) GXL.length=80; }
 function endGhostQuiet(){ Store.students=Store.students.filter(x=>!x.ghostCopy); Object.keys(Store.results).forEach(id=>{ if(Store.results[id]&&Store.results[id].studentId==="ghost") delete Store.results[id]; }); GHOST=null; GXL=[]; }
 function startGhost(id){ const src=Store.students.find(x=>x.id===id&&!x.ghostCopy); if(!src) return; endGhostQuiet();
