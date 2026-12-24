@@ -132,7 +132,7 @@ const KID = Q.get("kid") || "", KIDID = Q.get("id") || "", GRADE = String(Q.get(
 const PRICE = 15, PLAY_MS = 3 * 60000;
 const $ = id => document.getElementById(id);
 if (KIDID && KID) { try { const a = JSON.parse(localStorage.getItem("arcade-kids") || "{}"); a[KIDID] = [KID, GRADE, NEED.join(",")]; localStorage.setItem("arcade-kids", JSON.stringify(a)); } catch (e) {} }
-const NAMES = { math: "🔢 Number Trail", read: "📖 Reading Trail", geo: "🌎 World Explorer" };
+const NAMES = { math: "🔢 Number Trail", read: "📖 Reading Trail", geo: "🌎 World Explorer", sci: "🔬 Science & Health", hist: "🏛️ History & Geography" };
 const band = (() => { const g = GRADE.toUpperCase(); if (g === "K" || g === "1") return "A"; if (g === "2" || g === "3") return "B"; return "C"; })();
 function say(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = .95; speechSynthesis.speak(u); } catch (e) {} }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }

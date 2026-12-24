@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Echo Ledge Discovery</title>
+<script>/* Echoledge time limit: each section (math, read, geo) gets at most 15 minutes of real work a day.
+   Time counts only while the page is on screen and the child tapped or typed in the last 90 seconds.
+   Shared by every page on the site through localStorage (same web address). */
+window.ELT = (function () {
+  var LIM = 15 * 60000, IDLE = 90000, STEP = 5000;
+  var sec = null, id = null, last = Date.now(), cb = null, iv = null;
+  function day() { return new Date().toDateString(); }
+  function rd(k) { try { var o = JSON.parse(localStorage.getItem(k) || "{}"); return o.d === day() ? o : { d: day() }; } catch (e) { return { d: day() }; } }
+  function wr(k, o) { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} }
+  function used(i, s) { var o = rd("echoledge-time"); return ((o[i || id] || {})[s || sec]) || 0; }
+  function add(ms) { var o = rd("echoledge-time"); o[id] = o[id] || {}; o[id][sec] = (o[id][sec] || 0) + ms; wr("echoledge-time", o); }
+  function done(i, s) { var o = rd("echoledge-done"); return !!((o[i] || {})[s]); }
+  function markDone(i, s, why) { if (!i) return false; var o = rd("echoledge-done"); o[i] = o[i] || {}; if (o[i][s]) return false; o[i][s] = why || "done"; wr("echoledge-done", o); kidPush(i); addCoins(i, BONUS, s + " done"); return true; }
+  /* Coins: 1 for each answer right on the first try, +10 for finishing a part of the day. Spent in the arcade. */
+  var BONUS = 10;
+  function cread() { try { return JSON.parse(localStorage.getItem("echoledge-coins") || "{}") || {}; } catch (e) { return {}; } }
+  function cwrite(o, who) { try { localStorage.setItem("echoledge-coins", JSON.stringify(o)); } catch (e) {} }
+  function coins(i) { var o = cread(); return (o[i] && o[i].c) || 0; }
+  function addCoins(i, n, why) { if (!i || !n) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.c = Math.max(0, (r.c || 0) + n); r.u = Date.now(); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), n, why || ""]); cwrite(o); kidPush(i); try { coinPop(n); } catch (e) {} return r.c; }
+  function earn(i, src, total) { if (!i) return 0; var o = cread(); var r = o[i] = o[i] || { c: 0, aw: {} }; r.aw = r.aw || {}; var d = day(); if (!r.aw[d]) r.aw = {}; r.aw[d] = r.aw[d] || {}; r.aw[d] = r.aw[d]; var had = r.aw[d][src] || 0; if (total <= had) return 0; r.aw[d][src] = total; r.u = Date.now(); cwrite(o); addCoins(i, total - had, src); return total - had; }
+  function spend(i, n) { var o = cread(); var r = o[i]; if (!r || (r.c || 0) < n) return false; r.c -= n; r.u = Date.now(); r.log = (r.log || []).slice(-60); r.log.push([Date.now(), -n, "arcade"]); cwrite(o); kidPush(i); return true; }
+  var popT = null;
+  function coinPop(n) { if (n <= 0 || !document.body) return; var d = document.getElementById("elt-coin"); if (!d) { d = document.createElement("div"); d.id = "elt-coin"; d.setAttribute("style", "position:fixed;top:12px;right:12px;z-index:2147483646;background:#ffcf3a;color:#5a3b00;font:700 18px system-ui,sans-serif;border-radius:999px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:none;transition:opacity .4s"); document.body.appendChild(d); }
+    d.textContent = "🪙 +" + n; d.style.opacity = "1"; clearTimeout(popT); popT = setTimeout(function () { d.style.opacity = "0"; }, 1400); }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (e) { addEventListener(e, function () { last = Date.now(); }, { passive: true, capture: true }); });
+  function up() { stop(); markDone(id, sec, "time"); if (cb) cb(); }
+  function start(s, i, onUp) {
+    if (!i) return; sec = s; id = i; cb = onUp; last = Date.now(); stop();
+    if (used() >= LIM) { up(); return; }
+    iv = setInterval(function () { if (document.hidden || Date.now() - last > IDLE) return; add(STEP); if (used() % 60000 < STEP) kidPush(id); if (used() >= LIM) up(); }, STEP);
+  }
+  function stop() { clearInterval(iv); iv = null; }
+  function wall(title, msg) {
+    if (document.getElementById("elt-wall")) return;
+    var d = document.createElement("div"); d.id = "elt-wall";
+    d.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(20,40,60,.92);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif");
+    d.innerHTML = '<div style="background:#fff;border-radius:24px;padding:28px 24px;max-width:440px;text-align:center;color:#1d2b36;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+      + '<div style="font-size:64px">⏰</div><h1 style="margin:8px 0;font-size:1.6rem">' + title + '</h1><p style="font-size:1.15rem;margin:0 0 18px">' + msg + '</p>'
+      + '<button id="elt-back" style="font-size:1.2rem;font-weight:700;border:0;border-radius:16px;padding:14px 24px;background:#2f8f5b;color:#fff;cursor:pointer">← Back to my trail</button></div>';
+    document.body.appendChild(d);
+    document.getElementById("elt-back").onclick = function () { try { window.close(); } catch (e) {} setTimeout(function () { location.href = "../"; }, 300); };
+    try { speechSynthesis.cancel(); } catch (e) {}
+    try { var u = new SpeechSynthesisUtterance(title + " " + msg); u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
+  }
+
+  /* ---- sync: coins and today's checkmarks follow the child to any computer (saved through the family's Google script) ---- */
+  function kidRec(i) { var c = cread()[i] || null, dn = rd("echoledge-done")[i] || null, tm = rd("echoledge-time")[i] || null; return { d: day(), coins: c, done: dn, time: tm }; }
+  function kidMerge(i, rem) { if (!rem) return false; var ch = false, o = cread(), loc = o[i];
+    if (rem.coins && (!loc || (rem.coins.u || 0) > (loc.u || 0))) { o[i] = rem.coins; cwrite(o); ch = true; }
+    if (rem.d === day()) { var D = rd("echoledge-done"); D[i] = D[i] || {}; for (var s in (rem.done || {})) if (!D[i][s]) { D[i][s] = rem.done[s]; ch = true; } try { localStorage.setItem("echoledge-done", JSON.stringify(D)); } catch (e) {}
+      var T = rd("echoledge-time"); T[i] = T[i] || {}; for (var t in (rem.time || {})) if ((rem.time[t] || 0) > (T[i][t] || 0)) { T[i][t] = rem.time[t]; ch = true; } try { localStorage.setItem("echoledge-time", JSON.stringify(T)); } catch (e) {} }
+    return ch; }
+  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }); }
+  var lastPull = {};
+  function kidPull(i) { if (!window.ESYNC || !i || Date.now() - (lastPull[i] || 0) < 20000) return Promise.resolve(false); lastPull[i] = Date.now(); return ESYNC.pull(["kid-" + i]).then(function (r) { var t = r["kid-" + i]; var rem = null; try { rem = t ? JSON.parse(t) : null; } catch (e) {} var ch = kidMerge(i, rem); kidPush(i); return ch; }); }
+  return { kidPull: kidPull, kidPush: kidPush, coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
+})();
+
+/* Shared saving service for the website (the family's Google script). Needs the family code on this computer. */
+window.ESYNC = (function () {
+  var API = "https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
+  function fk() { try { return localStorage.getItem("echoledge-key") || ""; } catch (e) { return ""; } }
+  function call(fn, args) { if (!fk()) return Promise.reject("no family code");
+    return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }); }
+  var T = {}, F = {};
+  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; }
+    call("syncPut", [k, text]).catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function push(k, getText) { F[k] = getText; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
+  function flush() { Object.keys(F).forEach(send); }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
+  addEventListener("pagehide", flush);
+  function pull(keys) { return call("syncGet", [keys]).then(function (r) { return r || {}; }).catch(function () { return {}; }); }
+  return { push: push, pull: pull, flush: flush, call: call };
+})();
+</script>
+<script>/* Discovery lessons: Science & Health (sci) and History & Geography (hist).
+   Each lesson: short narrated "video" (slides read aloud), then questions. First answer in a question's list is the right one.
+   Bands: K, 12 (grades 1-2), 35 (grades 3-5), 68 (grades 6-8), 912 (grades 9-12).
+   Standards: Maine Learning Results (science = NGSS; social studies = Maine; health = Maine health education). */
+const DISC = {
+ K: {
+  sci: [
+   { id:"k-senses", title:"My Five Senses", icon:"👀", std:"K-LS1 · Health K",
+     slides:[["👀👂👃👅✋","We learn about the world with our five senses."],["👀","We see with our eyes. Look at all the colors!"],["👂","We hear with our ears. Listen! Can you hear a bird?"],["👃","We smell with our nose. Mmm, cookies!"],["👅","We taste with our tongue. Lemons taste sour!"],["✋","We touch with our skin. A kitten feels soft."]],
+     q:[["Which sense uses your ears?",["Hearing 👂","Seeing 👀","Tasting 👅"]],["You smell a flower with your…",["Nose 👃","Hand ✋","Eyes 👀"]],["How many senses do we have?",["5 5️⃣","2 2️⃣","10 🔟"]]] },
+   { id:"k-living", title:"Living or Not Living?", icon:"🌱", std:"K-LS1-1",
+     slides:[["🐶🌳🪨","Some things are living. Some things are not living."],["🐶🍎","Living things need food and water."],["🌱➡️🌳","Living things grow and change."],["🪨🧸","A rock and a toy are not living. They do not eat or grow."],["🐣","Living things can have babies, like a hen and her chick."]],
+     q:[["Which one is living?",["A tree 🌳","A rock 🪨","A ball ⚽"]],["Living things need…",["Food and water 🍎","Batteries 🔋","Paint 🎨"]],["Is a teddy bear living?",["No, it does not eat or grow ❌","Yes, it is soft 🧸","Yes, it has eyes 👀"]]] },
+   { id:"k-plants", title:"What Plants Need", icon:"🌻", std:"K-LS1-1",
+     slides:[["🌻","Plants are living things. They need help to grow."],["☀️","Plants need sunlight."],["💧","Plants need water."],["🟫","Plants grow in soil. Roots hold the plant and drink water."],["🌱➡️🌻","With sun, water and soil, a little seed grows into a big plant!"]],
+     q:[["What do plants need?",["Sun and water ☀️","Candy 🍬","Toys 🧸"]],["The roots of a plant are…",["Under the ground 🟫","On top of the flower 🌸","In the sky ☁️"]],["A plant grows from a…",["Seed 🌱","Rock 🪨","Shoe 👟"]]] },
+   { id:"k-weather", title:"Weather Every Day", icon:"🌦️", std:"K-ESS2-1",
+     slides:[["🌦️","Weather is what the sky and air are like today."],["☀️","Sunny days are bright and warm."],["🌧️","Rainy days are wet. We wear boots and a raincoat."],["❄️","Snowy days are cold. We wear a hat and mittens."],["🌬️","Windy days make the leaves blow and kites fly."]],
+     q:[["On a snowy day you wear…",["Mittens 🧤","A swimsuit 🩱","Sandals 🩴"]],["What do you wear in the rain?",["A raincoat 🧥","Sunglasses only 🕶️","Nothing 🫥"]],["Wind can make a kite…",["Fly 🪁","Sleep 😴","Eat 🍽️"]]] },
+   { id:"k-hands", title:"Wash Your Hands", icon:"🧼", std:"Health K: personal health",
+     slides:[["🦠","Germs are tiny. They are too small to see. Some germs make us sick."],["🧼💧","Washing hands with soap and water washes germs away."],["🎵","Scrub for 20 seconds. That's as long as singing Happy Birthday two times!"],["🚽🍽️","Wash after the bathroom and before you eat."],["🤧💪","Sneeze into your elbow to keep germs away from others."]],
+     q:[["When should you wash your hands?",["Before you eat 🍽️","Only on Sundays 📅","Never 🚫"]],["Germs are…",["Too small to see 🔬","Big and blue 🔵","Friends 🤝"]],["Sneeze into your…",["Elbow 💪","Hands, then touch toys 🧸","Friend 🧑"]]] },
+   { id:"k-food", title:"Healthy Foods", icon:"🥕", std:"Health K: nutrition",
+     slides:[["🥕🍎","Food gives our bodies energy to play and grow."],["🍎🍌","Fruits are sweet and healthy."],["🥦🥕","Vegetables help us grow strong."],["💧🥛","Water and milk are good drinks."],["🍭","Candy is a sometimes food. Just a little!"]],
+     q:[["Which is a vegetable?",["Carrot 🥕","Cookie 🍪","Lollipop 🍭"]],["Candy is a…",["Sometimes food 🍭","Every meal food 🍽️","Vegetable 🥦"]],["A good drink is…",["Water 💧","Soda every day 🥤","Syrup 🍯"]]] }
+  ],
+  hist: [
+   { id:"k-family", title:"Me and My Family", icon:"👨‍👩‍👦‍👦", std:"Maine SS K: individuals & groups",
+     slides:[["👨‍👩‍👦‍👦","A family is people who love and take care of each other."],["🏡","Families can be big or small. Every family is special."],["🍽️","Families help each other: cooking, cleaning and playing."],["🎂","Families have special days, like birthdays."]],
+     q:[["A family…",["Takes care of each other ❤️","Is always the same size 📏","Only lives in castles 🏰"]],["Families can be…",["Big or small 👨‍👩‍👧‍👦","Only big 🐘","Only small 🐭"]]] },
+   { id:"k-maps", title:"Maps Show Places", icon:"🗺️", std:"Maine SS K: geography",
+     slides:[["🗺️","A map is a picture of a place from above, like a bird sees it."],["🐦","Imagine you are a bird flying over your house!"],["🏠🌳🛣️","Maps show houses, trees and roads."],["🧭","Maps help us find our way."]],
+     q:[["A map is a picture of a place from…",["Above 🐦","Under the ground 🟫","Inside a box 📦"]],["Maps help us…",["Find our way 🧭","Eat lunch 🥪","Sing songs 🎤"]]] },
+   { id:"k-landwater", title:"Land and Water", icon:"🌊", std:"Maine SS K: geography",
+     slides:[["🌍","Our Earth has land and water."],["⛰️","Mountains are very tall land."],["🌊","Oceans are big, salty water."],["🏞️","Lakes and rivers have water too. Maine has many lakes!"],["🟩🟦","On a map, water is often blue and land is green or brown."]],
+     q:[["On a map, water is usually…",["Blue 🟦","Red 🟥","Black ⬛"]],["A mountain is…",["Very tall land ⛰️","A kind of water 💧","A kind of food 🍞"]],["The ocean is…",["Big, salty water 🌊","A small puddle 💦","A tall hill ⛰️"]]] },
+   { id:"k-longago", title:"Long Ago and Today", icon:"🕰️", std:"Maine SS K: history",
+     slides:[["🕰️","Long ago, life was different than today."],["🕯️💡","Long ago, people used candles. Today we use lights."],["🐴🚗","Long ago, people rode horses. Today we ride in cars."],["✉️📱","Long ago, people sent letters. Today we can call or text too."]],
+     q:[["Long ago, people used ___ for light.",["Candles 🕯️","Phones 📱","TVs 📺"]],["Today many people travel by…",["Car 🚗","Dinosaur 🦖","Rocket every day 🚀"]]] },
+   { id:"k-helpers", title:"Community Helpers", icon:"👩‍🚒", std:"Maine SS K: civics",
+     slides:[["🏘️","A community is a place where people live, work and play."],["👩‍🚒","Firefighters keep us safe from fires."],["👨‍⚕️","Doctors and nurses help us when we are sick."],["👮","Police officers help keep us safe."],["📬","Mail carriers bring our letters."]],
+     q:[["Who puts out fires?",["Firefighter 👩‍🚒","Baker 👨‍🍳","Farmer 👩‍🌾"]],["Who helps when you are sick?",["Doctor 👨‍⚕️","Mail carrier 📬","Pilot 👩‍✈️"]]] },
+   { id:"k-rules", title:"Rules Keep Us Safe", icon:"🚦", std:"Maine SS K: civics",
+     slides:[["🚦","Rules tell us what to do so everyone is safe and fair."],["🛑","Stop at the street. Look both ways!"],["🤝","Take turns and share."],["🗣️","Use kind words."]],
+     q:[["Why do we have rules?",["To keep us safe and fair 🛡️","To be mean 😠","For no reason 🤷"]],["At the street, we…",["Stop and look both ways 👀","Run fast 🏃","Close our eyes 🙈"]]] }
+  ]
+ },
+ 12: {
+  sci: [
+   { id:"12-matter", title:"Solid, Liquid, Gas", icon:"🧊", std:"2-PS1-1, 2-PS1-4",
+     slides:[["🧊💧☁️","Everything is made of matter. Matter can be a solid, a liquid or a gas."],["🧊🪨","A solid keeps its own shape, like ice or a rock."],["💧🥤","A liquid flows and takes the shape of its cup, like water or juice."],["☁️🎈","A gas spreads out to fill any space, like the air in a balloon."],["🔥🧊➡️💧","Heat can change matter. Ice melts into water. Water boils into steam."]],
+     q:[["Which one is a liquid?",["Milk 🥛","A brick 🧱","Air in a balloon 🎈"]],["Ice melting into water is a solid turning into a…",["Liquid 💧","Gas ☁️","Rock 🪨"]],["A gas…",["Spreads out to fill a space 💨","Keeps its own shape 🧊","Is always blue 🔵"]],["What makes ice melt?",["Heat 🔥","Cold 🥶","Darkness 🌑"]]] },
+   { id:"12-butterfly", title:"Life Cycle of a Butterfly", icon:"🦋", std:"3-LS1-1 (preview), 2-LS4",
+     slides:[["🥚","A butterfly starts as a tiny egg on a leaf."],["🐛","A caterpillar hatches. It eats and eats and grows!"],["🫘","The caterpillar makes a chrysalis. Inside, it changes."],["🦋","A butterfly comes out! It will lay eggs, and the cycle starts again."]],
+     q:[["What hatches from the egg?",["Caterpillar 🐛","Butterfly 🦋","Bird 🐦"]],["The step after caterpillar is…",["Chrysalis 🫘","Egg 🥚","Flower 🌸"]],["Why is it called a cycle?",["It goes around and starts again 🔄","It has wheels 🛞","It ends forever 🛑"]]] },
+   { id:"12-habitats", title:"Habitats", icon:"🐧", std:"2-LS4-1",
+     slides:[["🏞️","A habitat is the home where a plant or animal lives. It gives food, water and shelter."],["🌲🦌","Forests have many trees. Deer, moose and owls live in Maine's forests."],["🏜️🦎","Deserts are dry. Lizards and cactus can live with little water."],["🌊🐟","Oceans are home to fish, whales and lobsters."],["🧊🐧","Polar habitats are icy. Penguins and polar bears have thick fat to stay warm."]],
+     q:[["A habitat gives an animal…",["Food, water and shelter 🍎","Homework 📝","Toys 🧸"]],["Which animal lives in the ocean?",["Lobster 🦞","Camel 🐫","Moose 🫎"]],["A cactus can live in the desert because it…",["Stores water 🌵","Swims 🏊","Hibernates in ice 🧊"]]] },
+   { id:"12-sky", title:"Sun, Moon and Earth", icon:"🌙", std:"1-ESS1-1",
+     slides:[["☀️","The Sun is a star. It gives us light and heat."],["🌍🔄","Earth spins around once each day. When our side faces the Sun, it is day. When it faces away, it is night."],["🌙","The Moon goes around Earth. Its shape seems to change: full, half and crescent."],["⭐","At night we can see other stars. They look small because they are very far away."]],
+     q:[["The Sun is a…",["Star ⭐","Planet 🪐","Moon 🌙"]],["Why do we have day and night?",["Earth spins 🌍","The Sun turns off 🔌","Clouds ☁️"]],["What goes around the Earth?",["The Moon 🌙","The Sun ☀️","Mars 🔴"]]] },
+   { id:"12-sound", title:"Sound and Vibrations", icon:"🥁", std:"1-PS4-1",
+     slides:[["🥁","Sound is made when something vibrates. Vibrate means it moves back and forth very fast."],["🎸","Pluck a guitar string. It shakes and makes a sound!"],["🗣️✋","Put your hand on your throat and hum. Can you feel it buzz?"],["🔊🔉","Big vibrations make loud sounds. Small vibrations make soft sounds."]],
+     q:[["Sound is made by…",["Vibrations 〰️","Colors 🎨","Smells 👃"]],["Vibrate means…",["Move back and forth fast ↔️","Stay very still 🗿","Change color 🌈"]],["A loud sound comes from…",["Big vibrations 🔊","No vibrations 🔇","Tiny cold ice 🧊"]]] },
+   { id:"12-teeth", title:"Healthy Teeth", icon:"🦷", std:"Health 1-2: personal health",
+     slides:[["🦷","Our teeth help us bite, chew and talk."],["🍬🦠","Sugar left on teeth feeds germs that make holes called cavities."],["🪥","Brush two times a day for two minutes."],["🧵","Floss cleans between teeth where the brush can't reach."],["👩‍⚕️","Visit the dentist for checkups."]],
+     q:[["How many times a day should you brush?",["Two 2️⃣","Zero 0️⃣","Ten 🔟"]],["Cavities are…",["Holes in teeth 🦷","Tooth fairies 🧚","New teeth 😁"]],["Floss cleans…",["Between teeth 🧵","Your hair 💇","The floor 🧹"]]] }
+  ],
+  hist: [
+   { id:"12-continents", title:"Continents and Oceans", icon:"🌎", std:"Maine SS 2: geography",
+     slides:[["🌎","Earth has 7 big areas of land called continents and 5 oceans."],["🇺🇸","We live in North America."],["🌍","The others are South America, Europe, Africa, Asia, Australia and Antarctica."],["🌊","The oceans are the Pacific, Atlantic, Indian, Arctic and Southern."],["🦞","Maine sits on the Atlantic Ocean."]],
+     q:[["How many continents are there?",["7 7️⃣","3 3️⃣","12 🕛"]],["We live in…",["North America 🌎","Africa 🌍","Antarctica 🐧"]],["Maine is on the ___ Ocean.",["Atlantic 🌊","Pacific 🏝️","Indian 🐠"]]] },
+   { id:"12-compass", title:"Map Tools", icon:"🧭", std:"Maine SS 2: geography",
+     slides:[["🧭","A compass rose shows directions: North, South, East and West."],["⬆️","North is usually at the top of a map."],["🗝️","A map key tells what the pictures on a map mean."],["📏","A scale shows how far it really is from one place to another."]],
+     q:[["On most maps, north is at the…",["Top ⬆️","Bottom ⬇️","Middle ⏺️"]],["A map key tells…",["What the symbols mean 🗝️","What time it is ⏰","Who drew it ✏️"]],["The four directions are…",["North, South, East, West 🧭","Up, down, left, right 🔀","Hot, cold, wet, dry 🌡️"]]] },
+   { id:"12-community", title:"City, Suburb, Country", icon:"🏙️", std:"Maine SS 2: geography & economics",
+     slides:[["🏙️","An urban community is a city. It has tall buildings and many people."],["🏡","A suburban community is near a city. It has houses and yards."],["🚜","A rural community is in the country. It has farms, forests and lots of space."],["🗺️","Much of Maine is rural, with small towns and big forests."]],
+     q:[["A rural community has…",["Farms and open land 🚜","Skyscrapers everywhere 🏙️","Subways 🚇"]],["A city is an ___ community.",["Urban 🏙️","Rural 🚜","Ocean 🌊"]]] },
+   { id:"12-transport", title:"Then and Now: Getting Around", icon:"🚂", std:"Maine SS 2: history",
+     slides:[["🛶","Long ago, the Wabanaki people traveled Maine's rivers in birchbark canoes."],["⛵","Settlers came across the ocean on sailing ships."],["🚂","Later, trains carried people and goods across the country."],["🚗✈️","Today we use cars, buses and airplanes."]],
+     q:[["What did the Wabanaki use on rivers?",["Birchbark canoes 🛶","Airplanes ✈️","Cars 🚗"]],["Which came first?",["Sailing ships ⛵","Airplanes ✈️","Electric cars 🔌"]]] },
+   { id:"12-wabanaki", title:"The Wabanaki: People of the Dawnland", icon:"🌅", std:"Maine Native American studies (LD 291)",
+     slides:[["🌅","The first people of Maine are the Wabanaki. Wabanaki means People of the Dawnland, because the sun rises first here."],["👥","The Wabanaki nations are the Penobscot, Passamaquoddy, Maliseet and Mi'kmaq."],["🧺","They are famous for beautiful baskets made from ash trees and sweetgrass."],["🫐🐟","They fished, hunted and gathered berries, moving with the seasons."],["🏘️","The Wabanaki still live in Maine today and keep their languages and traditions."]],
+     q:[["Wabanaki means…",["People of the Dawnland 🌅","People of the Desert 🏜️","Snow people ⛄"]],["Wabanaki baskets are made from…",["Ash and sweetgrass 🧺","Plastic 🥤","Metal 🔩"]],["Do the Wabanaki live in Maine today?",["Yes ✅","No ❌"]]] },
+   { id:"12-needs", title:"Needs and Wants", icon:"🛒", std:"Maine SS 2: economics",
+     slides:[["🛒","Needs are things we must have to live: food, water, clothes and a home."],["🎮","Wants are things that are nice to have, like toys and games."],["💵","Money is limited, so families pay for needs first."],["🐖","Saving money means keeping some for later."]],
+     q:[["Which one is a need?",["Water 💧","A video game 🎮","Candy 🍬"]],["Saving money means…",["Keeping some for later 🐖","Spending it all now 💸","Throwing it away 🗑️"]]] }
+  ]
+ },
+ 68: {
+  sci: [
+   { id:"68-cells", title:"Cells: Building Blocks of Life", icon:"🔬", std:"MS-LS1-1, MS-LS1-2",
+     slides:[["🔬","All living things are made of cells. Most are too small to see without a microscope."],["🦠","Some living things, like bacteria, are just one cell. You are made of trillions."],["🟢","The nucleus is the control center. It holds DNA, the instructions for the cell."],["⚡","Mitochondria release energy from food. The cell membrane controls what goes in and out."],["🌿","Plant cells also have a cell wall for support, and chloroplasts that make food from sunlight."]],
+     q:[["Which part holds the cell's DNA?",["Nucleus 🟣","Cell wall 🧱","Membrane 🫧"]],["Chloroplasts are found in…",["Plant cells 🌿","Animal cells only 🐾","Rocks 🪨"]],["Mitochondria…",["Release energy from food ⚡","Store photos 📷","Make bones 🦴"]],["Bacteria are made of…",["One cell 🦠","Trillions of cells 🧍","No cells 🚫"]]] },
+   { id:"68-plates", title:"Plate Tectonics", icon:"🌋", std:"MS-ESS2-2, MS-ESS2-3",
+     slides:[["🌍","Earth's outer layer is broken into giant pieces called tectonic plates."],["🐢","The plates move very slowly, about as fast as your fingernails grow."],["🏔️","Where plates push together, mountains can form. The Himalayas formed this way."],["🌋","Where plates pull apart or slide under each other, volcanoes and earthquakes happen."],["🧩","The continents once fit together in one supercontinent called Pangaea."]],
+     q:[["Tectonic plates move…",["Very slowly 🐢","Very fast 🐇","Never 🚫"]],["Plates pushing together can form…",["Mountains ⛰️","Rainbows 🌈","Oceans of lava 🌋"]],["The old supercontinent is called…",["Pangaea 🧩","Atlantis 🏝️","Gondwana Street 🛣️"]]] },
+   { id:"68-water", title:"The Water Cycle and Weather", icon:"🌧️", std:"MS-ESS2-4, MS-ESS2-5",
+     slides:[["☀️💧","The Sun heats water. It evaporates, turning into water vapor."],["☁️","Vapor rises, cools and condenses into tiny droplets. That's a cloud."],["🌧️","When droplets join and get heavy, they fall as precipitation: rain, snow, sleet or hail."],["🏞️","Water collects in oceans, lakes and underground, and the cycle repeats."],["🌬️","Air masses meeting at fronts cause changes in weather, like storms."]],
+     q:[["Liquid water turning into vapor is…",["Evaporation ♨️","Condensation ☁️","Precipitation 🌧️"]],["Clouds form by…",["Condensation ☁️","Melting 🫠","Erosion 🏞️"]],["Rain and snow are kinds of…",["Precipitation 🌧️","Evaporation ♨️","Fronts 🌬️"]]] },
+   { id:"68-energy", title:"Forms of Energy", icon:"⚡", std:"MS-PS3-1, MS-PS3-5",
+     slides:[["⚡","Energy is the ability to do work or cause change."],["🎢","Kinetic energy is energy of motion. Potential energy is stored energy, like a roller coaster at the top of a hill."],["🔥💡🔊","Energy has many forms: heat, light, sound, electrical and chemical."],["🔄","Energy is never created or destroyed. It changes from one form to another."],["🔋💡","A flashlight changes chemical energy in batteries into light and heat."]],
+     q:[["A ball rolling down a hill has ___ energy.",["Kinetic 🏃","No ❌","Only sound 🔊"]],["A stretched rubber band stores ___ energy.",["Potential 🔋","Kinetic 🏃","Light 💡"]],["Energy can be…",["Changed from one form to another 🔄","Destroyed 💥","Created from nothing ✨"]]] },
+   { id:"68-ecosystems", title:"Food Webs and Ecosystems", icon:"🦉", std:"MS-LS2-2, MS-LS2-3",
+     slides:[["🌿","Producers, like plants, make their own food using sunlight."],["🐇","Consumers eat other living things. Herbivores eat plants; carnivores eat animals; omnivores eat both."],["🍄","Decomposers, like fungi and bacteria, break down dead things and return nutrients to the soil."],["🕸️","A food web shows who eats whom. Energy flows from producers to consumers."],["⚖️","If one species disappears, the whole web can change."]],
+     q:[["Plants are…",["Producers 🌿","Decomposers 🍄","Carnivores 🦁"]],["Mushrooms are…",["Decomposers 🍄","Producers 🌿","Herbivores 🐇"]],["An animal that eats plants and animals is an…",["Omnivore 🐻","Herbivore 🐄","Producer 🌱"]]] },
+   { id:"68-body", title:"Nutrition and Body Systems", icon:"🫀", std:"MS-LS1-3 · Health 6-8",
+     slides:[["🫀","Your body is made of systems that work together."],["🍽️","The digestive system breaks food into nutrients your body can use."],["🫁","The respiratory system brings in oxygen. The circulatory system carries it in the blood."],["🥗","Proteins build muscle, carbohydrates give energy, and fats store energy. Vitamins and minerals keep systems working."],["💧😴","Water, sleep and exercise keep every system healthy. Teens need about 8 to 10 hours of sleep."]],
+     q:[["Which system carries oxygen in the blood?",["Circulatory 🫀","Digestive 🍽️","Skeletal 🦴"]],["Proteins help…",["Build muscle 💪","Make you sleepy 😴","Color your hair 💇"]],["Teens need about how much sleep?",["8 to 10 hours 😴","3 hours ⏱️","15 hours 🛌"]]] }
+  ],
+  hist: [
+   { id:"68-mesopotamia", title:"Mesopotamia: Cradle of Civilization", icon:"🏺", std:"Maine SS 6-8: history",
+     slides:[["🏞️","Mesopotamia means land between the rivers: the Tigris and Euphrates, in today's Iraq."],["🌾","Rich soil let people farm and build the first cities, like Ur and Babylon."],["✍️","The Sumerians invented cuneiform, one of the first kinds of writing, pressed into clay."],["⚖️","King Hammurabi wrote one of the first sets of laws, the Code of Hammurabi."],["☸️","They also helped invent the wheel and a calendar."]],
+     q:[["Mesopotamia was between which rivers?",["Tigris and Euphrates 🏞️","Nile and Amazon 🐊","Mississippi and Ohio 🚢"]],["Cuneiform is a kind of…",["Writing ✍️","Boat ⛵","Food 🍞"]],["Hammurabi is famous for…",["A code of laws ⚖️","The first airplane ✈️","The pyramids 🔺"]]] },
+   { id:"68-egypt", title:"Ancient Egypt", icon:"🔺", std:"Maine SS 6-8: history",
+     slides:[["🏞️","Ancient Egypt grew along the Nile River. Yearly floods left rich soil for farming."],["👑","Egypt was ruled by pharaohs, who were seen as god-kings."],["🔺","Pyramids were built as tombs for pharaohs. The Great Pyramid took about 20 years."],["𓂀","Egyptians wrote with hieroglyphs, picture symbols, on papyrus and walls."],["🪨","The Rosetta Stone helped people read hieroglyphs again in the 1800s."]],
+     q:[["Egypt depended on which river?",["The Nile 🏞️","The Tigris 🌊","The Thames 🏰"]],["Pyramids were…",["Tombs for pharaohs ⚱️","Schools 🏫","Farms 🚜"]],["What helped people read hieroglyphs again?",["The Rosetta Stone 🪨","A telescope 🔭","The printing press 📰"]]] },
+   { id:"68-greece", title:"Ancient Greece and Democracy", icon:"🏛️", std:"Maine SS 6-8: civics & history",
+     slides:[["🏛️","Ancient Greece was made of city-states, like Athens and Sparta."],["🗳️","Athens created democracy, meaning rule by the people. Citizens voted on laws."],["⚔️","Sparta focused on a strong army."],["🏅","The Olympic Games began in Greece around 776 BCE."],["📜","Greek thinkers like Socrates, Plato and Aristotle shaped science and philosophy."]],
+     q:[["Democracy means…",["Rule by the people 🗳️","Rule by one king 👑","No rules 🚫"]],["Which city-state created democracy?",["Athens 🏛️","Sparta 🛡️","Rome 🏟️"]],["The Olympics began in…",["Greece 🏛️","Egypt 🔺","China 🐉"]]] },
+   { id:"68-latlong", title:"Latitude and Longitude", icon:"🌐", std:"Maine SS 6-8: geography",
+     slides:[["🌐","Latitude and longitude are imaginary lines that make a grid on Earth."],["↔️","Lines of latitude run east to west. They measure how far north or south you are from the equator."],["↕️","Lines of longitude run north to south. They measure how far east or west you are from the prime meridian."],["📍","Together they give an exact address, like Augusta, Maine: about 44° North, 70° West."]],
+     q:[["Latitude measures distance from the…",["Equator 🌐","Prime meridian 🧭","Moon 🌙"]],["Lines of longitude run…",["North to south ↕️","East to west ↔️","In circles around Maine 🌀"]],["Maine is in the ___ hemisphere.",["Northern ⬆️","Southern ⬇️"]]] },
+   { id:"68-rome", title:"Ancient Rome", icon:"🏟️", std:"Maine SS 6-8: history & civics",
+     slides:[["🐺","Rome began as a small city in Italy and grew into a huge empire."],["🗳️","First, Rome was a republic: citizens elected leaders called senators."],["👑","Later, emperors like Augustus ruled the Roman Empire."],["🛣️","Romans built roads, aqueducts to carry water, and the Colosseum."],["📚","Our alphabet, many English words, and ideas about government come from Rome."]],
+     q:[["In a republic, citizens…",["Elect leaders 🗳️","Have no say 🤐","Are all kings 👑"]],["Aqueducts carried…",["Water 💧","Soldiers 🪖","Letters ✉️"]],["Augustus was a Roman…",["Emperor 👑","Pharaoh 🔺","Senator from Sparta 🛡️"]]] },
+   { id:"68-climate", title:"Climate Zones", icon:"🌡️", std:"Maine SS 6-8: geography · MS-ESS2-6",
+     slides:[["🌡️","Weather is day to day. Climate is the usual weather of a place over many years."],["🌴","Near the equator, tropical climates are hot and often rainy."],["🍂","Temperate climates, like Maine's, have four seasons."],["🧊","Polar climates near the poles are cold all year."],["🌊⛰️","Oceans, mountains and distance from the equator all shape climate."]],
+     q:[["Climate is…",["Usual weather over many years 📆","Today's weather 🌤️","A kind of cloud ☁️"]],["Maine has a ___ climate.",["Temperate 🍂","Tropical 🌴","Polar 🧊"]],["Places near the equator are usually…",["Hot 🔥","Frozen 🥶","Dark all day 🌑"]]] }
+  ]
+ }
+};
+/* K-12 map: what each band covers (lessons are added band by band; titles here show what comes next). */
+const DISC_MAP = {
+ K:   { sci:["Five senses","Living and not living","Plants","Weather","Handwashing","Healthy food","Pushes and pulls","Animals and their babies"], hist:["Family","Maps","Land and water","Long ago","Community helpers","Rules","Holidays and traditions","Maine symbols"] },
+ 12:  { sci:["Matter","Life cycles","Habitats","Sun, Moon, Earth","Sound","Teeth","Light and shadows","Erosion 🏞️","Seeds and pollinators","Safety"], hist:["Continents and oceans","Map tools","Communities","Transportation","The Wabanaki","Needs and wants","Maine history","American symbols","Goods and services"] },
+ 35:  { sci:["Forces and magnets","Ecosystems","Fossils","Electricity","Rocks and minerals","Earth's spheres","Space","Human body","Mental health"], hist:["U.S. regions","Native nations of North America","Explorers","Colonial America","The American Revolution","The Constitution","Maine statehood 1820","Westward expansion","Economics basics"] },
+ 68:  { sci:["Cells","Plate tectonics","Water cycle and weather","Energy","Ecosystems","Body systems","Chemistry basics","Genetics","Space and gravity","Puberty and health"], hist:["Mesopotamia","Egypt 🔺","Greece 🏛️","Latitude and longitude","Rome 🏟️","Climate zones","China and India","Middle Ages","Renaissance","U.S. Civil War"] },
+ 912: { sci:["Biology","Chemistry","Physics","Earth and space","Health and wellness","Personal finance"], hist:["World history","U.S. history","Civics and government","Economics","Geography","Maine and the world"] }
+};
+const DISC_BAND = g => { g = String(g || "K").toUpperCase(); if (g === "K") return "K"; const n = +g; if (n <= 2) return 12; if (n <= 5) return 35; if (n <= 8) return 68; return 912; };
+const DISC_HAS = b => !!DISC[b];
+/* Fall back to the nearest band that has lessons, so every child always has something to learn. */
+const DISC_USE = g => { const order = ["K", 12, 35, 68, 912], b = DISC_BAND(g), i = order.indexOf(b); if (DISC[b]) return b; for (let d = 1; d < 5; d++) { if (order[i - d] != null && DISC[order[i - d]]) return order[i - d]; if (order[i + d] != null && DISC[order[i + d]]) return order[i + d]; } return "K"; };
+</script>
+<style>
+:root{--bg:#f3f1ea;--ink:#1d2b36;--card:#fff;--sci:#2f8f5b;--hist:#a0522d;--muted:#5b6b75;--gold:#ffcf3a}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:18px}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap;max-width:860px;margin:0 auto}
+header h1{font-size:1.3rem;margin:0;flex:1}
+.pill{background:var(--gold);color:#5a3b00;font-weight:800;border-radius:999px;padding:7px 13px}
+a.back,button.back{font-weight:700;text-decoration:none;border:0;border-radius:12px;padding:8px 14px;background:rgba(0,0,0,.07);color:inherit;font-size:1rem;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:6px 14px 40px}
+.card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 3px 12px rgba(0,0,0,.07);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.les{background:#fff;border-radius:18px;padding:14px;border:3px solid transparent;cursor:pointer;text-align:left;font:inherit;color:inherit;display:flex;gap:10px;align-items:center}
+.les .i{font-size:40px}.les small{color:var(--muted);display:block}.les.done{opacity:.75}.les.next{border-color:var(--c)}
+.btn{font-size:1.15rem;font-weight:800;border:0;border-radius:14px;padding:13px 22px;background:var(--c,#0e8a8a);color:#fff;cursor:pointer}
+.btn.alt{background:#e6e2d6;color:var(--ink)}
+.stage{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.art{font-size:clamp(70px,16vw,130px);line-height:1.1;animation:pop .6s ease}
+.cap{font-size:clamp(1.15rem,3vw,1.5rem);line-height:1.45;max-width:640px}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:12px;height:12px;border-radius:50%;background:#ddd}.dots i.on{background:var(--c)}
+.choices{display:grid;gap:10px;width:100%;max-width:560px}
+.choices button{font:inherit;font-size:1.2rem;padding:14px;border-radius:14px;border:3px solid #e1ddd1;background:#fff;cursor:pointer;text-align:left}
+.choices button.ok{border-color:#2f8f5b;background:#e3f6ea}.choices button.no{border-color:#d9534f;background:#fbe7e6}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:#e6e2d6}
+.tabs button.on{background:var(--c);color:#fff}
+.muted{color:var(--muted)}.small{font-size:.9rem}
+.trail{position:relative;margin:8px auto;max-width:640px}
+.stop{display:flex;align-items:center;gap:14px;margin:0 0 6px;cursor:pointer;background:none;border:0;font:inherit;color:inherit;text-align:left;width:100%}
+.stop:nth-child(even){flex-direction:row-reverse;text-align:right}
+.node{flex:none;width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;background:#fff;border:5px solid #d9d3c3;box-shadow:0 4px 0 rgba(0,0,0,.12);position:relative}
+.stop.done .node{border-color:var(--c)}.stop.next .node{border-color:var(--c);animation:bob 1.2s ease-in-out infinite;background:#fffbe8}
+.stop.lock .node{filter:grayscale(1);opacity:.55}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.node .me{position:absolute;top:-22px;font-size:30px}
+.stars{color:#f5b301;font-size:1.1rem;letter-spacing:1px}
+.path{height:26px;border-left:6px dotted #d9d3c3;margin-left:40px}.stop:nth-child(even)+.path,.path.r{margin-left:auto;margin-right:40px;border-left:0;border-right:6px dotted #d9d3c3;width:0}
+.hud{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:560px;font-weight:800}
+.meter{flex:1;margin:0 12px;height:14px;background:#eee;border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:var(--c);transition:width .4s}
+.streak{color:#e8590c}
+.burst{position:fixed;pointer-events:none;font-size:28px;z-index:99;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(260deg);opacity:0}}
+.badge{font-size:90px;animation:pop .7s ease}
+.scene{position:relative;width:100%;max-width:680px;height:min(52vh,380px);border-radius:24px;overflow:hidden;background:linear-gradient(#bfe6ff,#dff3d8 70%,#b9df9f);box-shadow:inset 0 -10px 0 rgba(0,0,0,.06)}
+.scene.hist{background:linear-gradient(#ffe9c7,#f3d9b1 70%,#e3c08d)}
+.scene .bg{position:absolute;inset:0;font-size:46px;opacity:.18;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;pointer-events:none}
+.tile{position:absolute;transform:translate(-50%,-50%);border:0;background:#fff;border-radius:22px;padding:10px 14px;min-width:120px;max-width:44%;box-shadow:0 6px 0 rgba(0,0,0,.15);cursor:pointer;font:inherit;font-weight:700;font-size:1.05rem;animation:float 3s ease-in-out infinite}
+.tile .e{display:block;font-size:46px;line-height:1.15}
+.tile.ok{background:#c9f2d6;animation:none;transform:translate(-50%,-50%) scale(1.12)}.tile.no{background:#f7d4d2;animation:shake .4s}
+@keyframes float{50%{margin-top:-8px}}@keyframes shake{25%{margin-left:-8px}75%{margin-left:8px}}
+</style>
+</head>
+<body>
+<header><a class="back" href="../" id="backlink">← My trail</a><h1 id="ttl">🔭 Discovery</h1><span class="pill" id="bal">🪙 0</span></header>
+<main id="main"></main>
+<script>
+const Q = new URLSearchParams(location.search);
+const KID = Q.get("kid") || "", KIDID = Q.get("id") || "", GRADE = String(Q.get("grade") || "K");
+let SUBJ = Q.get("s") === "hist" ? "hist" : "sci";
+const SUB = { sci: { name: "Science & Health", icon: "🔬", c: "#2f8f5b", row: "🔬 Science & Health" }, hist: { name: "History & Geography", icon: "🏛️", c: "#a0522d", row: "🏛️ History & Geography" } };
+const BAND = DISC_USE(GRADE);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---------- voice: the Chromebook's own voice reads everything ---------- */
+let VOICE = null;
+function pickVoice() { try { const v = speechSynthesis.getVoices().filter(x => /^en/i.test(x.lang)); VOICE = v.find(x => /Google US English/i.test(x.name)) || v.find(x => /en-US/i.test(x.lang) && /Natural|Online|Samantha|Aria|Jenny/i.test(x.name)) || v.find(x => /en-US/i.test(x.lang)) || v[0] || null; } catch (e) {} }
+try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} pickVoice();
+function say(t, done) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "")); if (VOICE) u.voice = VOICE; u.rate = .92; u.pitch = 1.05; if (done) { u.onend = done; u.onerror = done; } speechSynthesis.speak(u); } catch (e) { if (done) setTimeout(done, 2500); } }
+function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
+
+/* ---------- progress (on this computer, and synced through the family's Google script) ---------- */
+const PKEY = "disc-" + KIDID;
+let PROG = (() => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (e) { return {}; } })(); PROG.done = PROG.done || {};
+function saveProg() { PROG.u = Date.now(); try { localStorage.setItem(PKEY, JSON.stringify(PROG)); } catch (e) {} if (KIDID && window.ESYNC) ESYNC.push(PKEY, () => JSON.stringify(PROG)); }
+function pullProg() { if (!KIDID || !window.ESYNC) return; ELT.kidPull(KIDID).then(() => $("bal").textContent = "🪙 " + ELT.coins(KIDID));
+  ESYNC.pull([PKEY]).then(r => { const t = r[PKEY]; if (!t) return; let rem = null; try { rem = JSON.parse(t); } catch (e) { return; } if (!rem) return;
+    const m = Object.assign({}, rem.done || {}, PROG.done); const ch = Object.keys(m).length !== Object.keys(PROG.done).length; PROG.done = m; if (ch) { saveProg(); if (!LES) home(); } }); }
+
+/* ---------- report rows ---------- */
+const API = "https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
+const REP_HEAD = ["Date","Time","Activity","Minutes","Questions","Right on first try","Result","What he practiced","Needs help with","Notes"];
+let busy = false;
+function report(act, o) { if (!KID) return; o = o || {}; const d = new Date(), pct = o.n ? Math.round(100 * (o.c || 0) / o.n) : "";
+  const row = [d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }), d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }), act, o.min ?? "", o.n ?? "", pct === "" ? "" : pct + "%", o.result ?? (pct === "" ? "" : pct >= 90 ? "⭐ Great" : pct >= 75 ? "👍 Good" : "🔁 Keep practicing"), o.what || "", o.help || "", o.notes || ""];
+  const key = "disc-pend-" + KIDID; let p = []; try { p = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} p.push(row); try { localStorage.setItem(key, JSON.stringify(p)); } catch (e) {} send(); }
+function send() { if (busy || !KID) return; const key = "disc-pend-" + KIDID; let p = []; try { p = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} if (!p.length) return; busy = true;
+  const tab = KID.replace(/[\[\]\*\?\/\\:']/g, "").trim().slice(0, 50) + " report"; let fk = ""; try { fk = localStorage.getItem("echoledge-key") || ""; } catch (e) {}
+  fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "appendRows", args: [tab, REP_HEAD, JSON.stringify(p), { kidId: KIDID }], key: fk }) })
+    .then(r => r.json()).then(j => { if (j && j.ok) { let now = []; try { now = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} try { localStorage.setItem(key, JSON.stringify(now.slice(p.length))); } catch (e) {} } busy = false; if (j && j.ok) send(); })
+    .catch(() => { busy = false; setTimeout(send, 60000); }); }
+setTimeout(send, 2000);
+
+/* ---------- lesson list ---------- */
+const lessons = s => (DISC[BAND] && DISC[BAND][s]) || [];
+const nextLesson = s => lessons(s).find(l => !PROG.done[l.id]) || null;
+const starsOf = l => { const d = PROG.done[l.id]; if (!d) return 0; const r = d.n ? d.c / d.n : 0; return r >= 1 ? 3 : r >= .6 ? 2 : 1; };
+let AC = null; function tone(f, d) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.2, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + (d || .25)); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || .25)); } catch (e) {} }
+function confetti(el) { const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 }; for (let i = 0; i < 14; i++) { const d = document.createElement("div"); d.className = "burst"; d.textContent = ["⭐", "✨", "🎉", "💫"][i % 4]; d.style.left = (r.left + r.width / 2) + "px"; d.style.top = (r.top + r.height / 2) + "px"; d.style.setProperty("--dx", (Math.random() * 300 - 150) + "px"); d.style.setProperty("--dy", (Math.random() * -260 - 40) + "px"); document.body.appendChild(d); setTimeout(() => d.remove(), 1100); } }
+function home() { LES = null; hush(); const S = SUB[SUBJ]; document.documentElement.style.setProperty("--c", S.c); $("ttl").textContent = S.icon + " " + S.name; $("bal").textContent = "🪙 " + (KIDID ? ELT.coins(KIDID) : 0);
+  if (!KIDID) { $("main").innerHTML = `<div class="card">Open Discovery from your trail so it knows who you are.</div>`; return; }
+  const L = lessons(SUBJ), nx = nextLesson(SUBJ), todayDone = ELT.done(KIDID, SUBJ), timeUp = ELT.left() <= 0;
+  const map = (DISC_MAP[DISC_BAND(GRADE)] || {})[SUBJ] || [];
+  $("main").innerHTML = `<div class="tabs">${["sci", "hist"].map(s => `<button class="${s === SUBJ ? "on" : ""}" style="--c:${SUB[s].c}" onclick="SUBJ='${s}';startTimer();home()">${SUB[s].icon} ${SUB[s].name}</button>`).join("")}</div>
+   <div class="card" style="text-align:center"><div style="font-size:64px">${nx ? nx.icon : "🎉"}</div>
+    <h2 style="margin:6px 0">${todayDone ? "✅ Done for today! " : ""}${nx ? "Next: " + esc(nx.title) : "You finished every lesson here!"}</h2>
+    <p class="muted">${nx ? "Watch the lesson, then answer a few questions. Each right answer earns a coin." : "More lessons are coming. You can watch any lesson again below."}</p>
+    ${nx ? `<button class="btn" onclick="play('${nx.id}')">▶ Watch the lesson</button>` : ""}
+    ${SUBJ === "hist" && todayDone ? `<p><a class="btn alt" style="text-decoration:none;display:inline-block" href="${"../world/?kid=" + encodeURIComponent(KID) + "&id=" + encodeURIComponent(KIDID)}">🌎 Map practice in World Explorer</a></p>` : ""}</div>
+   <div class="card"><h3 style="margin:0 0 10px;text-align:center">🗺️ My ${S.name} trail · ⭐ ${L.reduce((t, l) => t + starsOf(l), 0)} of ${L.length * 3}</h3><div class="trail">${L.map((l, k) => { const st = PROG.done[l.id] ? "done" : nx && nx.id === l.id ? "next" : "lock";
+     return `<button class="stop ${st}" onclick="${st === "lock" ? "say('Finish the lessons before this one first!')" : `play('${l.id}')`}"><span class="node">${st === "next" ? '<span class="me">🧒</span>' : ""}${st === "lock" ? "🔒" : l.icon}</span><span><b>${esc(l.title)}</b><br><span class="stars">${"★".repeat(starsOf(l))}${"☆".repeat(3 - starsOf(l))}</span> <small class="muted">${st === "done" ? "Play again" : st === "next" ? "Up next!" : ""}</small></span></button>${k < L.length - 1 ? '<div class="path"></div>' : ""}`; }).join("")}</div></div>
+   ${map.length ? `<p class="small muted" style="margin-top:16px">Coming up in this grade band: ${map.slice(L.length).map(esc).join(" · ") || "—"}</p>` : ""}`;
+  say(nx ? `${S.name}. Next lesson: ${nx.title}. Tap watch the lesson.` : `You finished every lesson in ${S.name}!`); }
+
+/* ---------- the lesson "video": narrated slides that move on by themselves ---------- */
+let LES = null;
+function play(id) { const l = lessons(SUBJ).find(x => x.id === id); if (!l) return; LES = { l, i: 0, t0: Date.now(), q: 0, c: 0, miss: [], tried: false }; slide(); }
+function slide() { const { l, i } = LES; const [art, text] = l.slides[i];
+  $("main").innerHTML = `<div class="card"><div class="stage"><div class="dots">${l.slides.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>
+    <div class="art" key="${i}">${art}</div><div class="cap">${esc(text)}</div>
+    <div class="row"><button class="btn alt" onclick="say(LES.l.slides[LES.i][1])">🔊 Again</button>${i > 0 ? `<button class="btn alt" onclick="LES.i--;slide()">◀ Back</button>` : ""}<button class="btn" onclick="nextSlide()">${i < l.slides.length - 1 ? "Next ▶" : "Questions ▶"}</button></div></div></div>`;
+  const me = LES; say(text, () => { if (LES === me && me.i === i) setTimeout(() => { if (LES === me && me.i === i && i < l.slides.length - 1) nextSlide(); }, 1200); }); }
+function nextSlide() { if (LES.i < LES.l.slides.length - 1) { LES.i++; slide(); } else ask(); }
+function ask() { const { l, q } = LES; const [txt, opts] = l.q[q]; const order = opts.map((o, k) => [o, k]).sort(() => Math.random() - .5); LES.tried = false;
+  $("main").innerHTML = `<div class="card"><div class="stage"><div class="hud"><span>⭐ ${LES.c}</span><span class="meter"><i style="width:${100 * q / l.q.length}%"></i></span><span class="streak">${LES.streak > 1 ? "🔥 " + LES.streak + " in a row" : "Q " + (q + 1) + "/" + l.q.length}</span></div><div class="cap"><b>🔎 ${esc(txt)}</b></div>
+    <div class="scene ${SUBJ}"><div class="bg">${(l.slides.map(x => x[0]).join("").match(/\p{Extended_Pictographic}/gu) || []).slice(0, 12).join(" ")}</div>${(() => { const spots = [[22, 30], [74, 28], [30, 74], [72, 72], [50, 50]].sort(() => Math.random() - .5);
+      return order.map(([o, k], j) => { const em = (o.match(/\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*/gu) || [])[0] || ""; const txt = o.replace(/\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*/gu, "").trim();
+        return `<button class="tile" data-k="${k}" style="left:${spots[j][0]}%;top:${spots[j][1]}%;animation-delay:${j * .4}s" onclick="pick(this,${k})">${em ? `<span class="e">${em}</span>` : ""}${esc(txt)}</button>`; }).join(""); })()}</div>
+    <div class="row"><button class="btn alt" onclick="say(LES.l.q[LES.q][0]+' '+LES.l.q[LES.q][1].join(', or '))">🔊 Read it to me</button></div></div></div>`;
+  say(txt + " " + opts.slice().sort(() => Math.random() - .5).join(", or ")); }
+function pick(b, k) { if (b.disabled) return; const { l, q } = LES;
+  if (k === 0) { b.classList.add("ok"); document.querySelectorAll(".tile").forEach(x => x.disabled = true); if (!LES.tried) { LES.c++; LES.streak = (LES.streak || 0) + 1; ELT.addCoins(KIDID, 1, SUBJ); } tone(660, .12); setTimeout(() => tone(990, .18), 110); confetti(b); say(["Yes!", "That's right!", "Great job!", "You got it!"][Math.floor(Math.random() * 4)], () => setTimeout(nextQ, 500)); }
+  else { b.classList.add("no"); b.disabled = true; if (!LES.tried) LES.miss.push(l.q[q][0]); LES.tried = true; LES.streak = 0; tone(220, .2); say("Not quite. Try again!"); } }
+function nextQ() { LES.q++; if (LES.q < LES.l.q.length) ask(); else finish(); }
+function finish() { const { l, c, miss, t0 } = LES, n = l.q.length; PROG.done[l.id] = { d: new Date().toDateString(), c, n }; saveProg();
+  const first = ELT.markDone(KIDID, SUBJ, "lesson");
+  report(SUB[SUBJ].row + ": " + l.title, { min: Math.max(1, Math.round((Date.now() - t0) / 60000)), n, c, what: l.title + " (" + l.std + ")", help: miss.join(" · "), notes: first ? "Done for today" : "" });
+  const stars = starsOf(l); setTimeout(() => { confetti(null); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => tone(f, .25), k * 140)); }, 200);
+  $("main").innerHTML = `<div class="card" style="text-align:center"><div class="badge">${l.icon}</div><div class="stars" style="font-size:2.4rem">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div><h2>Badge earned: ${esc(l.title)}!</h2><p>${c} of ${n} right the first time.</p><p class="muted">${first ? "That's today's " + SUB[SUBJ].name + "! +10 coins." : "Nice extra learning!"}</p>
+    <div class="row">${nextLesson(SUBJ) && ELT.left() > 0 ? `<button class="btn" onclick="play(nextLesson(SUBJ).id)">Next lesson ▶</button>` : ""}<button class="btn alt" onclick="home()">Lessons</button><a class="btn alt" style="text-decoration:none" href="../">← My trail</a></div></div>`;
+  $("bal").textContent = "🪙 " + ELT.coins(KIDID); LES = null;
+  say(`${c} of ${n} right the first time. ${first ? "That's today's " + SUB[SUBJ].name + "!" : "Nice work!"}`); }
+
+/* ---------- 15 minutes for each subject ---------- */
+function startTimer() { if (!KIDID) return; ELT.start(SUBJ, KIDID, () => { hush(); report(SUB[SUBJ].row + ": 15 minutes done", { result: "⭐ Done", notes: "Stopped at the 15-minute limit" }); ELT.wall("15 minutes of " + SUB[SUBJ].name + " done!", "Great learning today!"); }); }
+addEventListener("focus", () => { if (!LES) home(); });
+startTimer(); home(); pullProg();
+</script>
+</body>
+</html>
