@@ -1692,7 +1692,7 @@ const ROPEN = {pa:"Phonological awareness",decode:"Decoding",spell:"Spelling (en
 const ROPE_SIDE = {pa:"Word recognition",decode:"Word recognition",spell:"Word recognition",sight:"Word recognition",fluency:"Fluency",bk:"Language comprehension",vocab:"Language comprehension",struct:"Language comprehension",reason:"Language comprehension",lit:"Language comprehension",comp:"Comprehension"};
 const SKILLS=[], SK={};
 const addSkill = o => { o.pre=o.pre||[]; SKILLS.push(o); SK[o.id]=o; return o; };
-const gm = (code,g) => () => makeItem(code,g,otherSet(g));
+const gm = (code,g) => () => makeItem(code,g,(typeof GEN!=="undefined"&&GEN[code])?null:otherSet(g));
 const lvGrade = n => n<=5?"K":n<=10?"1":"2";
 const OG_STD = n => n<=4?"R3.Ka":n===5?"R3.Kd":n<=8?"R3.1a":n<=10?"R3.1c":n<=12?"R3.2b":n===13?"R3.2e":"R3.1e";
 // --- Sounds in words (phonological / phonemic awareness)
@@ -2236,6 +2236,143 @@ const VOCAB = {
 (function(){
 const P=(a)=>a[Math.floor(Math.random()*a.length)];
 const pick=(a,n,not)=>shuffle(a.filter(x=>!(not||[]).includes(x))).slice(0,n);
+/* ===== Grade 3 (Maine Learning Results = Common Core ELA): grammar, conventions, spelling, vocabulary ===== */
+LANG["3"]=[
+ ["L.3.1a","Parts of speech: what each word does","Nouns name, verbs show action or being, adjectives describe nouns, adverbs tell how, when or where, and pronouns take the place of nouns.",[
+  ["In “The tiny frog jumped quickly,” which word is the ADVERB?",[["quickly","💨",1],["tiny",""],["frog",""]]],["In “She sang a happy song,” which word is the PRONOUN?",[["She","🙋‍♀️",1],["sang",""],["happy",""]]],
+  ["In “The old bridge creaked,” which word is the ADJECTIVE?",[["old","🌉",1],["bridge",""],["creaked",""]]],["In “Our dog barks at night,” which word is the VERB?",[["barks","🐶",1],["dog",""],["night",""]]],
+  ["In “Maya carefully opened the box,” which word is the NOUN?",[["box","📦",1],["carefully",""],["opened",""]]],["An adverb tells…",[["how, when or where","⏰",1],["a person, place or thing",""],["what color something is",""]]]]],
+ ["L.3.1b","Regular and irregular plurals","Most nouns add -s or -es. Words ending in consonant + y change y to i and add -es (baby → babies). Some change: leaf → leaves, woman → women.",[
+  ["One baby, two ___",[["babies","👶",1],["babys",""],["babyes",""]]],["One leaf, many ___",[["leaves","🍂",1],["leafs",""],["leafes",""]]],
+  ["One box, three ___",[["boxes","📦",1],["boxs",""],["boxies",""]]],["One woman, two ___",[["women","👩",1],["womans",""],["womens",""]]],
+  ["One city, two ___",[["cities","🏙️",1],["citys",""],["cityes",""]]],["One knife, two ___",[["knives","🔪",1],["knifes",""],["knifs",""]]]]],
+ ["L.3.1c","Abstract nouns","Some nouns name things you can't see or touch: ideas and feelings, like courage, friendship, kindness and fear.",[
+  ["Which noun is ABSTRACT (you can't touch it)?",[["bravery","🦁",1],["table",""],["apple",""]]],["Which noun is ABSTRACT?",[["happiness","😊",1],["pencil",""],["river",""]]],
+  ["Which noun is ABSTRACT?",[["friendship","🤝",1],["chair",""],["shoe",""]]],["Which noun is CONCRETE (you can see or touch it)?",[["rock","🪨",1],["honesty",""],["freedom",""]]],
+  ["Which noun is ABSTRACT?",[["love","❤️",1],["spoon",""],["cloud",""]]],["Which noun is ABSTRACT?",[["fear","😨",1],["truck",""],["grass",""]]]]],
+ ["L.3.1d","Irregular past-tense verbs","Many past-tense verbs add -ed (jump → jumped). Irregular verbs change: run → ran, eat → ate, go → went, bring → brought, think → thought.",[
+  ["Yesterday I ___ to the park.",[["went","🛝",1],["goed",""],["go",""]]],["Last night we ___ pizza.",[["ate","🍕",1],["eated",""],["eat",""]]],
+  ["He ___ his lunch to school.",[["brought","🎒",1],["bringed",""],["brung",""]]],["She ___ about the answer.",[["thought","🤔",1],["thinked",""],["thunk",""]]],
+  ["The bird ___ away.",[["flew","🐦",1],["flied",""],["flown",""]]],["I ___ a letter to Grandma.",[["wrote","✉️",1],["writed",""],["written",""]]]]],
+ ["L.3.1e","Past, present and future","Past already happened (walked). Present is now (walks). Future will happen (will walk).",[
+  ["Which sentence is in the FUTURE?",[["I will read a book.","📖",1],["I read a book yesterday.",""],["I am reading a book.",""]]],["Which sentence is in the PAST?",[["We played outside.","⚽",1],["We play outside.",""],["We will play outside.",""]]],
+  ["Tomorrow, Sam ___ his grandpa.",[["will visit","👴",1],["visited",""],["visits yesterday",""]]],["Right now, the baby ___.",[["is sleeping","😴",1],["slept",""],["will sleep",""]]],
+  ["Last summer, we ___ to the lake.",[["went","🏞️",1],["will go",""],["go",""]]],["Which verb is PRESENT tense?",[["jumps","🐸",1],["jumped",""],["will jump",""]]]]],
+ ["L.3.1f","Subject–verb and pronoun agreement","The verb must match the subject: The dog runs. The dogs run. A pronoun must match its noun: Mia lost her hat.",[
+  ["The cats ___ milk.",[["drink","🐱",1],["drinks",""],["drinking",""]]],["My brother ___ fast.",[["runs","🏃",1],["run",""],["running",""]]],
+  ["The girls packed ___ bags.",[["their","🎒",1],["her",""],["his",""]]],["Each student brought ___ own pencil.",[["his or her","✏️",1],["their",""],["our",""]]],
+  ["The flowers ___ pretty.",[["are","🌸",1],["is",""],["was",""]]],["Jake and I ___ friends.",[["are","🤝",1],["is",""],["am",""]]]]],
+ ["L.3.1g","Comparing: -er, -est, more, most","Use -er or more to compare two (taller, more careful). Use -est or most to compare three or more (tallest, most careful).",[
+  ["An elephant is ___ than a dog.",[["bigger","🐘",1],["biggest",""],["more big",""]]],["The cheetah is the ___ animal of all.",[["fastest","🐆",1],["faster",""],["most fast",""]]],
+  ["This puzzle is ___ than that one.",[["more difficult","🧩",1],["difficulter",""],["most difficult",""]]],["Of the three kids, Ana is the ___.",[["tallest","📏",1],["taller",""],["more tall",""]]],
+  ["The turtle walked ___ than the rabbit.",[["more slowly","🐢",1],["slowlier",""],["most slowly",""]]],["Today is ___ than yesterday.",[["colder","🥶",1],["coldest",""],["more cold",""]]]]],
+ ["L.3.1h","Conjunctions: and, but, so, because, when","Coordinating conjunctions join equal ideas (and, but, or, so). Subordinating conjunctions add a reason or time (because, when, after, although).",[
+  ["I wanted to play, ___ it was raining.",[["but","🌧️",1],["so",""],["because",""]]],["We stayed inside ___ it was raining.",[["because","☔",1],["but",""],["or",""]]],
+  ["Do you want milk ___ juice?",[["or","🥛",1],["because",""],["so",""]]],["I was hungry, ___ I ate a snack.",[["so","🍎",1],["but",""],["or",""]]],
+  ["___ the bell rang, we went inside.",[["When","🔔",1],["But",""],["Or",""]]],["Which word adds a REASON?",[["because","💡",1],["and",""],["or",""]]]]],
+ ["L.3.1i","Simple, compound and complex sentences","Simple: one complete idea. Compound: two complete ideas joined with and, but, or, so. Complex: an idea plus a part that starts with because, when, if or although.",[
+  ["Which is a COMPOUND sentence?",[["I ran, and Mia walked.","🏃",1],["I ran fast.",""],["When I ran, I fell.",""]]],["Which is a SIMPLE sentence?",[["The dog barked.","🐶",1],["The dog barked, so I woke up.",""],["Because the dog barked, I woke up.",""]]],
+  ["Which is a COMPLEX sentence?",[["If it snows, we will sled.","🛷",1],["It snowed, and we sledded.",""],["We sledded.",""]]],["Join them: “I was tired. I went to bed.”",[["I was tired, so I went to bed.","🛏️",1],["I was tired so, I went to bed.",""],["I was tired I went to bed.",""]]],
+  ["Which is a COMPOUND sentence?",[["I like apples, but Sam likes pears.","🍎",1],["I like apples and pears.",""],["Because I like apples, I eat them.",""]]],["Which is a COMPLEX sentence?",[["Although it was late, we kept reading.","📚",1],["It was late.",""],["It was late, so we slept.",""]]]]],
+ ["L.3.2a","Capital letters in titles","In titles, capitalize the first word, the last word and the important words. Small words like a, the, and, of, in stay lowercase unless they come first.",[
+  ["Which title is written correctly?",[["The Cat in the Hat","🎩",1],["The cat in the hat",""],["The Cat In The Hat",""]]],["Which title is written correctly?",[["Charlotte's Web","🕸️",1],["charlotte's web",""],["Charlotte's web",""]]],
+  ["Which title is written correctly?",[["A Day at the Beach","🏖️",1],["A day at the beach",""],["a Day At The Beach",""]]],["Which title is written correctly?",[["Where the Wild Things Are","👹",1],["Where The Wild Things Are",""],["where the wild things are",""]]]]],
+ ["L.3.2b","Commas in addresses and dates","Put a comma between the city and the state (Augusta, Maine) and between the day and the year (July 4, 1776).",[
+  ["Which is written correctly?",[["Portland, Maine","🦞",1],["Portland Maine",""],["Portland, maine",""]]],["Which date is written correctly?",[["March 15, 2026","📅",1],["March, 15 2026",""],["March 15 2026",""]]],
+  ["Which is written correctly?",[["Bangor, Maine","🌲",1],["Bangor Maine,",""],["bangor, Maine",""]]],["Which date is written correctly?",[["July 4, 1776","🎆",1],["July, 4 1776",""],["July 4 1776,",""]]]]],
+ ["L.3.2c","Quotation marks in dialogue","Quotation marks go around the exact words someone says. A comma or end mark goes inside them: “Let's go,” said Max.",[
+  ["Which sentence is written correctly?",[["“Let's go,” said Max.","🗣️",1],["“Let's go” said Max.",""],["Let's go, “said Max.”",""]]],["Which sentence is written correctly?",[["Mom asked, “Are you hungry?”","🍽️",1],["Mom asked, “Are you hungry”?",""],["Mom asked “are you hungry?”",""]]],
+  ["Which sentence is written correctly?",[["“I found it!” shouted Lena.","🎉",1],["“I found it”! shouted Lena.",""],["I found it! “shouted Lena.”",""]]],["Quotation marks show…",[["the exact words someone says","💬",1],["a question",""],["a list",""]]]]],
+ ["L.3.2d","Possessives: 's and s'","Add 's to show something belongs to one owner (the dog's bone). For plural nouns ending in s, add just the apostrophe (the dogs' bones).",[
+  ["The bone that belongs to the dog is the ___ bone.",[["dog's","🦴",1],["dogs",""],["dogs's",""]]],["The toys that belong to two girls are the ___ toys.",[["girls'","🧸",1],["girl's",""],["girls's",""]]],
+  ["The hat that belongs to Sam is ___ hat.",[["Sam's","🧢",1],["Sams",""],["Sams'",""]]],["The nests of many birds are the ___ nests.",[["birds'","🪺",1],["bird's",""],["birds",""]]],
+  ["The children's coats belong to…",[["the children","🧥",1],["one child",""],["the coats",""]]]]],
+ ["L.3.2e","Spelling: adding suffixes","Short vowel + one consonant? Double it before -ing or -ed (hop → hopping). Silent e? Drop it (make → making). Consonant + y? Change y to i (cry → cried).",[
+  ["Which is spelled correctly?",[["hopping","🐰",1],["hoping",""],["hopeing",""]]],["Which is spelled correctly?",[["making","🛠️",1],["makeing",""],["makking",""]]],
+  ["Which is spelled correctly?",[["cried","😢",1],["cryed",""],["cride",""]]],["Which is spelled correctly?",[["running","🏃",1],["runing",""],["runnin",""]]],
+  ["Which is spelled correctly?",[["happily","😊",1],["happyly",""],["happly",""]]],["Which is spelled correctly?",[["stopped","🛑",1],["stoped",""],["stopt",""]]]]],
+ ["L.3.2f","Spelling patterns and tricky words","Use spelling patterns you know (-ight, -tion, -ould) and learn tricky words by heart: because, friend, said, people, enough, beautiful.",[
+  ["Which is spelled correctly?",[["because","💡",1],["becuz",""],["becawse",""]]],["Which is spelled correctly?",[["friend","🤝",1],["freind",""],["frend",""]]],
+  ["Which is spelled correctly?",[["people","👥",1],["peeple",""],["pepole",""]]],["Which is spelled correctly?",[["enough","✋",1],["enuf",""],["enouf",""]]],
+  ["Which is spelled correctly?",[["beautiful","🌷",1],["beutiful",""],["beautifull",""]]],["Which is spelled correctly?",[["could","🤔",1],["cood",""],["culd",""]]]]]
+];
+VOCAB["3"]=[
+ ["L.3.4a","Context clues","Use the words around a new word: examples, opposites and explanations help you figure out what it means.",[
+  ["“The puppy was TIMID. It hid behind the couch when guests came.” Timid means…",[["shy","🫣",1],["loud","📢"],["hungry","😋"]]],["“After the long hike, we were FAMISHED and ate everything.” Famished means…",[["very hungry","🍽️",1],["very tired","😴"],["very cold","🥶"]]],
+  ["“The room was so CLUTTERED we couldn't find the floor.” Cluttered means…",[["messy and full","🧸",1],["clean","✨"],["dark","🌑"]]],["“Unlike his noisy brother, Ben was SERENE.” Serene means…",[["calm","😌",1],["angry","😠"],["silly","🤪"]]],
+  ["“The giant tree was ENORMOUS.” Enormous means…",[["very big","🌳",1],["very old","👴"],["very small","🐜"]]],["“We had to POSTPONE the picnic until it stopped raining.” Postpone means…",[["put off until later","⏳",1],["cancel forever","❌"],["eat quickly","🥪"]]]]],
+ ["L.3.4b","Prefixes and suffixes","A prefix goes before a word and changes its meaning: un- (not), re- (again), dis- (not), pre- (before). A suffix goes at the end: -ful (full of), -less (without), -able (can be).",[
+  ["REDO means…",[["do again","🔁",1],["not do","🚫"],["do before","⏪"]]],["UNHAPPY means…",[["not happy","😞",1],["very happy","😁"],["happy again","🔁"]]],
+  ["FEARLESS means…",[["without fear","🦸",1],["full of fear","😨"],["fear again","🔁"]]],["PREHEAT means…",[["heat before","🔥",1],["heat again","🔁"],["not heat","🧊"]]],
+  ["COLORFUL means…",[["full of color","🌈",1],["without color","⬜"],["color again","🖍️"]]],["DISAGREE means…",[["not agree","🙅",1],["agree again","🤝"],["agree before","⏪"]]],["WASHABLE means…",[["can be washed","🧼",1],["washed again","🔁"],["not washed","🚫"]]]]],
+ ["L.3.4c","Root words","A root is the main part of a word. Words that share a root are related: agree, agreement, disagree; help, helpful, helpless.",[
+  ["Which word has the same root as CARELESS?",[["careful","🧐",1],["carton",""],["scare",""]]],["The root of UNKINDNESS is…",[["kind","💗",1],["unkind",""],["ness",""]]],
+  ["Which word belongs with COMFORT?",[["comfortable","🛋️",1],["common",""],["fort",""]]],["The root of REPLAYED is…",[["play","🎮",1],["replay",""],["yed",""]]],
+  ["Which word belongs with TEACH?",[["teacher","👩‍🏫",1],["tea",""],["each",""]]]]],
+ ["L.3.5a","Idioms and nonliteral language","Some phrases don't mean exactly what the words say. “It's raining cats and dogs” means it's raining very hard.",[
+  ["“It's raining cats and dogs” means…",[["it's raining very hard","🌧️",1],["pets are falling","🐶"],["it's sunny","☀️"]]],["“Break a leg!” means…",[["good luck","🍀",1],["get hurt","🤕"],["run away","🏃"]]],
+  ["“I'm all ears” means…",[["I'm listening","👂",1],["my ears are big","🐘"],["I can't hear","🙉"]]],["“A piece of cake” means…",[["very easy","😎",1],["a dessert","🍰"],["very hard","😫"]]],
+  ["“Hold your horses” means…",[["wait a moment","✋",1],["ride a horse","🐴"],["hurry up","⏩"]]],["“Under the weather” means…",[["feeling sick","🤒",1],["outside in rain","☔"],["very happy","😁"]]]]],
+ ["L.3.5c","Shades of meaning","Some words mean almost the same, but one is stronger: warm, hot, scorching. Pick the word that fits best.",[
+  ["Which word is the STRONGEST?",[["furious","😡",1],["annoyed","😒"],["upset","😕"]]],["Which word is the STRONGEST?",[["sprint","🏃",1],["walk","🚶"],["jog","👟"]]],
+  ["Which word is the WEAKEST?",[["chilly","🍃",1],["freezing","🥶"],["frozen","🧊"]]],["Which is stronger than SAID?",[["shouted","📢",1],["whispered","🤫"],["told","💬"]]],
+  ["Put in order from least to most: suspected, believed, knew. Which is MOST sure?",[["knew","✅",1],["suspected","🤔"],["believed","🙂"]]],["Which word is the STRONGEST?",[["starving","🍽️",1],["hungry","😋"],["peckish","🙂"]]]]]
+];
+
+/* Grade 3 word study (RF.3.3) and reading comprehension (RL.3 / RI.3): short passages to read, then a question. */
+window.G3W=[
+ ["RF.3.3a","Prefixes and suffixes in words","Find the prefix or suffix, then the base word. Un-happy, re-read, care-ful, kind-ness.",[
+  ["Which word has a PREFIX?",[["unlock","🔓",1],["locker",""],["locked",""]]],["What is the suffix in HELPFUL?",[["-ful","🧩",1],["help-",""],["-pful",""]]],
+  ["Which word has a SUFFIX?",[["sadness","😢",1],["sad",""],["unsad",""]]],["What is the prefix in REWRITE?",[["re-","🔁",1],["-ite",""],["write",""]]],
+  ["Which word has BOTH a prefix and a suffix?",[["unhelpful","🙃",1],["helpful",""],["unhelp",""]]]]],
+ ["RF.3.3b","Latin suffixes: -tion, -ment, -able, -ible","These endings come from Latin: action, movement, readable, visible. -tion says /shun/.",[
+  ["How do you say the ending of NATION?",[["/shun/","🗣️",1],["/tee-on/",""],["/tie-on/",""]]],["Which word means “can be read”?",[["readable","📖",1],["reader",""],["reading",""]]],
+  ["Which word ends with the suffix -ment?",[["movement","🏃",1],["moving",""],["mover",""]]],["Which word means “can be seen”?",[["visible","👀",1],["vision",""],["visit",""]]],
+  ["Which word ends in -tion?",[["celebration","🎉",1],["celebrate",""],["celebrating",""]]]]],
+ ["RF.3.3c","Reading long words: syllables","Split long words into syllables. Each syllable has one vowel sound: rab-bit, pic-nic, ba-con, un-der-stand.",[
+  ["How many syllables in BUTTERFLY?",[["3","🦋",1],["2",""],["4",""]]],["Which shows the syllables in RABBIT?",[["rab | bit","🐇",1],["ra | bbit",""],["rabb | it",""]]],
+  ["How many syllables in UNDERSTAND?",[["3","🧠",1],["2",""],["4",""]]],["Which shows the syllables in PICNIC?",[["pic | nic","🧺",1],["pi | cnic",""],["picn | ic",""]]],
+  ["How many syllables in WATERMELON?",[["4","🍉",1],["3",""],["5",""]]],["Which shows the syllables in ROBOT?",[["ro | bot","🤖",1],["rob | ot",""],["r | obot",""]]]]],
+ ["RF.3.3d","Tricky words with odd spellings","Some words don't follow the rules. Look closely and learn them: though, through, thought, laugh, island, answer.",[
+  ["Which word is spelled correctly?",[["island","🏝️",1],["iland",""],["eyeland",""]]],["Which word is spelled correctly?",[["answer","❓",1],["anser",""],["answur",""]]],
+  ["Which word means “to go in one side and out the other”?",[["through","🚪",1],["though",""],["thought",""]]],["Which word is spelled correctly?",[["laugh","😂",1],["laff",""],["lagh",""]]],
+  ["Which word means “an idea in your head”?",[["thought","💭",1],["through",""],["though",""]]]]]
+];
+window.G3C=[
+ ["RL.3.1","Find the answer in the story","Look back in the text. The answer is right there, or you can figure it out from details the author gives.",[
+  ["Read: “Nora packed her mittens, a thermos of cocoa and her sled. She ran out the door toward the big hill.” What season is it?",[["winter","❄️",1],["summer",""],["spring",""]]],
+  ["Read: “Leo stared at the empty bowl. The cookies were gone, and the dog had crumbs on his nose.” Who ate the cookies?",[["the dog","🐶",1],["Leo",""],["Leo's sister",""]]],
+  ["Read: “Mia's hands shook as she walked on stage. She took a deep breath and began to sing.” How does Mia feel?",[["nervous","😬",1],["bored",""],["sleepy",""]]]]],
+ ["RL.3.2","The lesson of the story","Fables and folktales teach a lesson, called the moral or central message. Ask: what did the character learn?",[
+  ["Read: “The tortoise moved slowly but never stopped. The hare napped. The tortoise won the race.” What is the lesson?",[["Slow and steady wins the race.","🐢",1],["Rabbits are fast.",""],["Naps are good.",""]]],
+  ["Read: “The ant worked all summer storing food. The grasshopper played. In winter, the grasshopper was hungry.” What is the lesson?",[["Work hard and plan ahead.","🐜",1],["Summer is fun.",""],["Ants are small.",""]]],
+  ["Read: “The boy cried wolf as a joke again and again. When a real wolf came, no one believed him.” What is the lesson?",[["If you lie, people stop believing you.","🐺",1],["Wolves are scary.",""],["Shout loudly.",""]]]]],
+ ["RL.3.3","Characters: traits and feelings","Describe characters by what they do, say and feel. Their actions show their traits: brave, kind, selfish, curious.",[
+  ["Read: “Sam gave half of his lunch to the new kid, who had forgotten his.” Which word describes Sam?",[["kind","💗",1],["selfish",""],["lazy",""]]],
+  ["Read: “Even though the cave was dark, Ava stepped inside to find her lost puppy.” Which word describes Ava?",[["brave","🦁",1],["scared to try",""],["rude",""]]],
+  ["Read: “Max asked a hundred questions about every bug he found.” Which word describes Max?",[["curious","🔍",1],["bored",""],["grumpy",""]]]]],
+ ["RL.3.6","Point of view","Who is telling the story? If the narrator says I and me, it's first person. If the narrator says he, she or they, it's third person.",[
+  ["Read: “I grabbed my bag and ran for the bus.” Who is telling the story?",[["a character in the story (first person)","🙋",1],["a narrator outside the story",""],["the bus",""]]],
+  ["Read: “She grabbed her bag and ran for the bus.” This is told in…",[["third person","👀",1],["first person",""],["second person",""]]],
+  ["Which sentence is in FIRST person?",[["We built a fort in the snow.","⛄",1],["They built a fort.",""],["He built a fort.",""]]]]],
+ ["RI.3.2","Main idea and key details","The main idea is what a text is mostly about. Key details support it. Ask: what do most sentences tell about?",[
+  ["Read: “Bees make honey. They carry pollen between flowers, which helps plants make seeds. Bees are important helpers.” What is the main idea?",[["Bees are important helpers.","🐝",1],["Bees make honey.",""],["Flowers have seeds.",""]]],
+  ["Read: “Moose live in Maine's forests. They eat leaves and water plants. A moose can be taller than a car!” What is this mostly about?",[["moose","🫎",1],["cars",""],["water plants",""]]],
+  ["Read: “Recycling turns old cans into new cans. It saves trees and keeps trash out of the ocean.” What is the main idea?",[["Recycling helps the Earth.","♻️",1],["Cans are metal.",""],["The ocean is big.",""]]]]],
+ ["RI.3.3","Cause and effect, steps in order","A cause makes something happen; the effect is what happens. Words like because, so and then are clues.",[
+  ["Read: “The river froze because the temperature dropped below zero.” What is the CAUSE?",[["the temperature dropped","🌡️",1],["the river froze",""],["the fish swam",""]]],
+  ["Read: “It rained all night, so the soccer game was canceled.” What is the EFFECT?",[["the game was canceled","⚽",1],["it rained all night",""],["the field was dry",""]]],
+  ["Read: “First, the seed sprouts. Next, it grows leaves. Then, it blooms.” What happens right after the seed sprouts?",[["it grows leaves","🌱",1],["it blooms",""],["it is planted",""]]]]],
+ ["RI.3.5","Text features","Headings tell what a section is about. Bold words are important. A glossary gives meanings. A table of contents shows the pages.",[
+  ["Where do you look to find what page the chapter on frogs starts?",[["table of contents","📑",1],["glossary",""],["caption",""]]],
+  ["Where can you find what a bold word means?",[["glossary","📘",1],["title page",""],["heading",""]]],
+  ["What does a heading tell you?",[["what that section is about","🔠",1],["who wrote the book",""],["the price",""]]]]],
+ ["RI.3.8","Connect sentences: compare and sequence","Authors connect ideas: first, next, because, however, both, but. These words show order, reasons and comparisons.",[
+  ["Read: “Frogs and toads are both amphibians. However, toads have dry, bumpy skin.” How are frogs and toads ALIKE?",[["both are amphibians","🐸",1],["both have bumpy skin",""],["both are reptiles",""]]],
+  ["Which word shows a DIFFERENCE?",[["however","↔️",1],["also",""],["both",""]]],
+  ["Which word shows ORDER?",[["finally","🏁",1],["because",""],["but",""]]]]]
+];
+
 const Q=(q,ok,bad,e)=>[q,[[ok,e||"",1],...bad.map(b=>[b,""])]];
 const add=(code,arr)=>{ const all=[...Object.values(LANG).flat(),...Object.values(VOCAB).flat()]; const ent=all.find(x=>x[0]===code); if(ent) ent[3].push(...arr); };
 const uniq=a=>[...new Set(a)];
@@ -2338,13 +2475,18 @@ Object.entries(RV2).forEach(([g,arr])=>{ if(ROPE_ITEMS[g]&&ROPE_ITEMS[g].VOC) RO
 })();
 const LANG_DESC = {}; const LANG_ALL = []; const VOCAB_WEEK = {};
 const isVocabCode = c => /^L\.\w\.[456]/.test(c);
-["K","1","2"].forEach(g=>{ [...LANG[g],...VOCAB[g]].forEach(([code,name,learn,items])=>{ LANG_DESC[code]=name; LANG_ALL.push(code);
+["K","1","2","3"].forEach(g=>{ [...LANG[g],...VOCAB[g]].forEach(([code,name,learn,items])=>{ LANG_DESC[code]=name; LANG_ALL.push(code);
   GEN[code]=()=>{ const [q,c]=rand(items); const pics=c.every(x=>x[1]); return {prompt:q,speak:q.replace(/___/g,"blank")+" "+c.map(x=>x[0]).join(", or "),choices:shuffle(c.map(x=>ch(x[0],pics?x[1]:"",x[2]))),row3:c.length>2,forceRA:g==="K"}; }; }); });
 // two separate trails per grade (grammar, vocabulary), each in order K → 1 → 2
 const LTRAIL = {GR:[],VO:[]};
-["K","1","2"].forEach(g=>[...LANG[g],...VOCAB[g]].forEach(x=>LTRAIL[isVocabCode(x[0])?"VO":"GR"].push([g,...x])));
+["K","1","2","3"].forEach(g=>[...LANG[g],...VOCAB[g]].forEach(x=>LTRAIL[isVocabCode(x[0])?"VO":"GR"].push([g,...x])));
 Object.entries(LTRAIL).forEach(([d,list])=>list.forEach(([g,code,name,learn],i)=>addSkill({id:"lang."+code,g,d,rope:d==="VO"?"vocab":"struct",name:(d==="VO"?"Vocabulary: ":"")+name,std:"Maine Language "+code,
   pre:[i>0?"lang."+list[i-1][1]:null, (g==="K"||d==="GR")?null:g==="1"?"og5.read":"og9.read"].filter(Boolean),learn,gen:gm(code,g),ra:d==="GR"})));
+// Grade 3 word study (on the reading map, after the last decoding level) and comprehension (practiced in the language mix)
+{ const mk=(code,items,ra)=>{ LANG_DESC[code]=LANG_DESC[code]||""; GEN[code]=()=>{ const [q,c]=rand(items); const pics=c.every(x=>x[1]); return {prompt:q,speak:q.replace(/___/g,"blank")+" "+c.map(x=>x[0]).join(", or "),choices:shuffle(c.map(x=>ch(x[0],pics?x[1]:"",x[2]))),row3:c.length>2}; }; };
+  const lastRead=SKILLS.filter(x=>/^og\d+\.read$/.test(x.id)).map(x=>x.id).pop();
+  G3W.forEach(([code,name,learn,items],i)=>{ mk(code,items); LANG_DESC[code]=name; addSkill({id:"g3."+code,g:"3",d:"PH",rope:"decode",name:"Word study: "+name,std:"Maine "+code,pre:[i?"g3."+G3W[i-1][0]:lastRead].filter(Boolean),learn,gen:gm(code,"3")}); });
+  G3C.forEach(([code,name,learn,items],i)=>{ mk(code,items); LANG_DESC[code]=name; addSkill({id:"g3."+code,g:"3",d:"CO",rope:"reason",name,std:"Maine "+code,pre:[i?"g3."+G3C[i-1][0]:null].filter(Boolean),learn,gen:gm(code,"3"),comp:true}); }); }
 // weekly check: all grammar for the grade + 3 vocabulary skills that rotate each week (every skill comes around)
 // Kindergarten: 3 grammar skills a week, rotating; grades 1–2: all of the grade's grammar
 function weekGrammar(g){ const kk=(typeof S!=="undefined"&&S.cur); if(kk&&typeof gUnit==="function"){ const u=gUnit(kk), cur=u?gMembers(kk,u):[], done=gUpTo(kk).map(x=>x.id).filter(id=>!cur.includes(id)); const pick=[...cur,...shuffle(done).slice(0,2)].map(id=>id.replace(/^lang\./,"")); if(pick.length) return pick; } const list=(LANG[g]||[]).filter(x=>!isVocabCode(x[0])).map(x=>x[0]); if(g!=="K") return list; const w=weekNum(isoWeek()); return [...new Set([0,1,2].map(i=>list[(w*3+i)%list.length]))]; }
@@ -2366,15 +2508,16 @@ SKILLS.forEach(s=>{ s.pre=s.pre.filter(p=>SK[p]); });
    9. MASTERY MODEL (Bayesian knowledge tracing + speed), PLACEMENT, CHOOSER
    ===================================================================== */
 const P0=0.15, SLIP=0.1, LEARN=0.12, MASTER=0.95;
-const FLU_SEC = {K:6,"1":5,"2":4};
-const GORDER = {K:0,"1":1,"2":2};
+const FLU_SEC = {K:6,"1":5,"2":4,"3":4};
+const GORDER = {K:0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":10,"11":11,"12":12};
+const GORD = g => GORDER[g]!=null?GORDER[g]:0;
 const DIVE_AFTER_OPENS = 3, TRY_FIRST_SECONDS = 6;
 const sk = (kid,id) => kid.skills[id] || (kid.skills[id]={p:P0,n:0,c:0,ws:0,r:[]});
 const pOf = (kid,id) => kid.skills[id]?kid.skills[id].p:P0;
 // Read-alouds (listening comprehension) and reading stories together happen in person with a grown-up, so a grown-up can switch on (per child) leaving out story questions, listening comprehension and story reading, and spends the time on sounds, phonics,
 // spelling, heart words, vocabulary and grammar. Grown-ups can switch this per child.
 const IN_PERSON = s => s.d==="CO" || s.d==="FL" || /^v\.(SYN|INF)\./.test(s.id);
-const openSkills = kid => SKILLS.filter(s=>!(s.uf&&!(Number(kid.ufli)>0)) && !(s.uf&&s.uf>Number(kid.ufli)) && GORDER[s.g] <= Math.min(2,GORDER[kid.grade]+1) && !((kid.inPerson===true||(typeof ufOn==="function"&&ufOn(kid))) && IN_PERSON(s)) && !(s.id==="v.fixit"&&fixWords(kid).length<3));
+const openSkills = kid => SKILLS.filter(s=>!(s.uf&&!(Number(kid.ufli)>0)) && !(s.uf&&s.uf>Number(kid.ufli)) && GORDER[s.g] <= Math.min(3,GORDER[kid.grade]+1) && !((kid.inPerson===true||(typeof ufOn==="function"&&ufOn(kid))) && IN_PERSON(s)) && !(s.id==="v.fixit"&&fixWords(kid).length<3));
 const speedLimit = kid => Math.round(((Number(L.get("rt_"+kid.grade,0))||FLU_SEC[kid.grade]||5)*gkSpeed(kid) + (kid.readAloud?1:0))*10)/10;
 const median = a => { const b=a.slice().sort((x,y)=>x-y); if(!b.length) return 0; const m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; };
 const speedMed = st => { const ok=((st&&st.t)||[]).filter(x=>x[0]).map(x=>x[1]); return ok.length?median(ok.slice(-3)):0; };
@@ -2433,25 +2576,25 @@ const ruleHeld=(k,id)=>(id==="rule.aiay"&&held(k,10,"ay"))||(id==="rule.oioy"&&(
    Kindergarten gets the picture/oral version, Grades 1–2 also get the in-sentence versions.
    A unit opens only after every skill in the unit before it is mastered (95%). ===== */
 const GUNITS=[
- {n:1,t:"Nouns",k:["L.K.g1"],up:["L.K.g1","L.1.g1"]},
+ {n:1,t:"Nouns",k:["L.K.g1"],up:["L.K.g1","L.1.g1","L.3.1a"]},
  {n:2,t:"Common and proper nouns",k:["L.1.1b"],up:["L.1.1b"]},
- {n:3,t:"Singular and plural nouns",k:["L.K.1c"],up:["L.K.1c","L.2.1b","L.2.1a"]},
+ {n:3,t:"Singular and plural nouns",k:["L.K.1c"],up:["L.K.1c","L.2.1b","L.2.1a","L.3.1b","L.3.1c"]},
  {n:4,t:"Action verbs",k:["L.K.g4"],up:["L.K.g4","L.1.g4","L.1.1c"]},
  {n:5,t:"Complete sentences",k:["L.K.1f"],up:["L.K.1f","L.2.1s"]},
  {n:6,t:"Articles",k:["L.1.1h"],up:["L.1.1h"]},
- {n:7,t:"Adjectives",k:["L.1.1f"],up:["L.1.1f"]},
+ {n:7,t:"Adjectives",k:["L.1.1f"],up:["L.1.1f","L.3.1g"]},
  {n:8,t:"Sentence expansion",k:["L.K.g8"],up:["L.K.g8","L.1.1s","L.2.1f"]},
- {n:9,t:"Pronouns",k:["L.1.1d"],up:["L.1.1d","L.2.1c"]},
+ {n:9,t:"Pronouns",k:["L.1.1d"],up:["L.1.1d","L.2.1c","L.3.1f"]},
  {n:10,t:"Being verbs",k:["L.K.g10"],up:["L.K.g10","L.1.g10"]},
- {n:11,t:"Verb tense",k:["L.1.1e"],up:["L.1.1e","L.2.1d"]},
+ {n:11,t:"Verb tense",k:["L.1.1e"],up:["L.1.1e","L.2.1d","L.3.1d","L.3.1e"]},
  {n:12,t:"Adverbs",k:["L.K.g12"],up:["L.K.g12","L.1.g12","L.2.1e"]},
  {n:13,t:"Prepositions",k:["L.K.1e"],up:["L.K.1e","L.1.1i"]},
  {n:14,t:"Prepositional phrases",k:["L.K.g14"],up:["L.K.g14"]},
- {n:15,t:"Conjunctions",k:["L.1.1g"],up:["L.1.1g"]},
+ {n:15,t:"Conjunctions",k:["L.1.1g"],up:["L.1.1g","L.3.1h"]},
  {n:16,t:"Interjections",k:["L.K.g16"],up:["L.K.g16"]},
- {n:17,t:"Sentence types",k:["L.K.2b","L.K.1d"],up:["L.K.2b","L.K.1d","L.1.1j"]},
- {n:18,t:"Capitalization",k:["L.K.2a"],up:["L.K.2a","L.1.2a","L.2.2a"]},
- {n:19,t:"Punctuation",k:["L.1.2c"],up:["L.1.2c","L.2.2b","L.2.2c"]},
+ {n:17,t:"Sentence types",k:["L.K.2b","L.K.1d"],up:["L.K.2b","L.K.1d","L.1.1j","L.3.1i"]},
+ {n:18,t:"Capitalization",k:["L.K.2a"],up:["L.K.2a","L.1.2a","L.2.2a","L.3.2a"]},
+ {n:19,t:"Punctuation",k:["L.1.2c"],up:["L.1.2c","L.2.2b","L.2.2c","L.3.2b","L.3.2c","L.3.2d"]},
  {n:20,t:"Cumulative review",k:["L.K.1b","L.K.g8"],up:["L.1.1p","L.2.1p","L.1.1s"]}];
 function gMembers(k,u){ const ids=(k.grade==="K"?u.k:u.up.filter(c=>{ const S0=SK["lang."+c]; return S0&&GORDER[S0.g]<=GORDER[k.grade]; })).map(c=>"lang."+c); return ids.filter(id=>SK[id]&&!STRAND_OFF(SK[id])); }
 function gUnit(k){ for(const u of GUNITS){ if(gMembers(k,u).some(id=>!isMastered(k,id))) return u; } return null; }
@@ -2551,10 +2694,12 @@ function speedNote(kid,id,ok,sec,counts){ const S=SK[id]; if(!S||!S.fs||!counts)
 /* Language is practiced a lot (vocabulary, listening comprehension, sentences, grammar and word endings):
    about 1 in 3 questions, even inside a decoding activity, so decoding and language grow side by side (Reading Rope). */
 const LANG_D=["VO","CO","GR"], LANG_SHARE=0.33;
-function langPick(kid,gramOnly){ const doms=gramOnly?["GR"]:LANG_D, gi=GRADES.indexOf(kid.grade);
-  const ok=s=>doms.includes(s.d)&&GRADES.indexOf(s.g)<=Math.max(0,gi)&&!(typeof STRAND_OFF==="function"&&STRAND_OFF(s));
+function langPick(kid,gramOnly){ const doms=gramOnly?["GR"]:LANG_D, gi=GORD(kid.grade);
+  /* no gaps: when every skill of his own grade in an area is mastered, the next grade's skills in that area open */
+  const doneUpTo=d=>openSkills(kid).filter(s=>s.d===d&&GORD(s.g)<=gi&&!(typeof STRAND_OFF==="function"&&STRAND_OFF(s))).every(s=>isMastered(kid,s.id));
+  const ok=s=>doms.includes(s.d)&&GORD(s.g)<=gi+(doneUpTo(s.d)?1:0)&&!(typeof STRAND_OFF==="function"&&STRAND_OFF(s));
   // even turns for vocabulary, listening comprehension and grammar; inside each, the earliest grade first
-  const all=frontier(kid).filter(ok), byD={}; doms.forEach(d=>{ const l=all.filter(s=>s.d===d).sort((a,b)=>GRADES.indexOf(a.g)-GRADES.indexOf(b.g)).slice(0,3); if(l.length) byD[d]=l; });
+  const all=frontier(kid).filter(ok), byD={}; doms.forEach(d=>{ const l=all.filter(s=>s.d===d).sort((a,b)=>GORD(a.g)-GORD(b.g)).slice(0,3); if(l.length) byD[d]=l; });
   const fr=Object.values(byD).flat();
   if(fr.length&&Math.random()<0.75){ const ds=Object.keys(byD), wt=ds.map(d=>1+all.filter(s=>s.d===d).length), tot=wt.reduce((a,b)=>a+b,0); let r=Math.random()*tot, j=0; while(r>wt[j]&&j<ds.length-1){ r-=wt[j]; j++; } return {id:rand(byD[ds[j]]).id,review:false}; }
   const rv=openSkills(kid).filter(s=>ok(s)&&isMastered(kid,s.id)).sort((a,b)=>(sk(kid,a.id).last||0)-(sk(kid,b.id).last||0)).slice(0,4);
@@ -2643,18 +2788,19 @@ const MAINE_L1={"lang.L.K.1b":"Maine L.1 K.a: nouns and verbs","lang.L.K.1c":"Ma
   "lang.L.1.1g":"Maine L.1 1.f: conjunctions","lang.L.1.1h":"Maine L.1 1.g: determiners","lang.L.1.1i":"Maine L.1 1.h: prepositions","lang.L.1.1j":"Maine L.1 1.i: kinds of sentences, expand sentences","lang.L.1.1s":"Maine L.1 1.i / 2.f: build and rearrange sentences",
   "lang.L.2.1a":"Maine L.1 2.a: collective nouns","lang.L.2.1b":"Maine L.1 2.b: irregular plural nouns","lang.L.2.1c":"Maine L.1 2.c: reflexive pronouns","lang.L.2.1d":"Maine L.1 2.d: irregular past-tense verbs","lang.L.2.1e":"Maine L.1 2.e: adjectives and adverbs","lang.L.2.1f":"Maine L.1 2.f: produce, expand, rearrange sentences"};
 Object.entries(MAINE_L1).forEach(([id,t])=>{ if(SK[id]) SK[id].std=`Common Core ${id.replace(/^lang\./,"")} · ${t}`; });
-const UF_TOPICS={noun:["lang.L.K.1b","lang.L.K.1c","lang.L.1.1b","lang.L.1.1d","lang.L.2.1a","lang.L.2.1b","lang.L.2.1c"],
-  verb:["lang.L.K.1b","lang.L.1.1c","lang.L.1.1e","lang.L.2.1d"],
-  adjective:["lang.L.1.1f","lang.L.1.1h","lang.L.2.1e"],
+const UF_TOPICS={noun:["lang.L.K.1b","lang.L.K.1c","lang.L.1.1b","lang.L.1.1d","lang.L.2.1a","lang.L.2.1b","lang.L.2.1c","lang.L.3.1b","lang.L.3.1c","lang.L.3.2d"],
+  verb:["lang.L.K.1b","lang.L.1.1c","lang.L.1.1e","lang.L.2.1d","lang.L.3.1d","lang.L.3.1e","lang.L.3.1f"],
+  adjective:["lang.L.1.1f","lang.L.1.1h","lang.L.2.1e","lang.L.3.1a","lang.L.3.1g"],
   preposition:["lang.L.K.1e","lang.L.1.1i"],
-  sentence:["lang.L.K.1f","lang.L.K.1d","lang.L.1.1g","lang.L.1.1j","lang.L.1.1s","lang.L.2.1f"]};
+  sentence:["lang.L.K.1f","lang.L.K.1d","lang.L.1.1g","lang.L.1.1j","lang.L.1.1s","lang.L.2.1f","lang.L.3.1h","lang.L.3.1i"],
+  writing:["lang.L.3.2a","lang.L.3.2b","lang.L.3.2c","lang.L.3.2e","lang.L.3.2f"]};
 const UF_GRAM=Object.values(UF_TOPICS).flat();
 let UF_LASTTOPIC=null;
-function ufGram(kid,lastId){ const gi=Math.max(0,GRADES.indexOf(kid.grade));
+function ufGram(kid,lastId){ const gi=GORD(kid.grade);
   const topics=Object.keys(UF_TOPICS).filter(t=>t!==UF_LASTTOPIC);
-  for(const t of shuffle(topics)){ const all=UF_TOPICS[t].map(id=>SK[id]).filter(s=>s&&GRADES.indexOf(s.g)<=gi+1).sort((a,b)=>(GRADES.indexOf(a.g)-GRADES.indexOf(b.g))||((a.bwG||'')<(b.bwG||'')?-1:(a.bwG||'')>(b.bwG||'')?1:0));
+  for(const t of shuffle(topics)){ const all=UF_TOPICS[t].map(id=>SK[id]).filter(s=>s&&GORD(s.g)<=gi+1).sort((a,b)=>(GORD(a.g)-GORD(b.g))||((a.bwG||'')<(b.bwG||'')?-1:(a.bwG||'')>(b.bwG||'')?1:0));
     if(!all.length) continue; UF_LASTTOPIC=t;
-    const front=all.filter(s=>!isMastered(kid,s.id)&&GRADES.indexOf(s.g)<=gi+(all.some(x=>GRADES.indexOf(x.g)<=gi&&!isMastered(kid,x.id))?0:1));
+    const front=all.filter(s=>!isMastered(kid,s.id)&&GORD(s.g)<=gi+(all.some(x=>GORD(x.g)<=gi&&!isMastered(kid,x.id))?0:1));
     if(front.length&&Math.random()<0.8){ const c=front.filter(s=>s.id!==lastId); return {id:(c[0]||front[0]).id,review:false}; }
     const done=all.filter(s=>isMastered(kid,s.id)&&s.id!==lastId); if(done.length) return {id:rand(done).id,review:true};
     if(front.length) return {id:front[0].id,review:false}; }
@@ -2690,7 +2836,7 @@ function ufPlaceRec(k,it,ok){ const P=k&&k.ufPlace; if(!P||P.done||!P.await||!it
   saveKid(k); }
 
 /* ---------- Word of the Day: one big word a day, just for exposure (not quizzed) ---------- */
-const WOTD_BANDS={K:["K","1"],"1":["1","2"],"2":["2","3","4","5"]};
+const WOTD_BANDS={K:["K","1"],"1":["1","2"],"2":["2","3","4","5"],"3":["3","4","5"]};
 function wotdFor(k){ const bands=WOTD_BANDS[k.grade]||["1","2"]; const list=BIGW.filter(x=>bands.includes(x.g)).sort((a,b)=>(b.book?1:0)-(a.book?1:0)||bands.indexOf(a.g)-bands.indexOf(b.g));
   const seen=new Set(); const uniq=list.filter(x=>!seen.has(x.w)&&seen.add(x.w)); const today=new Date().toDateString();
   if(!k.wotd||k.wotd.d!==today){ const i=k.wotd?((k.wotd.i||0)+1)%uniq.length:0; k.wotd={d:today,i,shown:false}; }
@@ -2998,7 +3144,7 @@ async function packetToDoc(id,btn){ const k=KIDS().find(x=>x.id===id); const P=b
     ...(P.mc.length?["Words & grammar:",...P.mc.map((m,i)=>`${i+1}. ${m.q}   ${m.ch.join("  /  ")}`)]:[]),"","ANSWER KEY","Missing letters: "+P.fill.map(f=>`${f.w} (${f.ans})`).join(", "),P.chain.length>1?"Chain: "+P.chain.map(c=>c.w).join(" → "):"",P.ruleWords.length?"Rule words: "+P.ruleWords.map(x=>x.w).join(", "):"",P.mc.length?"Words & grammar: "+P.mc.map(m=>m.ans).join(", "):""].filter(x=>x!=null).join("\n");
   try{ const url=await gs("makeReport",`Reading Trail practice · ${k.name} · ${P.date}`,t,AUTH); btn.textContent="Saved ✓"; btn.insertAdjacentHTML("afterend",` <a class="minib" href="${url}" target="_blank" rel="noopener">Open the Doc ↗</a>`); }catch(e){ btn.textContent="Couldn't save"; } }
 /* Quick check (placement): probe each skill twice; a miss walks back to its prerequisites */
-const PSTART={K:"K","1":"K","2":"1"};
+const PSTART={K:"K","1":"K","2":"1","3":"2"};
 function placeInit(kid){ const sg=PSTART[kid.grade]; const q=SKILLS.filter(s=>s.g===sg && !s.comp && !s.flu && s.d!=="VO" && !OFFMAP(s) && !s.id.startsWith("bk.")).map(s=>s.id); const depth=id=>ancestors(id).size; return {queue:kid.grade==="K"?q:q.sort((a,b)=>depth(b)-depth(a)),sg,cur:null,a:0,c:0,total:0,fails:0,cap:kid.grade==="K"?18:26}; }
 const resolved=(kid,id)=>isMastered(kid,id)||(kid.skills[id]&&kid.skills[id].pl);
 const placeOk=(kid,id)=>isMastered(kid,id)||!!(kid.skills[id]&&kid.skills[id].pl&&kid.skills[id].p>=0.6);
@@ -3051,7 +3197,7 @@ function goHome(){ stopSay(); stopGame(); app.style.removeProperty("--kc"); if(A
 /* Math-only children (for example an older brother who only uses Number Trail). Their names are not in this public file:
    they are read with the family code from the family's private Drive folder (family-mathonly.json). */
 let MATHONLY=null;
-function mathOnlyCards(){ if(!window.RT_SITE||!window.ESYNC) return;
+function mathOnlyCards(){ if(!window.RT_SITE||!window.ESYNC) return; if(ONLYKID) return;
   const put=()=>{ const box=document.querySelector(".kids"); if(!box||!MATHONLY||rerender!==home) return; box.querySelectorAll(".mocard").forEach(x=>x.remove());
     const gb=box.querySelector(".grownbtn"); MATHONLY.forEach((m,i)=>(gb||box).insertAdjacentHTML(gb?"beforebegin":"beforeend",`<div class="kidcol mocard" style="--kc:${AVC[(i+2)%4]}"><button class="card kidcard namebtn" onclick="mathOnlyGo('${esc(m.id)}')" aria-label="${esc(m.name)}, Number Trail"><div class="avatar">${esc((m.name||"?")[0].toUpperCase())}</div><div class="kidname">${esc(m.name)}</div><div class="small muted">🔢 Number Trail</div></button></div>`)); };
   try{ MATHONLY=JSON.parse(localStorage.getItem("echoledge-mathonly")||"null"); }catch(e){} put();
@@ -4296,7 +4442,7 @@ async function importProgress(text){
 }
 function downloadProgress(){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(progressData())],{type:"application/json"})); a.download="reading-trail-progress-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove(); }
 function loadProgressFile(inp){ const f=inp.files&&inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>importProgress(r.result); r.readAsText(f); }
-function devicePanel(){ const only=L.get("onlykid",""); return `${GAS?"":`<div class="form" style="margin-bottom:10px"><label>This device is for<select onchange="L.set('onlykid',this.value);ONLYKID=this.value||null;toast(this.value?'Only that reader will show on this device':'All readers will show');grown()"><option value="">All readers</option>${KIDS().map(k=>`<option value="${k.id}" ${only===k.id?"selected":""}>${esc(k.name)} only</option>`).join("")}</select></label><p class="small muted" style="margin:0">Pick one reader and this device shows only their program. Grown-ups get back in by holding the logo for 2 seconds.</p></div>`}<div class="form" style="margin-bottom:10px"><label>Grown-up PIN (4–8 numbers; blank = math question)<input type="password" id="pin" inputmode="numeric" value="${esc((GAS?AUTH.pin:L.get("pin",""))||"")}"></label><div class="row" style="justify-content:flex-start;margin:0"><button class="minib" onclick="savePin()">Save PIN</button></div></div>
+function devicePanel(){ const only=L.get("onlykid",""); return `${GAS&&!window.RT_SITE?"":`<div class="form" style="margin-bottom:10px"><label>This computer (this Chrome profile) is for<select onchange="L.set('onlykid',this.value);ONLYKID=(this.value&&!this.value.startsWith('mo:'))?this.value:null;toast(this.value?'Only that child will show on this Chrome profile':'Everyone will show');grown()"><option value="">Everyone</option>${KIDS().filter(k=>!k.ghostCopy).map(k=>`<option value="${k.id}" ${only===k.id?"selected":""}>${esc(k.name)} only</option>`).join("")}${(MATHONLY||(()=>{ try{ return JSON.parse(localStorage.getItem("echoledge-mathonly")||"[]"); }catch(e){ return []; } })()).map(m=>`<option value="mo:${esc(m.id)}" ${only==="mo:"+m.id?"selected":""}>${esc(m.name)} only (Number Trail)</option>`).join("")}</select></label><p class="small muted" style="margin:0">Do this once on each boy's own Chrome profile. That profile then opens only his own trail: his work, his coins, his games. His brothers' names and progress never show there. Grown-ups get back in by holding the logo for 2 seconds and typing the PIN.</p></div>`}<div class="form" style="margin-bottom:10px"><label>Grown-up PIN (4–8 numbers; blank = math question)<input type="password" id="pin" inputmode="numeric" value="${esc((GAS?AUTH.pin:L.get("pin",""))||"")}"></label><div class="row" style="justify-content:flex-start;margin:0"><button class="minib" onclick="savePin()">Save PIN</button></div></div>
   ${GAS&&L.get("devtoken","")?`<p class="small"><b>This device belongs to a reader.</b> It opens straight to their program, even from the plain app link. <button class="minib" onclick="L.set('devtoken','');toast('This device will ask again next time')">Forget this device's reader</button></p>`:""}${GAS?`<p class="small"><b>One link for everyone.</b> Kids open the Reading Trail link (👥 Readers → ✉️ Email link or 🔗 Copy app link), tap their own name, and get only their own program. Progress saves to your Google Drive, so it follows them to any device. Grown-up tools always need your PIN.</p>`:""}<p class="small"><b>Kid mode on this device:</b> ${KIDMODE?"on":"off"}. In kid mode the home screen shows only the readers, with no Grown-ups button. To get back here, <b>press and hold the logo at the top for 2 seconds</b>.</p>
   <div class="row" style="justify-content:flex-start"><button class="btn ${KIDMODE?"alt":""}" onclick="KIDMODE=!KIDMODE;L.set('kidmode',KIDMODE);goHome()">${KIDMODE?"Turn kid mode off":"Turn on kid mode for this device"}</button></div>
   <p class="small" style="margin-top:12px"><b>Moving progress.</b> ${STANDALONE?"This copy runs on its own and saves on this device. To send weekly results to Google Sheets, move the progress to your Claude copy of Reading Trail (open it, go to Grown-ups, and paste or load it there).":"Kid tablets running the standalone app save on their own device. Paste their progress here, and any unsent weekly results can then go to your Google Sheet."}</p>
@@ -4378,7 +4524,12 @@ function gasStart(){ app.innerHTML=`<div class="card done"><div class="bigstar">
       <div class="row"><button class="btn" onclick="gasStart()">Try again</button></div><p class="small muted" style="margin-top:10px">Details for a grown-up: ${esc((e&&e.message)||String(e))}</p>
       <p class="small muted">On a child's Google account, Family Link may be blocking script.google.com. Add it to Approved sites in the Family Link app.</p></div>`); }
     if(!d.hasPin) return gasPinScreen(true);
-    GASINFO.appUrl=d.appUrl; AUTH={}; Store.mode="gas"; Store.students=d.readers.map(r=>Object.assign(normKid(r),{stub:true})); Store.results={}; KIDMODE=true; ONLYKID=null; home(); }); }
+    GASINFO.appUrl=d.appUrl; AUTH={}; Store.mode="gas"; Store.students=d.readers.map(r=>Object.assign(normKid(r),{stub:true})); Store.results={}; KIDMODE=true; ONLYKID=null;
+    /* "This computer is for": each child's own Chrome profile shows only that child (set once by a grown-up) */
+    const me=L.get("onlykid","");
+    if(me&&me.startsWith("mo:")&&window.RT_SITE){ let mo=null; try{ mo=(JSON.parse(localStorage.getItem("echoledge-mathonly")||"[]")||[]).find(x=>"mo:"+x.id===me); }catch(e){} if(mo){ location.href="math/?kid="+encodeURIComponent(mo.name)+"&id="+encodeURIComponent(mo.id)+"&grade="+encodeURIComponent(mo.grade||"6")+"&only=math"; return; } }
+    if(me&&Store.students.some(k=>k.id===me)) ONLYKID=me;
+    home(); }); }
 /* A child taps their own name: load just their program, then go */
 /* ===== Grammar round: 5 minutes after each day's reading practice =====
    Uses the same skill trail and 95% mastery as reading. Questions are read aloud, with points and streaks. */
