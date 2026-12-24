@@ -2752,7 +2752,14 @@ function pickCard(kid,keys){ const order={learning:0,new:1,accurate:2,fluent:3};
 function gpcStatus(h){ if(!h||!h.length) return "new"; const l3=h.slice(-3); if(l3.length<3||!l3.every(x=>x[0])) return "learning"; const m=median(l3.map(x=>x[1]).filter(x=>x!=null)); return (!m||m<=(S.cur?speedLimit(S.cur):5))?"fluent":"accurate"; }
 const GSTAT={new:"Not yet",learning:"Learning",accurate:"Accurate",fluent:"Fluent"};
 function guessOf(it){ return it.type==="spell"||it.type==="dict"?0.02:it.type==="order"?0.17:it.choices?1/it.choices.length:0.05; }
-function makeProblem(kid,id,review,place,full){ GATE_K=kid; const S0=SK[id]; const lvl=place||review||full?2:levelFor(kid,id); let it=null, g=0; while(!it && g++<5){ try{ it=S0.gen(lvl,kid); }catch(e){ console.warn(id,e); } }
+/* Quick check: never the same question twice. Each question's wording, word and answer choices are remembered for that check. */
+function qSig(it){ if(!it) return ""; const ch=(it.choices||it.opts||[]).map(c=>typeof c==="object"?(c.t||c.text||c.w||c.label||JSON.stringify(c)):c).sort().join("|");
+  return [it.prompt||it.q||"",it.word||"",it.speak||"",it.answer||it.a||"",ch].join("¦"); }
+function placeSeen(kid){ const key=(A.P?"P":"U")+":"+((kid.ufPlace&&kid.ufPlace.started)||""); if(!A.qSeen||A.qSeenKey!==key){ A.qSeen=new Set(kid._qSeen&&kid._qSeen.key===key?kid._qSeen.list:[]); A.qSeenKey=key; } return A.qSeen; }
+function makeProblem(kid,id,review,place,full){ GATE_K=kid; const S0=SK[id]; const lvl=place||review||full?2:levelFor(kid,id); let it=null, g=0;
+  const inCheck=!!place||!!(kid.ufPlace&&!kid.ufPlace.done), seen=inCheck?placeSeen(kid):null;
+  while(g++<(inCheck?25:5)){ let x=null; try{ x=S0.gen(lvl,kid); }catch(e){ console.warn(id,e); } if(!x) continue; if(!seen||!seen.has(qSig(x))){ it=x; break; } if(!it) it=x; }
+  if(seen&&it){ seen.add(qSig(it)); kid._qSeen={key:A.qSeenKey,list:[...seen].slice(-300)}; }
   if(!it) it=makeItem("R2.Ka","K"); it.skill=id; it.level=lvl; it.review=review; it.full=!!full; it.place=!!place; if((S0.comp && lvl===0) || (LANG_D.includes(S0.d) && !S0.lvl)) it.forceRA=true; return it; }
 /* ===== Quick Fix: anything missed gets a short lesson right away (teach it → see it → try it twice),
    then comes back later this session, tomorrow, and in 3 days so it sticks. ===== */
