@@ -2517,7 +2517,10 @@ const pOf = (kid,id) => kid.skills[id]?kid.skills[id].p:P0;
 // Read-alouds (listening comprehension) and reading stories together happen in person with a grown-up, so a grown-up can switch on (per child) leaving out story questions, listening comprehension and story reading, and spends the time on sounds, phonics,
 // spelling, heart words, vocabulary and grammar. Grown-ups can switch this per child.
 const IN_PERSON = s => s.d==="CO" || s.d==="FL" || /^v\.(SYN|INF)\./.test(s.id);
-const openSkills = kid => SKILLS.filter(s=>!(s.uf&&!(Number(kid.ufli)>0)) && !(s.uf&&s.uf>Number(kid.ufli)) && GORDER[s.g] <= Math.min(3,GORDER[kid.grade]+1) && !((kid.inPerson===true||(typeof ufOn==="function"&&ufOn(kid))) && IN_PERSON(s)) && !(s.id==="v.fixit"&&fixWords(kid).length<3));
+/* Kindergarten grammar is only nouns and verbs (then finding the noun / verb in a sentence once those are mastered). */
+const K_NV=new Set(["lang.L.K.g1","lang.L.K.g4","lang.L.K.1b","lang.L.1.g1","lang.L.1.g4"]);
+const kGramOff=(kid,s)=>!!kid&&kid.grade==="K"&&!!s&&(s.d==="GR"||(typeof UF_GRAM!=="undefined"&&UF_GRAM.includes(s.id)))&&!K_NV.has(s.id);
+const openSkills = kid => SKILLS.filter(s=>!kGramOff(kid,s) && !(s.uf&&!(Number(kid.ufli)>0)) && !(s.uf&&s.uf>Number(kid.ufli)) && GORDER[s.g] <= Math.min(3,GORDER[kid.grade]+1) && !((kid.inPerson===true||(typeof ufOn==="function"&&ufOn(kid))) && IN_PERSON(s)) && !(s.id==="v.fixit"&&fixWords(kid).length<3));
 const speedLimit = kid => Math.round(((Number(L.get("rt_"+kid.grade,0))||FLU_SEC[kid.grade]||5)*gkSpeed(kid) + (kid.readAloud?1:0))*10)/10;
 const median = a => { const b=a.slice().sort((x,y)=>x-y); if(!b.length) return 0; const m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; };
 const speedMed = st => { const ok=((st&&st.t)||[]).filter(x=>x[0]).map(x=>x[1]); return ok.length?median(ok.slice(-3)):0; };
@@ -2596,7 +2599,7 @@ const GUNITS=[
  {n:18,t:"Capitalization",k:["L.K.2a"],up:["L.K.2a","L.1.2a","L.2.2a","L.3.2a"]},
  {n:19,t:"Punctuation",k:["L.1.2c"],up:["L.1.2c","L.2.2b","L.2.2c","L.3.2b","L.3.2c","L.3.2d"]},
  {n:20,t:"Cumulative review",k:["L.K.1b","L.K.g8"],up:["L.1.1p","L.2.1p","L.1.1s"]}];
-function gMembers(k,u){ const ids=(k.grade==="K"?u.k:u.up.filter(c=>{ const S0=SK["lang."+c]; return S0&&GORDER[S0.g]<=GORDER[k.grade]; })).map(c=>"lang."+c); return ids.filter(id=>SK[id]&&!STRAND_OFF(SK[id])); }
+function gMembers(k,u){ const ids=(k.grade==="K"?u.k:u.up.filter(c=>{ const S0=SK["lang."+c]; return S0&&GORDER[S0.g]<=GORDER[k.grade]; })).map(c=>"lang."+c); return ids.filter(id=>SK[id]&&!STRAND_OFF(SK[id])&&!kGramOff(k,SK[id])); }
 function gUnit(k){ for(const u of GUNITS){ if(gMembers(k,u).some(id=>!isMastered(k,id))) return u; } return null; }
 function gFront(k){ const u=gUnit(k); if(!u) return []; const id=gMembers(k,u).find(x=>!isMastered(k,x)); return id?[SK[id]]:[]; }
 function gUpTo(k){ const u=gUnit(k), out=[]; for(const x of GUNITS){ out.push(...gMembers(k,x)); if(u&&x.n===u.n) break; } return [...new Set(out)].map(id=>SK[id]); }
@@ -2798,7 +2801,7 @@ const UF_GRAM=Object.values(UF_TOPICS).flat();
 let UF_LASTTOPIC=null;
 function ufGram(kid,lastId){ const gi=GORD(kid.grade);
   const topics=Object.keys(UF_TOPICS).filter(t=>t!==UF_LASTTOPIC);
-  for(const t of shuffle(topics)){ const all=UF_TOPICS[t].map(id=>SK[id]).filter(s=>s&&GORD(s.g)<=gi+1).sort((a,b)=>(GORD(a.g)-GORD(b.g))||((a.bwG||'')<(b.bwG||'')?-1:(a.bwG||'')>(b.bwG||'')?1:0));
+  for(const t of shuffle(topics)){ const all=(kid.grade==="K"&&(t==="noun"||t==="verb")?[...new Set([...UF_TOPICS[t],...K_NV])]:UF_TOPICS[t]).map(id=>SK[id]).filter(s=>s&&GORD(s.g)<=gi+1&&!kGramOff(kid,s)).sort((a,b)=>(GORD(a.g)-GORD(b.g))||((a.bwG||'')<(b.bwG||'')?-1:(a.bwG||'')>(b.bwG||'')?1:0));
     if(!all.length) continue; UF_LASTTOPIC=t;
     const front=all.filter(s=>!isMastered(kid,s.id)&&GORD(s.g)<=gi+(all.some(x=>GORD(x.g)<=gi&&!isMastered(kid,x.id))?0:1));
     if(front.length&&Math.random()<0.8){ const c=front.filter(s=>s.id!==lastId); return {id:(c[0]||front[0]).id,review:false}; }
