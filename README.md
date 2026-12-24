@@ -1,4 +1,4 @@
-# Echoledge Homeschool
+# Echo Ledge Homeschool
 
 The boys' learning website: one front door for Reading Trail, Number Trail and World Explorer.
 

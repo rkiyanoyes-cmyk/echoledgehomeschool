@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Echoledge Homeschool"><meta name="application-name" content="Echoledge Homeschool"><meta name="theme-color" content="#0e8a8c">
-<title>Echoledge Homeschool</title>
+<meta name="apple-mobile-web-app-title" content="Echo Ledge Homeschool"><meta name="application-name" content="Echo Ledge Homeschool"><meta name="theme-color" content="#0e8a8c">
+<title>Echo Ledge Homeschool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -1250,7 +1250,7 @@ const gs = (fn,...a) => API
   : new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej({code:"gas",message:String((e&&e.message)||e)}))[fn](...a));
 /* Family code: the saving script only answers requests that carry it. A grown-up types it once on each computer; it is never in the website's files. */
 function famKey(){ try{ return localStorage.getItem("echoledge-key")||""; }catch(e){ return ""; } }
-function famGate(){ rerender=famGate; app.innerHTML=`<div class="top"><span class="brand">${LOGO}<span><h1 style="font-size:1.6rem">Echoledge Homeschool</h1></span></span></div><div class="card" style="max-width:520px;margin:20px auto;display:grid;gap:12px;text-align:center"><div style="font-size:48px">🔐</div><h2 style="margin:0">Grown-ups: family code</h2><p class="muted">Type the family code once on this computer. It keeps the boys' progress private.</p><input id="famk" type="password" autocomplete="off" style="font-size:1.3rem;padding:10px;border-radius:12px;border:2px solid #cfd6e4;text-align:center" placeholder="family code"><button class="btn" onclick="famSave()">Save</button><p class="small muted" id="famm"></p></div>`; }
+function famGate(){ rerender=famGate; app.innerHTML=`<div class="top"><span class="brand">${LOGO}<span><h1 style="font-size:1.6rem">Echo Ledge Homeschool</h1></span></span></div><div class="card" style="max-width:520px;margin:20px auto;display:grid;gap:12px;text-align:center"><div style="font-size:48px">🔐</div><h2 style="margin:0">Grown-ups: family code</h2><p class="muted">Type the family code once on this computer. It keeps the boys' progress private.</p><input id="famk" type="password" autocomplete="off" style="font-size:1.3rem;padding:10px;border-radius:12px;border:2px solid #cfd6e4;text-align:center" placeholder="family code"><button class="btn" onclick="famSave()">Save</button><p class="small muted" id="famm"></p></div>`; }
 function famSave(){ const v=(document.getElementById("famk").value||"").trim(); if(!v){ document.getElementById("famm").textContent="Type the code first."; return; } try{ localStorage.setItem("echoledge-key",v); }catch(e){} location.reload(); }
 const getLoc = cb => API ? setTimeout(()=>cb({parameter:{}}),0) : google.script.url.getLocation(cb);
 /* A short summary saved with each reader, so the Sunday email can describe the week in plain words */
@@ -2990,7 +2990,7 @@ const STANDALONE = !(window.claude && typeof window.claude.use==="function") && 
 let KIDMODE = !!L.get("kidmode",STANDALONE||GAS);
 function header(){ const sync = KIDMODE ? `<span class="sync" id="savedot">${KIDS().length?(SAVESTATE==="saving"?"Saving…":"✓ Progress saved"):""}</span>` : `<span class="sync" id="savedot">${Store.mode==="cloud"?"Saved to your account":Store.mode==="gas"?"Saved to your Google Sheet":"Saved on this device"}${MCP?" · Google Drive on":""}</span>`;
   const grownBtn = S.cur ? `<button class="ghost" onclick="goHome()">Home</button>` : (KIDMODE&&!GAS) ? "" : `<button class="ghost" onclick="grownGate()">Grown-ups</button>`;
-  return ghostBar()+`<div class="top"><button class="brand" onclick="goHome()" onpointerdown="lpStart()" onpointerup="lpEnd()" onpointerleave="lpEnd()" oncontextmenu="return false">${LOGO}<span><h1 style="font-size:1.6rem">Echoledge Homeschool</h1>${sync}</span></button>
+  return ghostBar()+`<div class="top"><button class="brand" onclick="goHome()" onpointerdown="lpStart()" onpointerup="lpEnd()" onpointerleave="lpEnd()" oncontextmenu="return false">${LOGO}<span><h1 style="font-size:1.6rem">Echo Ledge Homeschool</h1>${sync}</span></button>
   <span class="row" style="gap:6px;margin:0"><button class="ghost" aria-pressed="${S.voice}" aria-label="Sound on or off" onclick="toggleVoice()">${S.voice?"🔊":"🔇"}</button>${KIDMODE&&!S.cur?`<button class="ghost" aria-label="Full screen" onclick="goFull()">⛶</button>`:""}${grownBtn}</span></div>`; }
 // Kid mode: grown-ups hold the Reading Trail logo for 2 seconds to get in
 let LPT=null; function lpStart(){ clearTimeout(LPT); if(KIDMODE && !S.cur) LPT=setTimeout(()=>{ LPT=null; grownGate(); },2000); } function lpEnd(){ clearTimeout(LPT); }
@@ -4307,12 +4307,12 @@ function kidLink(k){ return GASINFO.appUrl || ""; }  // one link for everyone: k
 async function savePin(){ const v=$("#pin").value.trim(); if(v && !/^\d{4,8}$/.test(v)){ toast("Use 4 to 8 numbers."); return; } SETTINGS.pin=v; try{ if(GAS){ if(!v){ toast("The Google version always needs a PIN."); return; } await gs("changePin",AUTH.pin,v); AUTH.pin=v; } else L.set("pin",v); toast(v?"PIN saved ✓":"PIN removed"); }catch(e){ toast("Couldn't save the PIN."); } }
 
 /* ---- Google version: each child's private link shows only their program; the plain link needs the grown-up PIN ---- */
-function gasScreen(html){ rerender=()=>gasScreen(html); app.innerHTML=`<div class="top"><span class="brand">${LOGO}<span><h1 style="font-size:1.6rem">Echoledge Homeschool</h1></span></span></div>`+html; }
-function gasStart(){ app.innerHTML=`<div class="card done"><div class="bigstar">📚</div><h2>Opening Echoledge Homeschool…</h2></div>`;
+function gasScreen(html){ rerender=()=>gasScreen(html); app.innerHTML=`<div class="top"><span class="brand">${LOGO}<span><h1 style="font-size:1.6rem">Echo Ledge Homeschool</h1></span></span></div>`+html; }
+function gasStart(){ app.innerHTML=`<div class="card done"><div class="bigstar">📚</div><h2>Opening Echo Ledge Homeschool…</h2></div>`;
   getLoc(async loc=>{ const t=loc&&loc.parameter&&loc.parameter.t;
     if(t){ AUTH={token:t}; KIDMODE=true; try{ await Store.loadGas(); ONLYKID=KIDS()[0]&&KIDS()[0].id; home(); }
-      catch(e){ L.set("devtoken",""); gasScreen(`<div class="card done"><div class="bigstar">🔗</div><h2>This link isn't working</h2><p class="muted">Ask a grown-up to send you a new Echoledge Homeschool link.</p></div>`); } return; }
-    let d=null; try{ d=JSON.parse(await gs("listReaders")); }catch(e){ return gasScreen(`<div class="card done"><div class="bigstar">📶</div><h2>Can't reach Echoledge Homeschool</h2><p class="muted">Check the internet, then try again.</p>
+      catch(e){ L.set("devtoken",""); gasScreen(`<div class="card done"><div class="bigstar">🔗</div><h2>This link isn't working</h2><p class="muted">Ask a grown-up to send you a new Echo Ledge Homeschool link.</p></div>`); } return; }
+    let d=null; try{ d=JSON.parse(await gs("listReaders")); }catch(e){ return gasScreen(`<div class="card done"><div class="bigstar">📶</div><h2>Can't reach Echo Ledge Homeschool</h2><p class="muted">Check the internet, then try again.</p>
       <div class="row"><button class="btn" onclick="gasStart()">Try again</button></div><p class="small muted" style="margin-top:10px">Details for a grown-up: ${esc((e&&e.message)||String(e))}</p>
       <p class="small muted">On a child's Google account, Family Link may be blocking script.google.com. Add it to Approved sites in the Family Link app.</p></div>`); }
     if(!d.hasPin) return gasPinScreen(true);
