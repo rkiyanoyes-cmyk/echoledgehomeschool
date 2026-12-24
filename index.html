@@ -1285,7 +1285,7 @@ const gs = (fn,...a) => API
 /* Family code: the saving script only answers requests that carry it. A grown-up types it once on each computer; it is never in the website's files. */
 function famKey(){ try{ return localStorage.getItem("echoledge-key")||""; }catch(e){ return ""; } }
 function famGate(){ rerender=famGate; app.innerHTML=`<div class="top"><span class="brand">${LOGO}<span><h1 style="font-size:1.6rem">Echo Ledge Homeschool</h1></span></span></div><div class="card" style="max-width:520px;margin:20px auto;display:grid;gap:12px;text-align:center"><div style="font-size:48px">🔐</div><h2 style="margin:0">Grown-ups: family code</h2><p class="muted">Type the family code once on this computer. It keeps the boys' progress private.</p><input id="famk" type="password" autocomplete="off" style="font-size:1.3rem;padding:10px;border-radius:12px;border:2px solid #cfd6e4;text-align:center" placeholder="family code"><button class="btn" onclick="famSave()">Save</button><p class="small muted" id="famm"></p></div>`; }
-function famSave(){ const v=(document.getElementById("famk").value||"").trim(); if(!v){ document.getElementById("famm").textContent="Type the code first."; return; } try{ localStorage.setItem("echoledge-key",v); }catch(e){} location.reload(); }
+function famSave(){ const v=(document.getElementById("famk").value||"").trim(); if(!v){ document.getElementById("famm").textContent="Type the code first."; return; } try{ localStorage.setItem("echoledge-key",v); localStorage.setItem("echoledge-askwho","1"); }catch(e){} location.reload(); }
 const getLoc = cb => API ? setTimeout(()=>cb({parameter:{}}),0) : google.script.url.getLocation(cb);
 /* A short summary saved with each reader, so the Sunday email can describe the week in plain words */
 function kidDigest(k){ GATE_K=k; try{ const wk=7*864e5, now=Date.now(), nm=id=>(SK[id]&&SK[id].name)||id;
@@ -4526,10 +4526,23 @@ function gasStart(){ app.innerHTML=`<div class="card done"><div class="bigstar">
     if(!d.hasPin) return gasPinScreen(true);
     GASINFO.appUrl=d.appUrl; AUTH={}; Store.mode="gas"; Store.students=d.readers.map(r=>Object.assign(normKid(r),{stub:true})); Store.results={}; KIDMODE=true; ONLYKID=null;
     /* "This computer is for": each child's own Chrome profile shows only that child (set once by a grown-up) */
+    if(window.RT_SITE&&(()=>{ try{ return localStorage.getItem("echoledge-askwho")==="1"; }catch(e){ return false; } })()) return whoPick();
     const me=L.get("onlykid","");
     if(me&&me.startsWith("mo:")&&window.RT_SITE){ let mo=null; try{ mo=(JSON.parse(localStorage.getItem("echoledge-mathonly")||"[]")||[]).find(x=>"mo:"+x.id===me); }catch(e){} if(mo){ location.href="math/?kid="+encodeURIComponent(mo.name)+"&id="+encodeURIComponent(mo.id)+"&grade="+encodeURIComponent(mo.grade||"6")+"&only=math"; return; } }
     if(me&&Store.students.some(k=>k.id===me)) ONLYKID=me;
     home(); }); }
+/* One-time setup on a new computer: right after the family code, a grown-up picks who uses this computer.
+   Everything the child has done is already saved online, so his trail picks up where he left off. */
+function whoPick(){ const done=v=>{ L.set("onlykid",v||""); try{ localStorage.removeItem("echoledge-askwho"); }catch(e){} location.reload(); };
+  window.__whoDone=done;
+  const draw=mo=>{ rerender=()=>draw(mo); const kids=Store.students.filter(k=>!k.ghostCopy);
+    app.innerHTML=`<div class="top"><span class="brand">${LOGO}<span><h1 style="font-size:1.6rem">Echo Ledge Homeschool</h1></span></span></div>
+    <div class="card" style="max-width:620px;margin:20px auto;text-align:center;display:grid;gap:12px"><div style="font-size:48px">💻</div><h2 style="margin:0">Who uses this computer?</h2>
+    <p class="muted" style="margin:0">Pick once. This computer will open only his own trail, with all his progress. A grown-up can change it later (hold the logo for 2 seconds).</p>
+    <div class="row" style="justify-content:center;gap:10px">${kids.map(k=>`<button class="btn" onclick="__whoDone('${esc(k.id)}')">${esc(k.name)}</button>`).join("")}${(mo||[]).map(m=>`<button class="btn" onclick="__whoDone('mo:${esc(m.id)}')">${esc(m.name)} (math)</button>`).join("")}</div>
+    <button class="ghost" onclick="__whoDone('')">Everyone (a shared computer)</button></div>`; };
+  let mo=null; try{ mo=JSON.parse(localStorage.getItem("echoledge-mathonly")||"null"); }catch(e){} draw(mo||[]);
+  if(window.ESYNC) ESYNC.pull(["family-mathonly"]).then(r=>{ const t=r["family-mathonly"]; if(!t) return; try{ const list=(JSON.parse(t).kids||[]).filter(m=>m&&m.id&&m.name); localStorage.setItem("echoledge-mathonly",JSON.stringify(list)); MATHONLY=list; draw(list); }catch(e){} }); }
 /* A child taps their own name: load just their program, then go */
 /* ===== Grammar round: 5 minutes after each day's reading practice =====
    Uses the same skill trail and 95% mastery as reading. Questions are read aloud, with points and streaks. */
