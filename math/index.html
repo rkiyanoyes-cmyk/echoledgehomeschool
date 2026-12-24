@@ -474,6 +474,20 @@ details.panel .pbody { padding: 0 18px 18px; }
 .gm-bubble::before{content:"";position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:color-mix(in srgb,var(--kc) 35%,transparent)}
 .gm-bubble .qtext{margin:0;max-width:none}
 .gm-build{display:grid;gap:12px;justify-items:center;width:100%}
+.gm-ctr.fm-b{background:radial-gradient(circle at 35% 35%,#8ab8ff,#3f7fd6 65%);box-shadow:0 2px 0 #23559c}.fm-fixed{cursor:default}.gm-ctr.fm-x,.gm-rod.fm-x,.gm-cube.fm-x{opacity:.28;filter:grayscale(1);position:relative}
+.gm-cell .gm-ctr.fm-x::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#33404d;font-weight:800;font-size:1.3rem;opacity:1}
+.gm-rod.fm-fixed{background:#e0533d;border-color:#a8321f}.gm-rod.fm-fixed i{border-color:#ffb3a6}.gm-cube.fm-fixed{background:#ff8a7a;border-color:#a8321f}
+.gm-rod.fm-add{background:#3f7fd6;border-color:#23559c}.gm-cube.fm-add{background:#8ab8ff;border-color:#23559c}
+.fm-count{margin:0;font-family:var(--display);font-size:1.2rem;min-height:1.5em}.fm-trade{border-color:var(--star);background:color-mix(in srgb,var(--star) 15%,var(--paper));animation:gmPop .4s}
+.fm-groups{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.fm-grp{display:flex;flex-wrap:wrap;max-width:110px;gap:3px;justify-content:center;padding:8px;border:2.5px solid #3f7fd6;border-radius:50%/40%;background:#eef5ff;min-width:44px}.fm-grp i{font-style:normal;color:#e0533d;font-size:1.05rem;line-height:1}
+.fm-rt{border-collapse:collapse;margin:0 auto;font-family:var(--display);font-size:1.1rem}.fm-rt th,.fm-rt td{border:2px solid var(--line);padding:6px 10px;text-align:center}.fm-rt th{background:var(--paper);text-align:left}.fm-rt .fm-hi{background:color-mix(in srgb,var(--good) 25%,transparent);font-weight:800}
+.fm-pbar{display:flex;max-width:520px;margin:0 auto;border:2.5px solid #33404d;border-radius:8px;overflow:hidden}.fm-pbar span{flex:1;text-align:center;padding:10px 0;border-right:1.5px solid #9aa6b2;font-family:var(--display)}.fm-pbar span:last-child{border:0}.fm-pbar span.on{background:#ffd166}
+.fm-bal{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}.fm-pan{display:flex;flex-wrap:wrap;gap:4px;max-width:200px;padding:10px;border-bottom:5px solid #33404d;border-radius:4px;min-height:40px;align-items:flex-end;justify-content:center}.fm-eq{font-size:2rem;font-family:var(--display)}
+.fm-x{display:inline-grid;place-items:center;width:30px;height:30px;background:#b388ff;color:#fff;border-radius:6px;font-family:var(--display)}.fm-u{display:inline-block;width:14px;height:14px;background:#f2b705;border:1.5px solid #a37a00;border-radius:3px}
+.fm-nl{display:flex;justify-content:space-between;max-width:420px;margin:0 auto;border-top:3px solid #33404d;padding-top:6px;font-family:var(--display);font-size:1.2rem}.fm-zero{font-weight:800}
+.fm-conf{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}.fm-conf i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fmFall 1.4s ease-in forwards}
+@keyframes fmFall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:.9}}
+
 .gm-frames{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:10px;border-radius:16px;border:2px dashed transparent}
 .gm-frames[data-drop]{border-color:var(--line)}
 .gm-tf{display:grid;grid-template-columns:repeat(5,44px);grid-template-rows:repeat(2,44px);border:3px solid #33404d;border-radius:6px;background:#fffdf6}
@@ -2210,7 +2224,7 @@ const SKILLS = [
     gen(l) { if (l === 0 || Math.random() < 0.4) { let x = R(-5, 5), y = R(-5, 5); while (!x || !y) { x = R(-5, 5); y = R(-5, 5); } const qd = x > 0 ? (y > 0 ? "I" : "IV") : (y > 0 ? "II" : "III"); return { q: "Which quadrant is the dot in?", vis: coordGrid(-5, 5, [[x, y]]), ans: qd, choices: ["I", "II", "III", "IV"], explain: `x is ${x > 0 ? "positive" : "negative"} and y is ${y > 0 ? "positive" : "negative"}, so it's quadrant ${qd}.` }; } const x = R(-4, 4), y1 = R(-5, 0), y2 = R(1, 5); return { q: `How far apart are the points (${neg(x)}, ${neg(y1)}) and (${neg(x)}, ${y2})?`, vis: coordGrid(-5, 5, [[x, y1], [x, y2]]), ans: String(y2 - y1), explain: `Same x, so count up from ${neg(y1)} to ${y2}: ${y2} − (${neg(y1)}) = ${y2 - y1}.` }; } },
   { id: "6.ratio", g: "6", d: "RP", name: "Ratios", pre: ["4.compare", "3.fludiv"],
     learn: "A ratio compares two amounts: 3 cats for every 5 dogs is 3 : 5. Equivalent ratios scale both parts by the same number: 6 : 10, 9 : 15…",
-    gen(l) { const [x, y] = two(), a = R(1, 6), b = R(2, 7), k = R(2, l === 0 ? 4 : 9); if (Math.random() < 0.5) return { q: `There are ${a} ${x[1]} for every ${b} ${y[1]}. If there are ${b * k} ${y[1]}, how many ${x[1]} are there?`, ans: String(a * k), explain: `${b * k} is ${k} groups of ${b}, so ${k} × ${a} = ${a * k} ${x[1]}.` }; return { q: `The ratio of ${x[1]} to ${y[1]} is ${a} : ${b}. If there are ${a * k} ${x[1]}, how many ${y[1]} are there?`, ans: String(b * k), explain: `${a * k} ÷ ${a} = ${k}, and ${k} × ${b} = ${b * k}.` }; } },
+    gen(l) { const [x, y] = two(), a = R(1, 6), b = R(2, 7), k = R(2, l === 0 ? 4 : 9); if (Math.random() < 0.5) return { q: `There ${a === 1 ? "is" : "are"} ${a} ${a === 1 ? x[1].replace(/ies$/, "y").replace(/s$/, "") : x[1]} for every ${b} ${y[1]}. If there are ${b * k} ${y[1]}, how many ${x[1]} are there?`, ans: String(a * k), explain: `${b * k} is ${k} groups of ${b}, so ${k} × ${a} = ${a * k} ${x[1]}.` }; return { q: `The ratio of ${x[1]} to ${y[1]} is ${a} : ${b}. If there are ${a * k} ${x[1]}, how many ${y[1]} are there?`, ans: String(b * k), explain: `${a * k} ÷ ${a} = ${k}, and ${k} × ${b} = ${b * k}.` }; } },
   { id: "6.unitrate", g: "6", d: "RP", name: "Unit rates", pre: ["6.ratio", "4.div1"],
     learn: "A unit rate is the amount for 1. If 4 notebooks cost $12, one costs $12 ÷ 4 = $3.",
     gen(l) { const t = pick(["cost", "speed", "rate"]), n = R(2, 9); if (t === "cost") { const p = R(2, 15); return { q: `${n} notebooks cost $${p * n}. How many dollars does 1 notebook cost?`, ans: String(p), explain: `$${p * n} ÷ ${n} = $${p} each.` }; } if (t === "speed") { const s = R(3, 12) * 5; return { q: `A car goes ${s * n} miles in ${n} hours. How many miles per hour is that?`, ans: String(s), explain: `${s * n} ÷ ${n} = ${s} miles per hour.` }; } const r = R(3, 12); return { q: `A printer prints ${r * n} pages in ${n} minutes. How many pages per minute?`, ans: String(r), explain: `${r * n} ÷ ${n} = ${r} pages per minute.` }; } },
@@ -2995,7 +3009,8 @@ function gmBuddy(mood, size) { const s = size || 64;
 /* ---------- Build it ---------- */
 const gmGradeOk = k => ["K", "1", "2"].includes(String(k.grade));
 function gmBuildable(p, k) { if (!p || p.choices || p.write || p.place || p.dive) return false; const a = String(p.ans);
-  return /^\d+$/.test(a) && +a <= 120 && gmGradeOk(k) && !(SK[p.skill] && SK[p.skill].flu) && !/[×÷]/.test(p.q || ""); }
+  return /^\d+$/.test(a) && +a <= 120 && gmGradeOk(k) && !(SK[p.skill] && SK[p.skill].flu) && !/[×÷]/.test(p.q || "")
+    && /^(k|f|1)\./.test(p.skill || "") && !/digit|place|tens|ones|hundred|more than|less than|:|\$|¢|cent|inch|feet|foot|minute|hour|o'clock|°|long|short|tall|week|day|month/i.test(p.q || ""); }   // counting answers only; anything else gets the number pad
 function gmState(p) { if (!app.gmB || app.gmB.p !== p) app.gmB = { p, n: 0, tens: 0, ones: 0, type: false, big: +p.ans > 20 }; return app.gmB; }
 function gmBuildHTML(p) { const B = gmState(p);
   return `<div class="gm-build" id="gmb">${gmBuildInner(B)}</div>
@@ -3054,7 +3069,7 @@ function gmWatchHTML(p) { const m = String(p.q || "").replace(/−/g, "-").match
 
 /* ---------- streaks, flying stars, buddy reactions ---------- */
 function gmAfterAnswer(ok, k, S) { if (!S) return;
-  gmSfx(ok ? "ok" : "no");
+  gmSfx(ok ? "ok" : "no"); if (ok) gmConfetti(S.combo >= 5 ? 40 : 16);
   if (ok) { const star = document.querySelector(".starcount"), q = document.querySelector(".qcard"); if (star && q) { const r1 = q.getBoundingClientRect(), r2 = star.getBoundingClientRect();
       const f = document.createElement("div"); f.className = "gm-fly"; f.textContent = "⭐"; f.style.left = (r1.left + r1.width / 2) + "px"; f.style.top = (r1.top + 80) + "px"; document.body.appendChild(f);
       requestAnimationFrame(() => { f.style.transform = `translate(${r2.left - r1.left - r1.width / 2 + 10}px, ${r2.top - r1.top - 80}px) scale(.6)`; f.style.opacity = ".3"; });
@@ -3314,6 +3329,7 @@ function rwHandle(b) { const act = b.dataset.act;
   return false; }
 
 function gmHandle(b) { const act = b.dataset.act;
+  if (fmAct(act, b)) return true;
   if (gmAct(act, b)) return true;
   if (act === "gm-replay") { const w = document.getElementById("gmw"); if (w) w.outerHTML = gmWatchHTML(app.prob); return true; }
   if (act === "gm-chest") { gmOpenChest(kidOf(), app.sess); return true; }
@@ -4167,6 +4183,163 @@ function progStrip(p) {
   const best = Math.max(1, Math.min(4, Math.floor(raw * 5)), app.progBest[p.skill] || 0); app.progBest[p.skill] = best;
   return `<div class="prog" role="img" aria-label="${esc(S.name)}: step ${best} of 5 to mastered">${[0, 1, 2, 3, 4].map(i => `<i class="${i < best ? "on" : ""}"></i>`).join("")}<span>${esc(S.name)}: step ${best} of 5</span></div>`;
 }
+/* =====================================================================
+   FITTED MODELS (Happy-Numbers style): the picture on the mat IS the problem.
+   - a + b (to 20): a red counters are already on the frames; he adds the blue ones and counts them all
+   - a − b (to 20): a counters are on the frames; he taps b of them to take them away, then counts what's left
+   - a + ? = c, "c is a and ?", "c = 10 + ?": a counters are there; he adds until there are c
+   - 2-digit + and − (to 120): the first number is built with tens rods and ones cubes; he adds the second
+     (and trades 10 ones for a ten), or taps rods and cubes to take them away (and breaks a ten when he needs ones)
+   - Fix-its and lessons get a matching picture: frames, blocks, equal groups, ratio tables, percent bars, balances
+   ===================================================================== */
+function fmParse(p) {
+  if (!p || p.write) return null;
+  const q = String(p.q || "").replace(/−/g, "-").replace(/,(?=\d{3})/g, ""); let m;
+  if ((m = q.match(/^(\d+) ([+-]) (\d+) = \?$/))) return m[2] === "+" ? { op: "+", a: +m[1], b: +m[3], ans: +m[1] + +m[3] } : { op: "-", a: +m[1], b: +m[3], ans: +m[1] - +m[3] };
+  if ((m = q.match(/^(\d+) \+ \? = (\d+)$/))) return { op: "?", a: +m[1], c: +m[2], ans: +m[2] - +m[1] };
+  if ((m = q.match(/^(\d+) is (\d+) and \?$/))) return { op: "?", a: +m[2], c: +m[1], ans: +m[1] - +m[2] };
+  if ((m = q.match(/^(\d+) = 10 \+ \?$/))) return { op: "?", a: 10, c: +m[1], ans: +m[1] - 10 };
+  if ((m = q.match(/has (\d+) [^.]*\.\s+\w+ gets (\d+) more\b[^.]*\. How many/))) return { op: "+", a: +m[1], b: +m[2], ans: +m[1] + +m[2], word: 1 };
+  if ((m = q.match(/has (\d+) [^.]*\.\s+\w+ gives (\d+) away\. How many/))) return { op: "-", a: +m[1], b: +m[2], ans: +m[1] - +m[2], word: 1 };
+  if ((m = q.match(/^There were (\d+) [^.]*\.\s+(\d+) went away\. How many/))) return { op: "-", a: +m[1], b: +m[2], ans: +m[1] - +m[2], word: 1 };
+  return null;
+}
+function fmOf(p, k) {
+  if (!p || p.choices || p.write || p.place || p.dive || !k || !gmGradeOk(k)) return null;
+  const S = SK[p.skill]; if (!S || S.flu || /Start at/i.test(p.q || "")) return null;
+  if (p.fm !== undefined) return p.fm;
+  const f = fmParse(p); p.fm = null;
+  if (!f || f.ans < 0 || String(f.ans) !== String(p.ans).replace(/,/g, "")) return null;
+  const top = f.op === "+" ? f.a + f.b : f.op === "-" ? f.a : f.c;
+  if (top <= 20 && top >= 1) f.kind = "ctr";
+  else if (top <= 120 && String(k.grade) !== "K") f.kind = "blk";
+  else return null;
+  if (f.kind === "ctr") Object.assign(f, { n: 0, x: [] });
+  else { const [, t, o] = pv(f.a); Object.assign(f, { R: t, O: o, cr: [], co: [], addT: 0, addO: 0 }); }
+  p.fm = f; return f;
+}
+const fmVal = f => f.kind === "ctr" ? (f.op === "-" ? f.a - f.x.length : f.op === "+" ? f.a + f.n : f.n)
+  : f.op === "-" ? (f.R - f.cr.length) * 10 + (f.O - f.co.length) : (f.R + f.addT) * 10 + f.O + f.addO;
+function fmHint(f) {
+  if (f.kind === "ctr") return f.op === "+" ? `There are ${f.a} red counters. Add ${f.b} blue ones, then count them all.`
+    : f.op === "-" ? `Tap ${f.b} counters to take them away. Then count what's left.`
+    : `There are ${f.a} red counters. Add blue ones until there are ${f.c}. How many did you add?`;
+  if (f.op === "+") return `This is ${f.a}. Add ${pv(f.b)[1]} ten${pv(f.b)[1] === 1 ? "" : "s"} and ${f.b % 10} one${f.b % 10 === 1 ? "" : "s"}. If you get 10 ones, trade them for a ten.`;
+  return `This is ${f.a}. Tap rods and cubes to take away ${f.b}. Need more ones? Break a ten.`;
+}
+function fmHTML(p) {
+  const f = p.fm;
+  return `<div class="gm-build" id="fmb">${fmInner(f)}</div>
+    <div class="row"><button class="btn" data-act="gm-fmdone">✓ Check</button><button class="ghost" data-act="gm-type">🔢 Type it instead</button></div>`;
+}
+function fmInner(f) {
+  const tip = `<p class="small muted" style="margin:0">${esc(fmHint(f))}</p>`;
+  if (f.kind === "ctr") {
+    const tot = f.op === "-" ? f.a : f.a + f.n, nF = Math.max(f.op === "-" ? f.a : (f.op === "+" ? f.a + f.b : f.c), tot) > 10 ? 2 : 1;
+    const cell = i => { let c = "";
+      if (i < f.a) { const x = f.op === "-" && f.x.includes(i); c = `<i class="gm-ctr fm-fixed${x ? " fm-x" : ""}"${f.op === "-" ? ` data-act="gm-fmx" data-i="${i}"` : ""}></i>`; }
+      else if (f.op !== "-" && i < f.a + f.n) c = `<i class="gm-ctr fm-b${i === f.a + f.n - 1 && f.last ? " gm-new" : ""}" data-act="gm-fmdel"></i>`;
+      return `<span class="gm-cell"${f.op === "-" && i < f.a ? ` data-act="gm-fmx" data-i="${i}"` : f.op !== "-" && i >= f.a && i < f.a + f.n ? ' data-act="gm-fmdel"' : ""}>${c}</span>`; };
+    const frames = [...Array(nF)].map((_, F) => `<div class="gm-tf">${[...Array(10)].map((_, i) => cell(F * 10 + i)).join("")}</div>`).join("");
+    const bins = f.op === "-" ? `<p class="fm-count">${f.x.length ? `Taken away: <b>${f.x.length}</b>` : "&nbsp;"}</p>`
+      : `<div class="gm-bins"><button class="gm-bin" data-act="gm-fmadd" aria-label="Add a counter"><i class="gm-ctr fm-b"></i><i class="gm-ctr fm-b"></i><i class="gm-ctr fm-b"></i><b>+ counter</b></button></div>`;
+    return `${tip}<div class="gm-frames">${frames}</div>${bins}`;
+  }
+  const rod = (cls, act, i) => `<span class="gm-rod ${cls}"${act ? ` data-act="${act}" data-i="${i}"` : ""}>${"<i></i>".repeat(10)}</span>`;
+  const cube = (cls, act, i) => `<span class="gm-cube ${cls}"${act ? ` data-act="${act}" data-i="${i}"` : ""}></span>`;
+  let tens = "", ones = "", bins = "";
+  if (f.op === "-") {
+    tens = [...Array(f.R)].map((_, i) => rod(f.cr.includes(i) ? "fm-x" : "", "gm-fmxr", i)).join("");
+    ones = [...Array(f.O)].map((_, i) => cube((f.co.includes(i) ? "fm-x" : "") + (f.broke && i >= f.O - 10 ? " gm-new" : ""), "gm-fmxo", i)).join("");
+    bins = `<div class="gm-bins">${f.R - f.cr.length > 0 ? `<button class="gm-bin" data-act="gm-fmbreak">🔨 <b>Break a ten into 10 ones</b></button>` : ""}</div>
+      <p class="fm-count">${f.cr.length || f.co.length ? `Taken away: <b>${f.cr.length * 10 + f.co.length}</b>` : "&nbsp;"}</p>`;
+  } else {
+    tens = [...Array(f.R)].map(() => rod("fm-fixed")).join("") + [...Array(f.addT)].map((_, i) => rod("fm-add", "gm-fmdelt", i)).join("");
+    ones = [...Array(f.O)].map(() => cube("fm-fixed")).join("") + [...Array(f.addO)].map((_, i) => cube("fm-add", "gm-fmdelo", i)).join("");
+    const n1 = f.O + f.addO;
+    bins = `<div class="gm-bins"><button class="gm-bin" data-act="gm-fmaddt"><span class="gm-rod">${"<i></i>".repeat(10)}</span><b>+ ten</b></button>
+      <button class="gm-bin" data-act="gm-fmaddo"><span class="gm-cube"></span><b>+ one</b></button>
+      ${n1 >= 10 ? `<button class="gm-bin fm-trade" data-act="gm-fmtrade">🔁 <b>Trade 10 ones for a ten</b></button>` : ""}</div>`;
+  }
+  return `${tip}<div class="gm-mat"><div class="gm-tens">${tens}</div><div class="gm-ones">${ones}</div></div>${bins}`;
+}
+function fmAct(act, b) {
+  const p = app.prob, f = p && p.fm; if (!f || app.fb) return false;
+  const i = b && b.dataset.i != null ? +b.dataset.i : -1, tog = (arr, v) => { const j = arr.indexOf(v); if (j >= 0) arr.splice(j, 1); else arr.push(v); };
+  f.last = false; f.broke = false;
+  if (act === "gm-fmadd") { const max = (f.op === "+" ? 20 : f.c) - f.a; if (f.n < Math.max(max, 20 - f.a) && f.a + f.n < 20) { f.n++; f.last = true; gmSfx("pop"); } }
+  else if (act === "gm-fmdel") { if (f.n) { f.n--; gmSfx("tap"); } }
+  else if (act === "gm-fmx") { if (i >= 0) { tog(f.x, i); gmSfx(f.x.includes(i) ? "pop" : "tap"); } }
+  else if (act === "gm-fmxr") { tog(f.cr, i); gmSfx("tap"); }
+  else if (act === "gm-fmxo") { tog(f.co, i); gmSfx("tap"); }
+  else if (act === "gm-fmbreak") { const free = [...Array(f.R).keys()].filter(j => !f.cr.includes(j)); if (free.length) { const j = free[free.length - 1]; f.cr = f.cr.filter(x => x !== j).map(x => x > j ? x - 1 : x); f.R--; f.O += 10; f.broke = true; gmSfx("chest"); if (kidOf().readAloud) speak("One ten is now ten ones!"); } }
+  else if (act === "gm-fmaddt") { if (f.R + f.addT < 12) { f.addT++; gmSfx("pop"); } }
+  else if (act === "gm-fmaddo") { if (f.O + f.addO < 19) { f.addO++; gmSfx("pop"); } }
+  else if (act === "gm-fmdelt") { if (f.addT) { f.addT--; gmSfx("tap"); } }
+  else if (act === "gm-fmdelo") { if (f.addO) { f.addO--; gmSfx("tap"); } }
+  else if (act === "gm-fmtrade") { if (f.O + f.addO >= 10) { let take = 10; const fromAdd = Math.min(f.addO, take); f.addO -= fromAdd; take -= fromAdd; f.O -= take; f.addT++; gmSfx("chest"); if (kidOf().readAloud) speak("Ten ones make one ten!"); } }
+  else if (act === "gm-fmdone") { app.input = String(fmVal(f)); gmTry(app.input); return true; }
+  else return false;
+  const el = document.getElementById("fmb"); if (el) el.innerHTML = fmInner(f); return true;
+}
+
+/* ---------- pictures that match the problem, for fix-its and lessons ---------- */
+function fmGroups(g, n, emo) {
+  const e = emo || "●";
+  return `<div class="fm-groups">${[...Array(g)].map(() => `<span class="fm-grp">${[...Array(n)].map(() => `<i>${e}</i>`).join("")}</span>`).join("")}</div>`;
+}
+function fmRatioTable(r1, r2, n1, n2, l1, l2, upTo) {
+  const k = Math.max(2, Math.min(12, upTo)), cols = [...Array(k)].map((_, i) => i + 1);
+  return `<table class="fm-rt"><tr><th>${esc(l1)}</th>${cols.map(c => `<td${c === k ? ' class="fm-hi"' : ""}>${r1 * c}</td>`).join("")}</tr><tr><th>${esc(l2)}</th>${cols.map(c => `<td${c === k ? ' class="fm-hi"' : ""}>${r2 * c}</td>`).join("")}</tr></table>`;
+}
+function fmPercentBar(pct, whole) {
+  const parts = pct % 25 === 0 && pct % 10 !== 0 ? 4 : pct % 20 === 0 && pct % 10 !== 0 ? 5 : 10, each = whole / parts, fill = Math.round(pct / (100 / parts));
+  return `<div class="fm-pbar">${[...Array(parts)].map((_, i) => `<span class="${i < fill ? "on" : ""}">${Number.isInteger(each) ? each : +each.toFixed(2)}</span>`).join("")}</div><p class="small muted" style="margin:4px 0 0">The whole bar is ${whole}. Each piece is ${100 / parts}%.</p>`;
+}
+function fmBalance(left, right) {
+  return `<div class="fm-bal"><div class="fm-pan">${left}</div><div class="fm-eq">=</div><div class="fm-pan">${right}</div></div>`;
+}
+function fmPic(p, noAns) {
+  if (!p) return "";
+  const q = String(p.q || "").replace(/−/g, "-").replace(/,(?=\d{3})/g, ""); let m;
+  const f = fmParse(p);
+  if (f && String(f.ans) === String(p.ans).replace(/,/g, "")) {
+    const top = f.op === "+" ? f.a + f.b : f.op === "-" ? f.a : f.c;
+    if (top <= 20) return f.op === "+" ? frames20(f.a, f.b) : f.op === "-" ? frames20(f.a, 0, f.b) : frames20(f.a, f.c - f.a);
+    if (top <= 999) return noAns ? (f.op === "?" ? blocksRow([f.a, f.c], ["+ ? ="]) : blocksRow([f.a, f.b], [f.op === "+" ? "+" : "−"])) : f.op === "+" ? blocksRow([f.a, f.b, f.ans], ["+", "="]) : f.op === "-" ? blocksRow([f.a, f.b, f.ans], ["−", "="]) : blocksRow([f.a, f.ans, f.c], ["+", "="]);
+  }
+  if ((m = q.match(/(?:tens|ones|hundreds) place in (\d{1,3})\?|How many (?:tens|ones|hundreds) are in (\d{1,3})\?|(?:more|less) than (\d{1,3})\?/))) return blocksRow([+(m[1] || m[2] || m[3])], []);
+  if ((m = q.match(/^(\d+) tens and (\d+) ones/))) return blocksRow([+m[1] * 10 + +m[2]], []);
+  if ((m = q.match(/^(\d+) × (\d+) = \?$/)) && +m[1] <= 10 && +m[2] <= 10) return fmGroups(+m[1], +m[2]);
+  if ((m = q.match(/^(\d+) rows of (\d+)/)) && +m[1] <= 10 && +m[2] <= 10) return fmGroups(+m[1], +m[2]);
+  if ((m = q.match(/There are (\d+) \w+ with (\d+) (\w+) in each/)) && +m[1] <= 10 && +m[2] <= 10) return fmGroups(+m[1], +m[2]);
+  if ((m = q.match(/^(\d+) ÷ (\d+) = \?$/)) && +m[1] <= 100 && +m[2] >= 1 && +m[1] % +m[2] === 0 && +m[1] / +m[2] <= 10 && +m[2] <= 10) return fmGroups(+m[1] / +m[2], +m[2]);
+  if ((m = q.match(/There (?:are|is) (\d+) (\w+) for every (\d+) (\w+)\. If there are (\d+) (\w+), how many (\w+)/))) {
+    const a = +m[1], b = +m[3], have = +m[5], k = m[6] === m[4] ? have / b : have / a;
+    if (Number.isInteger(k) && k <= 12) return fmRatioTable(a, b, 0, 0, m[2], m[4], k);
+  }
+  if ((m = q.match(/ratio of (\w+) to (\w+) is (\d+) : (\d+)\. If there are (\d+) (\w+)/))) {
+    const a = +m[3], b = +m[4], have = +m[5], k = m[6] === m[1] ? have / a : have / b;
+    if (Number.isInteger(k) && k <= 12) return fmRatioTable(a, b, 0, 0, m[1], m[2], k);
+  }
+  if ((m = q.match(/(\d+) (\w+) in (\d+) hours?\. How many/)) && +m[1] % +m[3] === 0 && +m[3] <= 12) return fmRatioTable(+m[1] / +m[3], 1, 0, 0, m[2], "hours", +m[3]);
+  if ((m = q.match(/^(\d+) (\w+) cost \$(\d+)\. How many dollars does 1/)) && +m[3] % +m[1] === 0 && +m[1] <= 12) return fmRatioTable(1, +m[3] / +m[1], 0, 0, m[2], "dollars", +m[1]);
+  if ((m = q.match(/^What is (\d+)% of (\d+)\?$/)) && [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90].includes(+m[1])) return fmPercentBar(+m[1], +m[2]);
+  if ((m = q.match(/^Solve for x: x \+ (\d+) = (\d+)$/)) && +m[2] <= 30) return fmBalance(`<b class="fm-x">x</b>${'<i class="fm-u"></i>'.repeat(+m[1])}`, '<i class="fm-u"></i>'.repeat(+m[2]));
+  if ((m = q.match(/^Solve for x: (\d+)x = (\d+)$/)) && +m[2] <= 40 && +m[1] <= 6) return fmBalance('<b class="fm-x">x</b>'.repeat(+m[1]), '<i class="fm-u"></i>'.repeat(+m[2]));
+  if ((m = q.match(/opposite of (-?\d+)\?/)) && Math.abs(+m[1]) <= 30) { const n = Math.abs(+m[1]); return `<div class="fm-nl"><span>−${n}</span><span class="fm-zero">0</span><span>${n}</span></div><p class="small muted" style="margin:4px 0 0">Both are ${n} steps from 0, on opposite sides.</p>`; }
+  return "";
+}
+
+/* ---------- confetti for right answers and finished sessions ---------- */
+function gmConfetti(n) {
+  try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("div"); box.className = "fm-conf"; const cols = ["#ff5d73", "#ffcc00", "#4cc9f0", "#7bd389", "#b388ff", "#ff9f43"];
+    for (let i = 0; i < n; i++) { const s = document.createElement("i"); s.style.left = (Math.random() * 100) + "%"; s.style.background = cols[i % cols.length];
+      s.style.animationDelay = (Math.random() * 0.25) + "s"; s.style.animationDuration = (0.9 + Math.random() * 0.9) + "s"; s.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(s); }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 2200); } catch (e) {}
+}
+
 function renderQ() {
   const p = app.prob, fb = app.fb;
   const long = p.q.length > 40;
@@ -4174,6 +4347,7 @@ function renderQ() {
   if (!fb) {
     if (p.write) ansHtml = `${writeGuide(p.write, p.wmode)}<div class="row wbtns"><button class="btn alt" data-act="w-watch">▶ Watch</button><button class="btn alt" data-act="w-clear">Clear</button><button class="btn" data-act="w-done">✓ Done</button></div>`;
     else if (p.choices) ansHtml = `<div class="choices">${p.choices.map((c, i) => `<button data-act="choose" data-v="${esc(c)}"${(p.wrongPicks || []).includes(String(c)) ? ' class="gm-wrong" disabled' : ""}>${esc(c)}${SYM[c] ? `<small>${SYM[c]}</small>` : ""}</button>`).join("")}</div>`;
+    else if (fmOf(p, kidOf()) && !gmState(p).type) ansHtml = fmHTML(p);
     else if (gmBuildable(p, kidOf()) && !gmState(p).type) ansHtml = gmBuildHTML(p);
     else ansHtml = `<div class="disp" aria-live="polite">${esc(app.input).replace(/-/g, "−") || "&nbsp;"}</div>
       <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-act="key" data-v="${n}">${n}</button>`).join("")}<button data-act="back" aria-label="Erase">⌫</button><button data-act="key" data-v="0">0</button><button class="go" data-act="submit" aria-label="Check answer">✓</button>${(p.keys || "").split("").map(c => `<button data-act="key" data-v="${c}" aria-label="${KEYNAME[c]}">${c === "-" ? "−" : c}</button>`).join("")}</div>`;
@@ -4214,7 +4388,7 @@ function renderQ() {
     ${p.fix ? `<span class="tag fixtag">🔧 Fix-it: try one like it</span>` : p.comeback ? `<span class="tag fixtag">🔁 Remember this one?</span>` : p.dive ? `<span class="tag">Core Memory Upgrade · ${app.dive.i + 1} of ${app.dive.list.length}</span>` : p.place ? `<span class="tag">Quick check</span>` : p.srv ? `<span class="tag">🌀 Spiral review</span>` : p.review ? `<span class="tag">Review</span>` : SK[p.skill] && SK[p.skill].flu ? `<span class="tag">⚡ Fast facts</span>` : needsSpeed(kidOf(), p.skill) ? `<span class="tag">⚡ Speed check</span>` : ""}
     ${progStrip(p)}
     <div class="qline gm-q">${gmBuddy(fb ? (fb.ok ? "happy" : "think") : app.gmHint && app.gmHint.p === p ? "think" : "idle")}<div class="gm-bubble"><p class="qtext${long ? " long" : ""}">${esc(p.q)}</p></div>${canSpeak() ? `<button class="spk" data-act="say" aria-label="Read it to me">🔊</button>` : ""}</div>
-    ${p.vis ? `<div class="vis">${p.vis}</div>` : ""}
+    ${p.vis && !(p.fm && !fb && !(app.gmB && app.gmB.p === p && app.gmB.type)) ? `<div class="vis">${p.vis}</div>` : ""}
     ${gmHintHTML(p)}
     ${fb ? fbh : ansHtml}
   </div>`;
@@ -4249,7 +4423,9 @@ function lsChoices(p) {
   return null;                                    // anything else: think it, then check
 }
 // steps of a worked answer: the problem's own step list (with pictures) when it has one, else its explanation sentence by sentence
-const lsStepsOf = p => p.steps && p.steps.length ? p.steps : lsSplit(p.explain).map(t => ({ t }));
+const lsStepsOf = p => { let st = p.steps && p.steps.length ? p.steps : lsSplit(p.explain).map(t => ({ t }));
+  if (st.length && !st.some(x => x.vis) && !p.vis) { const v = fmPic(p); if (v) st = [Object.assign({}, st[0], { vis: v }), ...st.slice(1)]; }
+  return st; };
 function lsGen(id, avoid) {
   let ex, g = 0; do { ex = SK[id].gen(0, kidOf()); } while (avoid.includes(ex.q) && g++ < 12);
   addVis(ex, id, 0);
@@ -4428,7 +4604,7 @@ function renderDiveDone() {
   </div>`;
 }
 function renderDone() {
-  const S = app.sess, k = kidOf();
+  const S = app.sess, k = kidOf(); if (!S.confetti) { S.confetti = 1; setTimeout(() => gmConfetti(90), 150); }
   $app.innerHTML = `
   <div class="card done">
     <div class="gm-donebuddy">${gmBuddy("dance", 96)}</div>
@@ -4988,7 +5164,7 @@ function fxHTML(p) {
   const done = F.solved || F.reveal;
   return `<div class="fb no fixit"><div class="fixhead"><span class="wrench">🔧</span> Let's fix it together!</div>
       <p class="tutor-say">${gmBuddy(F.solved ? "happy" : "think", 40)}<span>${esc(head)}</span></p>
-      ${pic ? `<div class="vis">${pic.vis}</div>` : ""}
+      ${pic ? `<div class="vis">${pic.vis}</div>` : (!p.vis && fmPic(p, true) ? `<div class="vis">${fmPic(p, true)}</div>` : "")}
       ${!F.shown && !done && SK[p.skill] && SK[p.skill].learn ? `<p class="ls-step"><span class="ls-num">💡</span>${esc(lsSplit(SK[p.skill].learn)[0])} Think about it, or tap Next step.</p>` : ""}
       ${shown.map((x, m) => `<p class="ls-step${m === shown.length - 1 && !done ? " pop" : ""}"><span class="ls-num">${m + 1}</span>${esc(x.t)}</p>`).join("")}
       ${F.solved ? `<div class="big" style="color:var(--good)">${esc(p.ans)} ✓</div>` : ""}
