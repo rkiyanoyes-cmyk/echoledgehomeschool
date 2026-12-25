@@ -523,9 +523,10 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 /* ---- inside the game block so it can use the game directly ---- */
 /* ===== ⭐ Today's Explorer Plan (World Explorer) =====
    One guided routine for the History & Geography step, in this order:
-   1. Map time: find places on the map from memory (continent by continent, the map the child is on now).
-      Places he missed come back first next time; places he knows come back after 1, 3, 7, 14 and 30 days.
-   2. History story: a short narrated story on a timeline, with a "Why there?" map moment, then he finds the place.
+   1. Map quiz, Seterra style: find every place on today's map from memory against the clock. Places turn green
+      (first try), yellow (second try) or red (shown). Score %, time and his best score. Missed places come back
+      first next time; known places come back after 1, 3, 7, 14 and 30 days.
+   2. Fun history fact: one short fact with a "Why there?" map link, then he finds the place (a grown-up teaches history).
    3. Remember it: 3 tap-to-answer questions with the map hidden (picture choices, read aloud).
    The free games (Learn, Find it, Animals, Time travel) stay as they were. */
 (function () {
@@ -609,14 +610,19 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
   const due = key => { const e = srs()[key]; return e && (e.due || 0) <= now(); };
 
   let TD = null;   // the plan in progress
-  const oldRec = rec; rec = function (kind, id, ok) { if (TD && (kind === "find" || kind === "history") && id) { grade(kind === "find" ? "map:" + id : "story:" + String(id).replace(/^td_/, ""), ok); if (!ok) TD.miss.push(kind === "find" ? nm(id) : (STORIES.find(s => "td_" + s.id === id || s.id === id) || {}).title || id); TD.n++; if (ok) TD.c++; } return oldRec(kind, id, ok); };
+  function paint(id) { if (!TD || TD.step !== 0) return; const x = String(id).split("/").pop(), cls = S.tries === 0 ? "td-g1" : S.tries === 1 ? "td-g2" : "td-g3"; TD.score[cls]++;
+    document.querySelectorAll(`[data-id="${x}"]`).forEach(e => e.classList.add(cls)); }
+  function unpaint() { document.querySelectorAll(".td-g1,.td-g2,.td-g3").forEach(e => e.classList.remove("td-g1", "td-g2", "td-g3")); }
+  const mmss = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+  let TICK = 0; function clock(on) { clearInterval(TICK); const el = $("tdclock"); if (!el) return; el.hidden = !on; if (on) TICK = setInterval(() => { if (TD && TD.step === 0) el.textContent = "⏱ " + mmss(now() - TD.mt0); }, 500); }
+  const oldRec = rec; rec = function (kind, id, ok) { if (TD && kind === "find" && id) paint(id); if (TD && (kind === "find" || kind === "history") && id) { grade(kind === "find" ? "map:" + id : "story:" + String(id).replace(/^td_/, ""), ok); if (!ok) TD.miss.push(kind === "find" ? nm(id) : (STORIES.find(s => "td_" + s.id === id || s.id === id) || {}).title || id); TD.n++; if (ok) TD.c++; } return oldRec(kind, id, ok); };
   function nm(key) { const [l, x] = key.indexOf("/") > 0 ? key.split("/") : ["world", key]; return l === "world" ? (REG[x] || {}).n || x : (PL[x] || {}).n || x; }
 
   /* Which map today: the newest map he has opened that he hasn't mastered yet (Continents first). */
   function todayLevel() { if (!isM(0)) return "world"; let lv = "world"; LEVELS.forEach((l, i) => { if (i > 0 && isU(i) && !isM(i)) lv = l.id; }); return lv; }
   function mapQueue(lv) { const ids = lv === "world" ? IDS.slice() : Object.keys(PL), key = x => (lv === "world" ? "" : lv + "/") + x;
     const dueIds = shuffle(ids.filter(x => due("map:" + key(x)))), fresh = shuffle(ids.filter(x => !srs()["map:" + key(x)] && !KS.first[(lv === "world" ? "world/" : lv + "/") + x])), rest = shuffle(ids.filter(x => !dueIds.includes(x) && !fresh.includes(x)));
-    return [...dueIds, ...fresh, ...rest].slice(0, 6); }
+    return [...dueIds, ...fresh, ...rest].slice(0, lv === "world" ? ids.length : OLDER ? 20 : 10); }
   function nextStory() { const seen = KS.hist || {}; return STORIES.find(s => !seen[s.id]) || STORIES.filter(s => due("story:" + s.id)).sort((a, b) => ((srs()["story:" + a.id] || {}).due || 0) - ((srs()["story:" + b.id] || {}).due || 0))[0] || STORIES[Math.floor(Math.random() * STORIES.length)]; }
   const yr = y => y < 0 ? (-y).toLocaleString() + " BC" : String(y);
 
@@ -631,11 +637,13 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 #tdo .ch{display:grid;gap:10px;margin-top:10px}#tdo .ch button{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:700;border:3px solid #d6e2e8;border-radius:16px;padding:12px 14px;background:#fff;cursor:pointer;color:inherit;text-align:left}
 #tdo .ch button i{width:26px;height:26px;border-radius:50%;flex:0 0 26px}#tdo .ch button.ok{border-color:#2fa36b;background:#e6f7ee}#tdo .ch button.no{border-color:#e0533d;background:#fdeceb}
 #tdo .steps{display:flex;gap:6px;justify-content:center;margin-bottom:6px}#tdo .steps em{font-style:normal;font-size:13px;padding:3px 10px;border-radius:999px;background:#eef3f6}#tdo .steps em.on{background:#0e8a8a;color:#fff}
+[data-id].td-g1,[data-id].td-g1 *{fill:#2fb36b!important}[data-id].td-g2,[data-id].td-g2 *{fill:#ffd23f!important}[data-id].td-g3,[data-id].td-g3 *{fill:#e5533d!important}
+#tdclock{position:fixed;top:10px;right:12px;z-index:4;background:#0e8a8a;color:#fff;font:800 18px system-ui;padding:6px 12px;border-radius:999px}
 nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!important;font-weight:800}`;
   document.head.appendChild(css);
   const ov = document.createElement("div"); ov.id = "tdo"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.innerHTML = '<div class="c"></div>'; document.body.appendChild(ov);
-  const box = ov.firstChild;
-  const steps = n => `<div class="steps">${["🗺️ Map time", "📜 Story", "🧠 Remember it"].map((t, i) => `<em class="${i === n ? "on" : ""}">${t}</em>`).join("")}</div>`;
+  const box = ov.firstChild; const ck = document.createElement("div"); ck.id = "tdclock"; ck.hidden = true; document.body.appendChild(ck);
+  const steps = n => `<div class="steps">${["🗺️ Map quiz", "🎉 Fun fact", "🧠 Remember it"].map((t, i) => `<em class="${i === n ? "on" : ""}">${t}</em>`).join("")}</div>`;
   const esc2 = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function overlay(html) { box.innerHTML = html; ov.classList.add("on"); }
   function close() { ov.classList.remove("on"); }
@@ -643,19 +651,25 @@ nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!imp
   /* ---- the plan ---- */
   async function begin() {
     if (!KID) { const k = $("kids"); k.classList.remove("need"); void k.offsetWidth; k.classList.add("need"); show("👆", "First tap your name at the top.", ""); return; }
-    close(); TD = { n: 0, c: 0, miss: [], t0: now(), step: 0, story: nextStory() }; T0 = now();
+    close(); unpaint(); TD = { n: 0, c: 0, miss: [], t0: now(), step: 0, story: nextStory(), score: { "td-g1": 0, "td-g2": 0, "td-g3": 0 } }; T0 = now();
     document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === "today"));
     const lv = todayLevel(); TD.lv = lv;
     if (lv !== LVL) await setLevel(lv);
     S = { mode: "find", q: mapQueue(lv), i: 0, stars: 0, tries: 0, busy: true }; $("map").classList.add("nolabels"); clearMarks(); drawStars();
-    const intro = lv === "world" ? "Map time! Find each continent and ocean from memory." : "Map time! Find each place on the " + LVM().name + " map from memory.";
-    show("🗺️", intro, ""); TTS.td_intro = intro; await play("td_intro"); if (TD && S.mode === "find") ask(true);
+    const intro = lv === "world" ? "Map quiz! Find all " + S.q.length + " continents and oceans. Ready, set, go!" : "Map quiz! Find " + S.q.length + " places on the " + LVM().name + " map. Ready, set, go!";
+    show("🗺️", intro, ""); TTS.td_intro = intro; await play("td_intro"); if (TD && S.mode === "find") { TD.mt0 = now(); clock(true); ask(true); }
   }
+  function quizDone() { clock(false); const t = TD, n = S.q.length, sc = t.score, pct = Math.round(100 * (sc["td-g1"] + 0.5 * sc["td-g2"]) / Math.max(1, n)), ms = now() - t.mt0;
+    KS.best = KS.best || {}; const b = KS.best[t.lv], better = !b || pct > b.pct || (pct === b.pct && ms < b.ms); if (better) KS.best[t.lv] = { pct, ms }; saveKS(); t.quiz = { pct, ms, n };
+    const name = t.lv === "world" ? "Continents and oceans" : LVM().name;
+    overlay(`${steps(0)}<div class="pic">${pct >= 90 ? "🏆" : pct >= 70 ? "🥈" : "🗺️"}</div><h2>${pct}%</h2><p class="when">${esc2(name)} · ⏱ ${mmss(ms)}</p>
+      <p>🟢 ${sc["td-g1"]} first try &nbsp; 🟡 ${sc["td-g2"]} second try &nbsp; 🔴 ${sc["td-g3"]} shown</p>
+      <p>${better ? "⭐ New best score!" : "Best: " + b.pct + "% in " + mmss(b.ms)}</p><button class="go" id="tdnext">Fun fact ▶</button>`);
+    say((better ? "New best! " : "") + pct + " percent!");
+    $("tdnext").onclick = () => { speechSynthesis.cancel(); unpaint(); storyPart(); }; }
   async function storyPart() {
     TD.step = 1; const s = TD.story, seen = Object.assign({}, KS.hist || {}); seen[s.id] = 1;
-    const tl = STORIES.filter(x => seen[x.id]).sort((a, b) => a.year - b.year);
-    const html = `${steps(1)}<div class="pic">${s.pic}</div><h2>${esc2(s.title)}</h2><p class="when">${esc2(s.when)}</p><p>${esc2(s.story)}</p><p class="why">🗺️ ${esc2(s.why)}</p>
-      <div class="arrow"><span>⬅ long ago</span><span>my timeline</span><span>today ➡</span></div><div class="tl">${tl.map(x => `<span class="${x.id === s.id ? "on" : ""}"><b>${x.pic}</b>${OLDER ? (x.approx ? "long ago" : yr(x.year)) : ""}</span>`).join("")}</div>
+    const html = `${steps(1)}<p class="when" style="font-size:15px">🎉 Fun history fact</p><div class="pic">${s.pic}</div><h2>${esc2(s.title)}</h2><p class="when">${esc2(s.when)}</p><p>${esc2(s.story)}</p><p class="why">🗺️ ${esc2(s.why)}</p>
       <button class="go" id="tdgo">🔊 Hear it again</button> <button class="go" id="tdmap">Find it on the map ▶</button>`;
     overlay(html);
     $("tdgo").onclick = () => say(s.title + ". " + s.when + ". " + s.story + " " + s.why);
@@ -679,18 +693,18 @@ nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!imp
         else { tries++; b.classList.add("no"); b.disabled = true; say("Not that one. Try again!"); } }; });
     await say(x.q + " " + x.ch.map(r => (REG[r].sea ? "The " : "") + REG[r].n).join(", or ") + "?"); }
   function finish() { const t = TD; TD = null;
-    try { report("🌎 Today's Explorer Plan", { min: Math.max(1, Math.round((now() - t.t0) / 60000)), n: t.n, c: t.c, what: (t.lv === "world" ? "Continents and oceans" : LVM().name) + " map; story: " + t.story.title + " (" + t.story.when + ")", help: [...new Set(t.miss)].slice(0, 8).join(", "), notes: "Map from memory → history story with 'Why there?' → 3 remember-it questions (" + t.rc + " of " + (t.rq || []).length + " right)" }); } catch (e) {}
+    try { report("🌎 Today's Explorer Plan", { min: Math.max(1, Math.round((now() - t.t0) / 60000)), n: t.n, c: t.c, what: (t.lv === "world" ? "Continents and oceans" : LVM().name) + " map; story: " + t.story.title + " (" + t.story.when + ")", help: [...new Set(t.miss)].slice(0, 8).join(", "), notes: "Map quiz " + (t.quiz ? t.quiz.pct + "% in " + mmss(t.quiz.ms) + " (" + t.quiz.n + " places)" : "") + " · fun fact · remember-it " + t.rc + " of " + (t.rq || []).length }); } catch (e) {}
     try { if (KIDID && window.ELT && !TEST) { ELT.addCoins(KIDID, t.c, "geo"); ELT.markDone(KIDID, "geo", "plan"); } } catch (e) {}
     try { localStorage.setItem("we-today-" + KID, new Date().toDateString()); } catch (e) {}
-    overlay(`<div class="pic">🌟</div><h2>Today's plan done!</h2><p>You found places from memory, learned about <b>${esc2(t.story.title)}</b>, and remembered ${t.rc} of ${(t.rq || []).length}.</p><p>Want more? Try <b>Find it</b>, <b>Animals</b> or <b>Time travel</b>.</p><button class="go" id="tdok">Back to the map</button>`);
+    overlay(`<div class="pic">🌟</div><h2>Today's plan done!</h2><p>Map quiz: <b>${t.quiz ? t.quiz.pct + "%" : ""}</b>. Fun fact: <b>${esc2(t.story.title)}</b>. You remembered ${t.rc} of ${(t.rq || []).length}.</p><p>Want more? Try <b>Find it</b>, <b>Animals</b> or <b>Time travel</b>.</p><button class="go" id="tdok">Back to the map</button>`);
     $("tdok").onclick = () => { close(); S = { mode: "", q: [], i: 0, stars: 0, tries: 0, busy: false }; document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", "false")); drawStars(); show("🌍", "Great job! Pick a game, or go back to your trail.", ""); };
     say("Today's plan is done! Great exploring.");
     if (!matchMedia("(prefers-reduced-motion:reduce)").matches) for (let i = 0; i < 40; i++) { const c = document.createElement("span"); c.className = "cf"; c.style.left = Math.random() * 100 + "vw"; c.style.background = pick(["#ffd166", "#ff5c8a", "#7bd389", "#8fd3ff", "#ff9f43"]); c.style.animationDelay = Math.random() * .8 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 3500); } }
 
   /* A finished map round or story moves the plan along instead of ending the game. */
-  const oldWin = win; win = function () { if (!TD) return oldWin(); if (TD.step === 0) { storyPart(); } else if (TD.step === 1) { recallPart(); } };
+  const oldWin = win; win = function () { if (!TD) return oldWin(); if (TD.step === 0) { quizDone(); } else if (TD.step === 1) { recallPart(); } };
   /* Picking another game stops the plan. */
-  const oldStart = start; start = function (m) { if (m === "today") return begin(); TD = null; close(); return oldStart(m); };
+  const oldStart = start; start = function (m) { if (m === "today") return begin(); TD = null; close(); clock(false); unpaint(); return oldStart(m); };
 
   /* The ⭐ Today button, first in the row; it starts by itself when he comes from his trail and hasn't done it today. */
   const nav = document.querySelector("nav"); const bt = document.createElement("button"); bt.dataset.m = "today"; bt.setAttribute("aria-pressed", "false"); bt.innerHTML = "<b>⭐</b>Today"; nav.insertBefore(bt, nav.firstChild);
