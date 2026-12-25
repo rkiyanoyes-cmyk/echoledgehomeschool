@@ -474,6 +474,9 @@ details.panel .pbody { padding: 0 18px 18px; }
 .gm-bubble::before{content:"";position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:color-mix(in srgb,var(--kc) 35%,transparent)}
 .gm-bubble .qtext{margin:0;max-width:none}
 .gm-build{display:grid;gap:12px;justify-items:center;width:100%}
+.mtshow{margin:4px auto;display:block}#mtov{position:fixed;inset:0;z-index:90;background:rgba(8,31,54,.7);display:grid;place-items:center;padding:12px}
+#mtov .mtbox{position:relative;width:min(1100px,100%);height:min(760px,94vh);background:#fff;border-radius:18px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+#mtov .mtbox .btn{justify-self:end;margin:6px}#mtov iframe{width:100%;height:100%;border:0}
 .fbars{display:grid;gap:8px;width:440px;max-width:100%;margin:0 auto}.fbar{min-width:200px}.fbrow{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px}.fbrow b{font:800 1.1rem var(--display);text-align:right}
 .fbar{display:flex;border:2.5px solid #33404d;border-radius:6px;overflow:hidden;height:34px}.fbar span{flex:1;border-right:1.5px solid #33404d}.fbar span:last-child{border-right:0}.fbar span.on{background:#ffb347}
 .arr{display:grid;gap:5px;max-width:260px;margin:0 auto}.arr i{width:18px;height:18px;border-radius:50%;background:#e0533d;justify-self:center}
@@ -4668,6 +4671,7 @@ function renderLesson() {
       <div class="example">
         <p class="qtext long">${esc(ex.q)}</p>
         ${pic ? `<div class="vis">${pic.vis}</div>` : ex.vis ? `<div class="vis">${ex.vis}</div>` : ""}
+        ${mtBtn(ex)}
         ${shown.map((x, m) => lsStepHtml(x, m + 1, m === L.j - 1)).join("")}
         ${L.j > n ? `<div class="ans pop">Answer: ${esc(ex.ans)}</div>` : ""}
       </div>
@@ -5341,6 +5345,17 @@ function fxState(p) {
   return p.fx;
 }
 const fxCanTeach = p => !p.dive && !p.fix && !p.write && fxSteps(p).length > 0;
+/* "Show me with blocks": the Math Tools page works this exact problem out loud with counters, blocks, disks or fraction bars,
+   in a window on top of the fix-it or lesson, so the child doesn't lose his place. */
+function mtDemoQ(p) { if (!p) return null; const f = fmParse(p);
+  if (f && (f.op === "+" || f.op === "-") && String(f.ans) === String(p.ans).replace(/,/g, "") && f.b > 0 && (f.op === "+" ? f.a + f.b : f.a) <= 999) return `demo=${f.op === "+" ? "add" : "sub"}&a=${f.a}&b=${f.b}`;
+  const m = String(p.q || "").match(/^(\d+)\/(\d+) = \?\/(\d+)$/); if (m && +m[3] <= 12 && /^\d+$/.test(String(p.ans))) return `demo=frac&a=${m[1]}&b=${m[2]}&c=${p.ans}&d=${m[3]}`;
+  return null; }
+const mtBtn = p => mtDemoQ(p) ? `<button class="btn alt mtshow" onclick="mtDemo(${esc(JSON.stringify(mtDemoQ(p)))})">🧮 Show me with blocks</button>` : "";
+function mtDemo(q) { stopSpeak(); let o = document.getElementById("mtov"); if (o) o.remove(); o = document.createElement("div"); o.id = "mtov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+  o.innerHTML = `<div class="mtbox"><button class="btn" id="mtclose">✕ Close</button><iframe title="Show me with blocks" src="tools/?embed=1&${q}" allow="autoplay"></iframe></div>`;
+  document.body.appendChild(o); document.getElementById("mtclose").onclick = () => { o.remove(); try { speechSynthesis.cancel(); } catch (e) {} };
+  try { trail(kidOf(), "demo", app.prob && app.prob.skill, { q }); } catch (e) {} }
 function fxHTML(p) {
   const F = fxState(p), n = F.steps.length, shown = F.steps.slice(0, Math.min(F.shown, n));
   const pic = [...shown].reverse().find(x => x.vis && x.hint !== false);
@@ -5357,6 +5372,7 @@ function fxHTML(p) {
   return `<div class="fb no fixit"><div class="fixhead"><span class="wrench">🔧</span> Let's fix it together!</div>
       <p class="tutor-say">${gmBuddy(F.solved ? "happy" : "think", 40)}<span>${esc(head)}</span></p>
       ${pic ? `<div class="vis">${pic.vis}</div>` : (!p.vis && fmPic(p, true) ? `<div class="vis">${fmPic(p, true)}</div>` : "")}
+      ${mtBtn(p)}
       ${!F.shown && !done && SK[p.skill] && SK[p.skill].learn ? `<p class="ls-step"><span class="ls-num">💡</span>${esc(lsSplit(SK[p.skill].learn)[0])} Think about it, or tap Next step.</p>` : ""}
       ${shown.map((x, m) => `<p class="ls-step${m === shown.length - 1 && !done ? " pop" : ""}"><span class="ls-num">${m + 1}</span>${esc(x.t)}</p>`).join("")}
       ${F.solved ? `<div class="big" style="color:var(--good)">${esc(p.ans)} ✓</div>` : ""}

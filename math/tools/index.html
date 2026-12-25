@@ -38,6 +38,10 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 .bead{position:absolute;top:0;width:30px;height:40px;border-radius:50%;cursor:pointer;transition:left .2s}.bead.r{background:radial-gradient(circle at 35% 35%,#ff9a8a,var(--red) 70%)}.bead.w{background:radial-gradient(circle at 35% 35%,#fff,#d9dee2 70%);border:1px solid #b0b8bf}
 .help{font-size:.9rem;color:#5b6472}
 @media (max-width:700px){.rrow{width:92vw}.flat{width:150px;height:150px}}
+#cap{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:70;background:#fff;border:3px solid var(--teal);border-radius:16px;padding:8px 16px;max-width:min(92%,640px);text-align:center;font-size:1.25rem;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+#cap small{display:block;font-size:.75rem;color:var(--teal)}.showme{background:var(--teal)!important;color:#fff!important;border-color:var(--teal)!important}
+header>button{font:700 .95rem var(--display);border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;cursor:pointer}
+body.embed #back,body.embed nav{display:none}
 </style>
 </head>
 <body>
@@ -54,7 +58,7 @@ nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var
 <script>
 /* Virtual manipulatives for free play and for a grown-up's lessons. Nothing is graded or saved. */
 const $ = s => document.querySelector(s), board = $("#board"), bar = $("#bar");
-const Q = new URLSearchParams(location.search); if (Q.get("back")) $("#back").href = Q.get("back");
+const Q = new URLSearchParams(location.search); if (Q.get("back")) $("#back").href = Q.get("back"); if (Q.get("embed")) document.body.classList.add("embed");
 let T = "ctr", showTot = true, sel = new Set();
 const say = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = .95; speechSynthesis.speak(u); } catch (e) {} };
 
@@ -123,7 +127,7 @@ function update() { const t = $("#tot"); if (t) t.innerHTML = showTot ? TOOLS[T]
 function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 
 /* counters */
-function drawTF(two) { board.querySelectorAll(".tf").forEach(x => x.remove()); for (let i = 0; i < (two ? 2 : 1); i++) { const f = document.createElement("div"); f.className = "tf"; f.style.left = "40px"; f.style.top = 30 + i * 120 + "px"; f.innerHTML = "<span></span>".repeat(10); board.insertBefore(f, board.firstChild); } }
+function drawTF(two) { board.querySelectorAll(".tf").forEach(x => x.remove()); const fs = []; for (let i = 0; i < (two ? 2 : 1); i++) { const f = document.createElement("div"); f.className = "tf"; f.style.left = "40px"; f.style.top = 30 + i * 120 + "px"; f.innerHTML = "<span></span>".repeat(10); fs.push(f); } board.prepend(...fs); }
 function addCtr(c, x, y) { const p = x == null ? spot() : { x, y }; const el = piece("ctr" + (c === "y" ? " y" : ""), p.x, p.y); makeDraggable(el, snapTF); el.addEventListener("tap", () => { el.classList.toggle("y"); update(); }); update(); return el; }
 function snapTF(el) { const br = board.getBoundingClientRect(), cx = el.getBoundingClientRect().left + 20, cy = el.getBoundingClientRect().top + 20;
   board.querySelectorAll(".tf span").forEach(s => { const r = s.getBoundingClientRect(); if (cx > r.left && cx < r.right && cy > r.top && cy < r.bottom) { el.style.left = r.left - br.left + 3 + "px"; el.style.top = r.top - br.top + 3 + "px"; } }); }
@@ -168,6 +172,137 @@ function open(t) { T = t; clearSel(); board.innerHTML = ""; document.querySelect
 document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => open(b.dataset.t));
 let first = "ctr"; try { first = localStorage.getItem("mt-tab") || "ctr"; } catch (e) {} if (!TOOLS[first]) first = "ctr"; open(first);
 addEventListener("resize", () => { if (T === "nl") drawNL(); if (T === "rek") document.querySelectorAll(".rrow").forEach((rr, i) => placeBeads(rr, REK[i])); });
+
+/* ===== SHOW ME: narrated, step-by-step examples worked with the manipulatives =====
+   Open with ?demo=add&a=46&b=18 (or sub, frac, nl, rek), or tap "▶ Show me" in any tool for an example.
+   Number Trail opens these on top of a fix-it or lesson for the exact problem the child is on. */
+const DEMO = { run: 0 };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function voice() { try { const v = speechSynthesis.getVoices(); return v.find(x => /Google US English/.test(x.name)) || v.find(x => /en-US/.test(x.lang)) || null; } catch (e) { return null; } }
+function speak(t) { return new Promise(res => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); const v = voice(); if (v) u.voice = v; u.rate = .9;
+  let done = false; const fin = () => { if (!done) { done = true; res(); } }; u.onend = fin; u.onerror = fin; speechSynthesis.speak(u); setTimeout(fin, 1800 + t.length * 85); } catch (e) { res(); } }); }
+function cap(step, total, text) { let c = $("#cap"); if (!c) { c = document.createElement("div"); c.id = "cap"; board.appendChild(c); }
+  c.innerHTML = `<small>Step ${step} of ${total}</small><div>${text}</div>`; }
+async function say2(id, step, total, text, after = 500) { if (id !== DEMO.run) throw "stop"; cap(step, total, text); showTot = step === total; const st = $("#showtot"); if (st) st.checked = showTot; update(); await speak(text.replace(/<[^>]+>/g, "")); if (id !== DEMO.run) throw "stop"; await wait(after); }
+function stopDemo() { DEMO.run++; try { speechSynthesis.cancel(); } catch (e) {} }
+const pv3 = n => [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10];
+
+/* positions */
+function cellXY(i) { const cells = board.querySelectorAll(".tf span"), br = board.getBoundingClientRect(), r = cells[i] && cells[i].getBoundingClientRect(); return r ? { x: r.left - br.left + 3, y: r.top - br.top + 3 } : spot(); }
+function b10XY(kind, i, side) { const base = side ? Math.max(380, board.clientWidth * .5) : 40; return kind === "flat" ? { x: base + i * 30, y: 40 } : kind === "rod" ? { x: base + i * 30, y: 280 > board.clientHeight - 240 ? 40 : 280 } : { x: base + 200 + (i % 5) * 28, y: 300 + Math.floor(i / 5) * 28 }; }
+function diskXY(v, i) { const col = { 1000: 0, 100: 1, 10: 2, 1: 3 }[v], w = board.clientWidth / 4; return { x: col * w + 14 + (i % 4) * 56, y: 40 + Math.floor(i / 4) * 56 }; }
+
+/* keep the blocks in neat rows: hundreds, then tens, then ones */
+function tidyB10() { let x = 40; const y0 = 30; board.querySelectorAll(".pc.flat").forEach((f, i) => { f.style.left = x + "px"; f.style.top = y0 + "px"; x += 232; });
+  board.querySelectorAll(".pc.rod").forEach((r, i) => { r.style.left = x + i * 28 + "px"; r.style.top = y0 + "px"; }); x += board.querySelectorAll(".pc.rod").length * 28 + 24;
+  board.querySelectorAll(".pc.unit").forEach((u, i) => { u.style.left = x + (i % 5) * 28 + "px"; u.style.top = y0 + 140 + Math.floor(i / 5) * 28 + "px"; }); }
+/* ---- demos ---- */
+async function demoCtr(op, a, b) { const id = ++DEMO.run, two = (op === "+" ? a + b : a) > 10; open("ctr"); $("#tf2").checked = two; drawTF(two); const N = op === "+" ? 4 : 4;
+  try {
+    if (op === "+") {
+      await say2(id, 1, N, `Let's show <b>${a} + ${b}</b>. First, ${a} red counters.`);
+      for (let i = 0; i < a; i++) { const p = cellXY(i); addCtr("r", p.x, p.y); await wait(180); }
+      await say2(id, 2, N, `Now add ${b} yellow counters.${a < 10 && a + b > 10 ? " Fill up the ten frame first!" : ""}`);
+      for (let i = 0; i < b; i++) { const p = cellXY(a + i); addCtr("y", p.x, p.y); await wait(260); if (a + i + 1 === 10 && a + b > 10) await say2(id, 3, N, `That makes 10! Then ${a + b - 10} more.`, 200); }
+      await say2(id, N, N, `${a} + ${b} = <b>${a + b}</b>.${a + b > 10 ? ` That's 10 and ${a + b - 10}.` : ""}`, 900);
+    } else {
+      await say2(id, 1, N, `Let's show <b>${a} − ${b}</b>. Start with ${a} counters.`);
+      const els = []; for (let i = 0; i < a; i++) { const p = cellXY(i); els.push(addCtr("r", p.x, p.y)); await wait(160); }
+      await say2(id, 2, N, `Take away ${b}. Watch them go.`);
+      for (let i = 0; i < b; i++) { const el = els[a - 1 - i]; el.style.transition = "opacity .3s, transform .3s"; el.style.opacity = "0"; el.style.transform = "scale(.3)"; await wait(320); el.remove(); update(); }
+      await say2(id, 3, N, `Count what's left.`);
+      await say2(id, N, N, `${a} − ${b} = <b>${a - b}</b>.`, 900);
+    }
+  } catch (e) {} }
+async function demoB10(op, a, b) { const id = ++DEMO.run; open("b10"); const [ah, at, ao] = pv3(a), [bh, bt, bo] = pv3(b); const N = 5;
+  const build = async (h, t, o, side) => { for (let i = 0; i < h; i++) { const p = b10XY("flat", i, side); addBlock("flat", p.x, p.y); await wait(200); } for (let i = 0; i < t; i++) { const p = b10XY("rod", i, side); addBlock("rod", p.x, p.y); await wait(200); } for (let i = 0; i < o; i++) { const p = b10XY("unit", i, side); addBlock("unit", p.x, p.y); await wait(150); } };
+  try {
+    await say2(id, 1, N, `Let's show <b>${a} ${op === "+" ? "+" : "−"} ${b}</b> with blocks. ${a} is ${at} tens and ${ao} ones.`);
+    await build(ah, at, ao, 0);
+    if (op === "+") {
+      await say2(id, 2, N, `Now add ${b}: ${bt} tens and ${bo} ones.`); await build(bh, bt, bo, 1);
+      await say2(id, 3, N, `Put the ones together: ${ao} + ${bo} = ${ao + bo} ones.`);
+      if (ao + bo >= 10) { const units = [...board.querySelectorAll(".pc.unit")].slice(0, 10); units.forEach(u => { u.classList.add("sel"); sel.add(u); }); update();
+        await say2(id, 4, N, `That's 10 or more! Trade 10 ones for 1 ten.`); tradeUp(["unit", "rod", "flat"], addBlock); await wait(300); tidyB10(); }
+      else await say2(id, 4, N, `Less than 10 ones, so no trade.`);
+      await say2(id, N, N, `Count the tens, then the ones. ${a} + ${b} = <b>${a + b}</b>.`, 900);
+    } else {
+      await say2(id, 2, N, `Take away ${b}: ${bt} tens and ${bo} ones.`);
+      if (ao < bo) { await say2(id, 3, N, `Only ${ao} ones. Not enough to take ${bo}! Break a ten into 10 ones.`); const rod = board.querySelector(".pc.rod"); rod.classList.add("sel"); sel.add(rod); breakDown(["unit", "rod", "flat"], addBlock); await wait(400); tidyB10(); }
+      else await say2(id, 3, N, `There are enough ones to take away.`);
+      const rm = async (sel2, n) => { const els = [...board.querySelectorAll(sel2)].slice(-n); for (const el of els) { el.style.transition = "opacity .3s"; el.style.opacity = "0"; await wait(220); el.remove(); update(); } };
+      await say2(id, 4, N, `Take away ${bo} ones and ${bt} tens.`); await rm(".pc.unit", bo); await rm(".pc.rod", bt); if (bh) await rm(".pc.flat", bh);
+      tidyB10(); await say2(id, N, N, `What's left? ${a} − ${b} = <b>${a - b}</b>.`, 900);
+    }
+  } catch (e) {} }
+async function demoPv(op, a, b) { const id = ++DEMO.run; open("pv"); const [ah, at, ao] = pv3(a), [bh, bt, bo] = pv3(b), N = 6;
+  const put = async (v, n, from = 0) => { for (let i = 0; i < n; i++) { const p = diskXY(v, from + i); addDisk(v, p.x, p.y); await wait(160); } };
+  const cnt = v => board.querySelectorAll(".pc.d" + v).length, rmN = async (v, n) => { const els = [...board.querySelectorAll(".pc.d" + v)].slice(-n); for (const el of els) { el.style.transition = "opacity .3s"; el.style.opacity = "0"; await wait(200); el.remove(); update(); } };
+  const regroup = v => { [...board.querySelectorAll(".pc.d" + v)].forEach((d, i) => { const p = diskXY(v, i); d.style.left = p.x + "px"; d.style.top = p.y + "px"; }); };
+  try {
+    await say2(id, 1, N, `<b>${a} ${op === "+" ? "+" : "−"} ${b}</b> with place value disks. First, ${a}: ${ah} hundreds, ${at} tens, ${ao} ones.`);
+    await put(100, ah); await put(10, at); await put(1, ao);
+    if (op === "+") {
+      await say2(id, 2, N, `Add ${b}: ${bh} hundreds, ${bt} tens, ${bo} ones.`); await put(100, bh, ah); await put(10, bt, at); await put(1, bo, ao);
+      if (cnt(1) >= 10) { const ds = [...board.querySelectorAll(".pc.d1")].slice(0, 10); ds.forEach(d => { d.classList.add("sel"); sel.add(d); }); await say2(id, 3, N, `${cnt(1)} ones. Trade 10 ones for 1 ten.`); tradeUp(["1", "10", "100", "1000"], (k) => { const p = diskXY(+k, cnt(+k)); addDisk(+k, p.x, p.y); }, false); regroup(1); }
+      else await say2(id, 3, N, `${cnt(1)} ones. No trade needed.`);
+      if (cnt(10) >= 10) { const ds = [...board.querySelectorAll(".pc.d10")].slice(0, 10); ds.forEach(d => { d.classList.add("sel"); sel.add(d); }); await say2(id, 4, N, `${cnt(10)} tens. Trade 10 tens for 1 hundred.`); tradeUp(["1", "10", "100", "1000"], (k) => { const p = diskXY(+k, cnt(+k)); addDisk(+k, p.x, p.y); }, false); regroup(10); }
+      else await say2(id, 4, N, `${cnt(10)} tens. No trade needed.`);
+      await say2(id, 5, N, `Now read it: ${cnt(100)} hundreds, ${cnt(10)} tens, ${cnt(1)} ones.`);
+      await say2(id, N, N, `${a} + ${b} = <b>${a + b}</b>.`, 900);
+    } else {
+      if (cnt(1) < bo) { if (!cnt(10)) { const h = board.querySelector(".pc.d100"); h.classList.add("sel"); sel.add(h); await say2(id, 2, N, `No tens to break, so break a hundred into 10 tens.`); breakDown(["1", "10", "100", "1000"], (k) => { const p = diskXY(+k, cnt(+k)); addDisk(+k, p.x, p.y); }, false); }
+        const t = board.querySelector(".pc.d10"); t.classList.add("sel"); sel.add(t); await say2(id, 3, N, `Only ${cnt(1)} ones, and we need ${bo}. Break a ten into 10 ones.`); breakDown(["1", "10", "100", "1000"], (k) => { const p = diskXY(+k, cnt(+k)); addDisk(+k, p.x, p.y); }, false); regroup(10); regroup(1); }
+      else await say2(id, 3, N, `There are enough ones.`);
+      if (cnt(10) < bt) { const h = board.querySelector(".pc.d100"); h.classList.add("sel"); sel.add(h); await say2(id, 4, N, `Only ${cnt(10)} tens, and we need ${bt}. Break a hundred into 10 tens.`); breakDown(["1", "10", "100", "1000"], (k) => { const p = diskXY(+k, cnt(+k)); addDisk(+k, p.x, p.y); }, false); regroup(10); }
+      else await say2(id, 4, N, `There are enough tens.`);
+      await say2(id, 5, N, `Take away ${bo} ones, ${bt} tens and ${bh} hundreds.`); await rmN(1, bo); await rmN(10, bt); await rmN(100, bh);
+      await say2(id, N, N, `What's left: ${a} − ${b} = <b>${a - b}</b>.`, 900);
+    }
+  } catch (e) {} }
+async function demoNl(op, a, b) { const id = ++DEMO.run; open("nl"); const end = op === "+" ? a + b : a - b, lo = Math.floor(Math.min(a, end) / 10) * 10, hi = Math.max(lo + 10, Math.ceil(Math.max(a, end) / 10) * 10);
+  $("#lo").value = lo; $("#hi").value = hi; $("#st").value = hi - lo > 40 ? "10" : "1"; drawNL(); const tick = v => [...board.querySelectorAll(".tick")].find(t => +t.dataset.v === v);
+  const tens = Math.floor(b / 10) * 10, ones = b % 10, sg = op === "+" ? 1 : -1, N = 2 + (tens ? 1 : 0) + (ones ? 1 : 0); let at = a, s = 1;
+  try {
+    await say2(id, s++, N, `<b>${a} ${op === "+" ? "+" : "−"} ${b}</b> on the number line. Start at ${a}.`);
+    const f = board.querySelector(".frog"), line = $("#nl"), go = v => { const t = tick(v); if (t) f.style.left = line.offsetLeft + t.offsetLeft + "px"; }; go(a);
+    if (tens) { const step = $("#st").value === "10" ? tens : 10; for (let d = 0; d < tens; d += step) { const t1 = tick(at), t2 = tick(at + sg * step); if (t1 && t2) hop(t1, t2); at += sg * step; go(at); await wait(450); } await say2(id, s++, N, `Hop the tens: ${op === "+" ? "+" : "−"}${tens}. Now we're at ${at}.`); }
+    if (ones) { if ($("#st").value === "1") { const t1 = tick(at), t2 = tick(at + sg * ones); if (t1 && t2) hop(t1, t2); } at += sg * ones; go(at); await say2(id, s++, N, `Then hop the ones: ${op === "+" ? "+" : "−"}${ones}.`); }
+    await say2(id, s, N, `We landed on <b>${end}</b>. ${a} ${op === "+" ? "+" : "−"} ${b} = ${end}.`, 900);
+  } catch (e) {} }
+async function demoFrac(n1, d1, n2, d2) { const id = ++DEMO.run; open("fr"); const W = fw(1), N = 3;
+  try {
+    await say2(id, 1, N, `Is <b>${n1}/${d1}</b> the same as <b>${n2}/${d2}</b>? Start with one whole.`); addFrac(1, 30, 30);
+    await say2(id, 2, N, `Here is ${n1}/${d1}.`, 200); for (let i = 0; i < n1; i++) { addFrac(d1, 30 + i * fw(d1), 90); await wait(250); }
+    await say2(id, 3, N, `And here is ${n2}/${d2}.`, 200); for (let i = 0; i < n2; i++) { addFrac(d2, 30 + i * fw(d2), 150); await wait(200); }
+    const same = n1 * d2 === n2 * d1; await say2(id, 3, N, same ? `They are the same length, so <b>${n1}/${d1} = ${n2}/${d2}</b>.` : `They are not the same length. ${n1 / d1 > n2 / d2 ? n1 + "/" + d1 : n2 + "/" + d2} is longer.`, 900);
+  } catch (e) {} }
+async function demoRek(n) { const id = ++DEMO.run; open("rek"); const N = 2;
+  try { await say2(id, 1, N, `Let's make <b>${n}</b> on the bead rack.`); const rows = document.querySelectorAll(".rrow"); const top = Math.min(10, n), bot = n - top;
+    if (top) rows[0].querySelectorAll(".bead")[top - 1].click(); await wait(500); if (bot) rows[1].querySelectorAll(".bead")[bot - 1].click(); await wait(400);
+    await say2(id, 2, N, n <= 5 ? `${n} red beads.` : n <= 10 ? `5 red and ${n - 5} white: 5 + ${n - 5} = ${n}.` : `A full row of 10, and ${bot} more: 10 + ${bot} = ${n}.`, 900); } catch (e) {} }
+
+/* pick the best tool for a problem */
+function demoFor(op, a, b) { if (op === "+" || op === "-") { const top = op === "+" ? a + b : a; if (top <= 20 && b <= 20) return demoCtr(op, a, b); if (top <= 199 && b < 100) return demoB10(op, a, b); if (top <= 999) return demoPv(op, a, b); } }
+const RANDOM_DEMO = {
+  ctr: () => Math.random() < .5 ? demoCtr("+", 3 + Math.floor(Math.random() * 6), 3 + Math.floor(Math.random() * 6)) : demoCtr("-", 9 + Math.floor(Math.random() * 6), 2 + Math.floor(Math.random() * 6)),
+  b10: () => Math.random() < .5 ? demoB10("+", 24 + Math.floor(Math.random() * 40), 15 + Math.floor(Math.random() * 30)) : demoB10("-", 42 + Math.floor(Math.random() * 40), 17 + Math.floor(Math.random() * 20)),
+  pv: () => Math.random() < .5 ? demoPv("+", 158 + Math.floor(Math.random() * 300), 167 + Math.floor(Math.random() * 300)) : demoPv("-", 503 + Math.floor(Math.random() * 300), 178 + Math.floor(Math.random() * 200)),
+  nl: () => demoNl("+", 18 + Math.floor(Math.random() * 30), 13 + Math.floor(Math.random() * 20)),
+  fr: () => { const d = [2, 3, 4][Math.floor(Math.random() * 3)], k = 2; return demoFrac(1, d, k, d * k); },
+  rek: () => demoRek(6 + Math.floor(Math.random() * 13))
+};
+/* "▶ Show me" and "■ Stop" buttons in the top bar */
+const showBtn = document.createElement("button"); showBtn.textContent = "▶ Show me an example"; showBtn.className = "showme"; showBtn.onclick = () => (RANDOM_DEMO[T] || (() => {}))();
+const stopBtn = document.createElement("button"); stopBtn.textContent = "■ Stop"; stopBtn.onclick = () => { stopDemo(); open(T); };
+document.querySelector("header").append(showBtn, stopBtn);
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", stopDemo, true));
+/* started from Number Trail with a problem */
+(function () { const d = Q.get("demo"), a = +Q.get("a"), b = +Q.get("b"); if (!d) return;
+  const go = () => { if (d === "add") demoFor("+", a, b); else if (d === "sub") demoFor("-", a, b); else if (d === "nl") demoNl(Q.get("op") === "-" ? "-" : "+", a, b);
+    else if (d === "frac") demoFrac(a, b, +Q.get("c"), +Q.get("d")); else if (d === "rek") demoRek(a); };
+  showBtn.textContent = "↺ Watch again"; showBtn.onclick = () => { stopDemo(); go(); }; setTimeout(go, 600); })();
+
 </script>
 </body>
 </html>
