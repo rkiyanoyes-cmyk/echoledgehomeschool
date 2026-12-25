@@ -526,7 +526,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
    1. Map quiz, Seterra style: find every place on today's map from memory against the clock. Places turn green
       (first try), yellow (second try) or red (shown). Score %, time and his best score. Missed places come back
       first next time; known places come back after 1, 3, 7, 14 and 30 days.
-   2. Fun history fact: one short fact with a "Why there?" map link, then he finds the place (a grown-up teaches history).
+   2. History story: a short narrated story on his timeline, with a "Why there?" map moment, then he finds the place.
    3. Remember it: 3 tap-to-answer questions with the map hidden (picture choices, read aloud).
    The free games (Learn, Find it, Animals, Time travel) stay as they were. */
 (function () {
@@ -643,7 +643,7 @@ nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!imp
   document.head.appendChild(css);
   const ov = document.createElement("div"); ov.id = "tdo"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.innerHTML = '<div class="c"></div>'; document.body.appendChild(ov);
   const box = ov.firstChild; const ck = document.createElement("div"); ck.id = "tdclock"; ck.hidden = true; document.body.appendChild(ck);
-  const steps = n => `<div class="steps">${["🗺️ Map quiz", "🎉 Fun fact", "🧠 Remember it"].map((t, i) => `<em class="${i === n ? "on" : ""}">${t}</em>`).join("")}</div>`;
+  const steps = n => `<div class="steps">${["🗺️ Map quiz", "📜 Story", "🧠 Remember it"].map((t, i) => `<em class="${i === n ? "on" : ""}">${t}</em>`).join("")}</div>`;
   const esc2 = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function overlay(html) { box.innerHTML = html; ov.classList.add("on"); }
   function close() { ov.classList.remove("on"); }
@@ -664,12 +664,14 @@ nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!imp
     const name = t.lv === "world" ? "Continents and oceans" : LVM().name;
     overlay(`${steps(0)}<div class="pic">${pct >= 90 ? "🏆" : pct >= 70 ? "🥈" : "🗺️"}</div><h2>${pct}%</h2><p class="when">${esc2(name)} · ⏱ ${mmss(ms)}</p>
       <p>🟢 ${sc["td-g1"]} first try &nbsp; 🟡 ${sc["td-g2"]} second try &nbsp; 🔴 ${sc["td-g3"]} shown</p>
-      <p>${better ? "⭐ New best score!" : "Best: " + b.pct + "% in " + mmss(b.ms)}</p><button class="go" id="tdnext">Fun fact ▶</button>`);
+      <p>${better ? "⭐ New best score!" : "Best: " + b.pct + "% in " + mmss(b.ms)}</p><button class="go" id="tdnext">Story time ▶</button>`);
     say((better ? "New best! " : "") + pct + " percent!");
     $("tdnext").onclick = () => { speechSynthesis.cancel(); unpaint(); storyPart(); }; }
   async function storyPart() {
     TD.step = 1; const s = TD.story, seen = Object.assign({}, KS.hist || {}); seen[s.id] = 1;
-    const html = `${steps(1)}<p class="when" style="font-size:15px">🎉 Fun history fact</p><div class="pic">${s.pic}</div><h2>${esc2(s.title)}</h2><p class="when">${esc2(s.when)}</p><p>${esc2(s.story)}</p><p class="why">🗺️ ${esc2(s.why)}</p>
+    const tl = STORIES.filter(x => seen[x.id]).sort((a, b) => a.year - b.year);
+    const html = `${steps(1)}<div class="pic">${s.pic}</div><h2>${esc2(s.title)}</h2><p class="when">${esc2(s.when)}</p><p>${esc2(s.story)}</p><p class="why">🗺️ ${esc2(s.why)}</p>
+      <div class="arrow"><span>⬅ long ago</span><span>my timeline</span><span>today ➡</span></div><div class="tl">${tl.map(x => `<span class="${x.id === s.id ? "on" : ""}"><b>${x.pic}</b>${OLDER ? (x.approx ? "long ago" : yr(x.year)) : ""}</span>`).join("")}</div>
       <button class="go" id="tdgo">🔊 Hear it again</button> <button class="go" id="tdmap">Find it on the map ▶</button>`;
     overlay(html);
     $("tdgo").onclick = () => say(s.title + ". " + s.when + ". " + s.story + " " + s.why);
@@ -693,10 +695,10 @@ nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!imp
         else { tries++; b.classList.add("no"); b.disabled = true; say("Not that one. Try again!"); } }; });
     await say(x.q + " " + x.ch.map(r => (REG[r].sea ? "The " : "") + REG[r].n).join(", or ") + "?"); }
   function finish() { const t = TD; TD = null;
-    try { report("🌎 Today's Explorer Plan", { min: Math.max(1, Math.round((now() - t.t0) / 60000)), n: t.n, c: t.c, what: (t.lv === "world" ? "Continents and oceans" : LVM().name) + " map; story: " + t.story.title + " (" + t.story.when + ")", help: [...new Set(t.miss)].slice(0, 8).join(", "), notes: "Map quiz " + (t.quiz ? t.quiz.pct + "% in " + mmss(t.quiz.ms) + " (" + t.quiz.n + " places)" : "") + " · fun fact · remember-it " + t.rc + " of " + (t.rq || []).length }); } catch (e) {}
+    try { report("🌎 Today's Explorer Plan", { min: Math.max(1, Math.round((now() - t.t0) / 60000)), n: t.n, c: t.c, what: (t.lv === "world" ? "Continents and oceans" : LVM().name) + " map; story: " + t.story.title + " (" + t.story.when + ")", help: [...new Set(t.miss)].slice(0, 8).join(", "), notes: "Map quiz " + (t.quiz ? t.quiz.pct + "% in " + mmss(t.quiz.ms) + " (" + t.quiz.n + " places)" : "") + " · story · remember-it " + t.rc + " of " + (t.rq || []).length }); } catch (e) {}
     try { if (KIDID && window.ELT && !TEST) { ELT.addCoins(KIDID, t.c, "geo"); ELT.markDone(KIDID, "geo", "plan"); } } catch (e) {}
     try { localStorage.setItem("we-today-" + KID, new Date().toDateString()); } catch (e) {}
-    overlay(`<div class="pic">🌟</div><h2>Today's plan done!</h2><p>Map quiz: <b>${t.quiz ? t.quiz.pct + "%" : ""}</b>. Fun fact: <b>${esc2(t.story.title)}</b>. You remembered ${t.rc} of ${(t.rq || []).length}.</p><p>Want more? Try <b>Find it</b>, <b>Animals</b> or <b>Time travel</b>.</p><button class="go" id="tdok">Back to the map</button>`);
+    overlay(`<div class="pic">🌟</div><h2>Today's plan done!</h2><p>Map quiz: <b>${t.quiz ? t.quiz.pct + "%" : ""}</b>. Story: <b>${esc2(t.story.title)}</b>. You remembered ${t.rc} of ${(t.rq || []).length}.</p><p>Want more? Try <b>Find it</b>, <b>Animals</b> or <b>Time travel</b>.</p><button class="go" id="tdok">Back to the map</button>`);
     $("tdok").onclick = () => { close(); S = { mode: "", q: [], i: 0, stars: 0, tries: 0, busy: false }; document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", "false")); drawStars(); show("🌍", "Great job! Pick a game, or go back to your trail.", ""); };
     say("Today's plan is done! Great exploring.");
     if (!matchMedia("(prefers-reduced-motion:reduce)").matches) for (let i = 0; i < 40; i++) { const c = document.createElement("span"); c.className = "cf"; c.style.left = Math.random() * 100 + "vw"; c.style.background = pick(["#ffd166", "#ff5c8a", "#7bd389", "#8fd3ff", "#ff9f43"]); c.style.animationDelay = Math.random() * .8 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 3500); } }
