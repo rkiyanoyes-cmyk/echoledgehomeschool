@@ -519,6 +519,187 @@ $("tsave").onclick=async()=>{if(!DB){$("tout").textContent="Saving does not work
 const boot=d=>{if(d&&d.mode&&d.mode!=="learn"&&d.q&&d.i<d.q.length&&d.q.every(x=>REG[x]||ANIMALS.some(a=>a[0]===x)||HIST.some(h=>h[0]===x))){S=Object.assign({},d);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));$("map").classList.add("nolabels");ask(false)}};
 try{window.claude?.hot?.snapshot(()=>({mode:S.mode,q:S.q,i:S.i,stars:S.stars}))}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+
+/* ---- inside the game block so it can use the game directly ---- */
+/* ===== ⭐ Today's Explorer Plan (World Explorer) =====
+   One guided routine for the History & Geography step, in this order:
+   1. Map time: find places on the map from memory (continent by continent, the map the child is on now).
+      Places he missed come back first next time; places he knows come back after 1, 3, 7, 14 and 30 days.
+   2. History story: a short narrated story on a timeline, with a "Why there?" map moment, then he finds the place.
+   3. Remember it: 3 tap-to-answer questions with the map hidden (picture choices, read aloud).
+   The free games (Learn, Find it, Animals, Time travel) stay as they were. */
+(function () {
+  const Q = new URLSearchParams(location.search), GRADE = (Q.get("grade") || "K").toUpperCase();
+  const OLDER = GRADE !== "K" && GRADE !== "1";
+  const DAY = 86400000, GAPS = [0, 1, 3, 7, 14, 30];
+
+  /* Stories: year (negative = BC), where it happened (a continent or ocean on the world map), the story, why there. */
+  const STORIES = [
+    { id: "wabanaki", pic: "🛶", year: -3000, approx: 1, when: "Thousands of years ago, and still today", reg: "namerica", title: "The Wabanaki of Maine",
+      story: "The Wabanaki, the People of the Dawnland, have lived in Maine for thousands of years. They made canoes from birch bark and baskets from ash wood and sweetgrass. Wabanaki people still live in Maine today.",
+      why: "Why there? Maine has forests, rivers and the ocean, full of fish, animals and trees to build with.", find: "Maine is in North America. Can you find North America?", ans: "Yes! Maine is in North America." },
+    { id: "pyramids", pic: "🔺", year: -2560, when: "About 4,500 years ago", reg: "africa", title: "The Pyramids of Egypt",
+      story: "Long ago, the people of Egypt built giant stone pyramids as tombs for their kings, called pharaohs.",
+      why: "Why there? Egypt is in a desert, but the Nile River flooded every year and made the land good for farming, so many people could live there.", find: "Egypt is in Africa. Can you find Africa?", ans: "Yes! Egypt is in Africa." },
+    { id: "stonehenge", pic: "🪨", year: -2500, when: "About 4,500 years ago", reg: "europe", title: "Stonehenge",
+      story: "In England, people dragged huge stones a long way and stood them up in a giant circle.",
+      why: "Why there? The stones line up with the sunrise on the longest day of summer.", find: "England is in Europe. Can you find Europe?", ans: "Yes! England is in Europe." },
+    { id: "wall", pic: "🧱", year: -220, when: "Over 2,000 years ago, and built for hundreds of years", reg: "asia", title: "The Great Wall of China",
+      story: "The people of China built a very long wall across mountains and deserts. They kept adding to it for hundreds of years.",
+      why: "Why there? The wall ran along China's northern edge, to keep out attackers from the north.", find: "China is in Asia. Can you find Asia?", ans: "Yes! China is in Asia." },
+    { id: "colosseum", pic: "🏟️", year: 80, when: "About 2,000 years ago", reg: "europe", title: "The Colosseum in Rome",
+      story: "The Romans built a giant stone stadium called the Colosseum. Thousands of people came to watch shows there.",
+      why: "Why there? Rome was the center of a huge empire, with roads leading to it from far away.", find: "Rome is in Italy, in Europe. Can you find Europe?", ans: "Yes! Italy is in Europe." },
+    { id: "moai", pic: "🗿", year: 1250, when: "Hundreds of years ago", reg: "pacific", title: "The Moai of Easter Island",
+      story: "On a tiny island far out in the ocean, people carved giant stone heads called Moai.",
+      why: "Why there? The island is made from an old volcano, and its soft volcanic rock was good for carving.", find: "Easter Island is in the Pacific Ocean. Can you find the Pacific Ocean?", ans: "Yes! Easter Island is in the Pacific Ocean." },
+    { id: "machu", pic: "⛰️", year: 1450, when: "About 575 years ago", reg: "samerica", title: "Machu Picchu",
+      story: "The Inca built a stone city called Machu Picchu high in the mountains of Peru.",
+      why: "Why there? High on a mountain, in the Andes, it was safe and close to the sky and the sun the Inca honored.", find: "Peru is in South America. Can you find South America?", ans: "Yes! Peru is in South America." },
+    { id: "pilgrims", pic: "⛵", year: 1620, when: "About 400 years ago", reg: "namerica", title: "The Mayflower",
+      story: "In 1620, a ship called the Mayflower carried the Pilgrims across the ocean from England to a new home in America. The Wampanoag people already lived there.",
+      why: "Why there? They wanted a new place to live and worship in their own way, so they sailed across the Atlantic Ocean.", find: "They landed in North America. Can you find North America?", ans: "Yes! The Mayflower came to North America." },
+    { id: "taj", pic: "🕌", year: 1632, when: "Almost 400 years ago", reg: "asia", title: "The Taj Mahal",
+      story: "In India, an emperor built a beautiful white building called the Taj Mahal to remember his wife.",
+      why: "Why there? It stands by a river in the city of Agra, where the emperor lived.", find: "India is in Asia. Can you find Asia?", ans: "Yes! India is in Asia." },
+    { id: "maine", pic: "🌲", year: 1820, when: "In 1820, about 200 years ago", reg: "namerica", title: "Maine becomes a state",
+      story: "Maine used to be part of Massachusetts. In 1820, Maine became its own state, the 23rd state of the United States.",
+      why: "Why there? Maine was far from Boston, with water in between, so the people of Maine wanted their own state.", find: "Maine is in North America. Can you find North America?", ans: "Yes! Maine is in North America." },
+    { id: "liberty", pic: "🗽", year: 1886, when: "About 140 years ago", reg: "namerica", title: "The Statue of Liberty",
+      story: "France gave the United States a giant statue as a gift of friendship. It stands in New York.",
+      why: "Why there? It stands in New York Harbor, where ships full of new families arrived in America.", find: "New York is in North America. Can you find North America?", ans: "Yes! New York is in North America." },
+    { id: "plane", pic: "✈️", year: 1903, when: "In 1903, more than 120 years ago", reg: "namerica", title: "The first airplane",
+      story: "Two brothers, Orville and Wilbur Wright, flew the first airplane at Kitty Hawk, North Carolina.",
+      why: "Why there? Kitty Hawk had strong, steady winds to lift the plane and soft sand for landing.", find: "North Carolina is in North America. Can you find North America?", ans: "Yes! North Carolina is in North America." },
+    { id: "pole", pic: "🚩", year: 1911, when: "In 1911, more than 110 years ago", reg: "antarctica", title: "Reaching the South Pole",
+      story: "Explorers raced across the ice to reach the South Pole. Roald Amundsen and his team got there first.",
+      why: "Why there? The South Pole is the very bottom of the Earth, in the middle of icy Antarctica.", find: "The South Pole is in Antarctica. Can you find Antarctica?", ans: "Yes! The South Pole is in Antarctica." },
+    { id: "opera", pic: "🎭", year: 1973, when: "In 1973, about 50 years ago", reg: "australia", title: "The Sydney Opera House",
+      story: "In Australia, people built a concert hall with roofs shaped like big white sails.",
+      why: "Why there? It sits on Sydney Harbour, so the sail-shaped roofs look like boats on the water.", find: "Sydney is in Australia. Can you find Australia?", ans: "Yes! Sydney is in Australia." }
+  ];
+  /* Remember-it questions (map hidden): clue → continent or ocean. */
+  const CLUES = [
+    ["africa", "It has the Sahara, the biggest hot desert, and lions and giraffes live there."],
+    ["asia", "It is the biggest continent, with Mount Everest, the tallest mountain."],
+    ["europe", "It has lots of countries close together and many old castles."],
+    ["namerica", "We live here! The United States, Canada and Mexico are here."],
+    ["samerica", "It has the Amazon, the biggest rainforest."],
+    ["australia", "It is a continent and a country, where kangaroos and koalas live."],
+    ["antarctica", "It is the coldest place on Earth, covered in ice, where penguins live."],
+    ["pacific", "It is the biggest and deepest ocean."],
+    ["atlantic", "It is the ocean between the Americas and Europe and Africa. Maine is on it."],
+    ["arctic", "It is the smallest, coldest ocean, where polar bears hunt on the ice."]
+  ];
+  const CONT7 = ["africa", "asia", "europe", "namerica", "samerica", "australia", "antarctica"], OCEANS = ["pacific", "atlantic", "indian", "arctic", "southern"];
+
+  /* ---- voice for the new words (recorded clips are used everywhere else) ---- */
+  let VOICE = null;
+  function pickVoice() { try { const v = speechSynthesis.getVoices(); VOICE = v.find(x => /Google US English/.test(x.name)) || v.find(x => /en-US/.test(x.lang)) || v.find(x => /^en/.test(x.lang)) || null; } catch (e) {} }
+  try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
+  function say(t) { return new Promise(res => { try { try { if (cur) cur.pause(); } catch (e) {} speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); if (VOICE) u.voice = VOICE; u.rate = 0.92; u.pitch = 1.05;
+    let done = false; const fin = () => { if (!done) { done = true; res(); } }; u.onend = fin; u.onerror = fin; speechSynthesis.speak(u); setTimeout(fin, 2500 + t.length * 90); } catch (e) { res(); } }); }
+  const TTS = {};
+  const oldPlay = play; play = function (key) { if (TTS[key]) { last = key; return say(TTS[key]); } return oldPlay(key); };
+
+  /* ---- spaced review, kept with the child's World Explorer progress (it syncs to every computer) ---- */
+  const now = () => Date.now();
+  function srs() { KS.srs = KS.srs || {}; return KS.srs; }
+  function grade(key, ok) { const S0 = srs(), e = S0[key] || { b: 0 }; e.b = ok ? Math.min(GAPS.length - 1, (e.b || 0) + 1) : 0; e.due = now() + (ok ? GAPS[e.b] * DAY : 0); e.last = now(); S0[key] = e; saveKS(); }
+  const due = key => { const e = srs()[key]; return e && (e.due || 0) <= now(); };
+
+  let TD = null;   // the plan in progress
+  const oldRec = rec; rec = function (kind, id, ok) { if (TD && (kind === "find" || kind === "history") && id) { grade(kind === "find" ? "map:" + id : "story:" + String(id).replace(/^td_/, ""), ok); if (!ok) TD.miss.push(kind === "find" ? nm(id) : (STORIES.find(s => "td_" + s.id === id || s.id === id) || {}).title || id); TD.n++; if (ok) TD.c++; } return oldRec(kind, id, ok); };
+  function nm(key) { const [l, x] = key.indexOf("/") > 0 ? key.split("/") : ["world", key]; return l === "world" ? (REG[x] || {}).n || x : (PL[x] || {}).n || x; }
+
+  /* Which map today: the newest map he has opened that he hasn't mastered yet (Continents first). */
+  function todayLevel() { if (!isM(0)) return "world"; let lv = "world"; LEVELS.forEach((l, i) => { if (i > 0 && isU(i) && !isM(i)) lv = l.id; }); return lv; }
+  function mapQueue(lv) { const ids = lv === "world" ? IDS.slice() : Object.keys(PL), key = x => (lv === "world" ? "" : lv + "/") + x;
+    const dueIds = shuffle(ids.filter(x => due("map:" + key(x)))), fresh = shuffle(ids.filter(x => !srs()["map:" + key(x)] && !KS.first[(lv === "world" ? "world/" : lv + "/") + x])), rest = shuffle(ids.filter(x => !dueIds.includes(x) && !fresh.includes(x)));
+    return [...dueIds, ...fresh, ...rest].slice(0, 6); }
+  function nextStory() { const seen = KS.hist || {}; return STORIES.find(s => !seen[s.id]) || STORIES.filter(s => due("story:" + s.id)).sort((a, b) => ((srs()["story:" + a.id] || {}).due || 0) - ((srs()["story:" + b.id] || {}).due || 0))[0] || STORIES[Math.floor(Math.random() * STORIES.length)]; }
+  const yr = y => y < 0 ? (-y).toLocaleString() + " BC" : String(y);
+
+  /* ---- overlay used for the story and the remember-it questions ---- */
+  const css = document.createElement("style");
+  css.textContent = `#tdo{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(8,31,54,.82);padding:14px}
+#tdo.on{display:flex}#tdo .c{background:var(--card,#fff);color:var(--cink,#1d2b36);border-radius:24px;padding:20px;max-width:640px;width:100%;max-height:94vh;overflow:auto;text-align:center}
+#tdo h2{margin:4px 0 6px;font-size:26px}#tdo .pic{font-size:64px;line-height:1}#tdo .when{font-weight:700;color:#0e8a8a;margin:0}#tdo p{font-size:19px;line-height:1.45;margin:8px 0}
+#tdo .why{background:#fff6d6;border-radius:14px;padding:10px 12px;font-weight:600}#tdo button.go{font-size:20px;font-weight:800;border:0;border-radius:999px;padding:12px 26px;background:#0e8a8a;color:#fff;margin-top:8px;cursor:pointer}
+#tdo .tl{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:8px 2px 2px;margin:8px 0;border-bottom:3px solid #9fb3c1}#tdo .tl span{flex:0 0 auto;display:grid;gap:2px;justify-items:center;font-size:12px;min-width:54px;opacity:.65}
+#tdo .tl span b{font-size:26px}#tdo .tl span.on{opacity:1;font-weight:800;color:#0e8a8a}#tdo .tl span.on b{font-size:34px}#tdo .arrow{display:flex;justify-content:space-between;font-size:13px;color:#5b6b75}
+#tdo .ch{display:grid;gap:10px;margin-top:10px}#tdo .ch button{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:700;border:3px solid #d6e2e8;border-radius:16px;padding:12px 14px;background:#fff;cursor:pointer;color:inherit;text-align:left}
+#tdo .ch button i{width:26px;height:26px;border-radius:50%;flex:0 0 26px}#tdo .ch button.ok{border-color:#2fa36b;background:#e6f7ee}#tdo .ch button.no{border-color:#e0533d;background:#fdeceb}
+#tdo .steps{display:flex;gap:6px;justify-content:center;margin-bottom:6px}#tdo .steps em{font-style:normal;font-size:13px;padding:3px 10px;border-radius:999px;background:#eef3f6}#tdo .steps em.on{background:#0e8a8a;color:#fff}
+nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!important;font-weight:800}`;
+  document.head.appendChild(css);
+  const ov = document.createElement("div"); ov.id = "tdo"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.innerHTML = '<div class="c"></div>'; document.body.appendChild(ov);
+  const box = ov.firstChild;
+  const steps = n => `<div class="steps">${["🗺️ Map time", "📜 Story", "🧠 Remember it"].map((t, i) => `<em class="${i === n ? "on" : ""}">${t}</em>`).join("")}</div>`;
+  const esc2 = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function overlay(html) { box.innerHTML = html; ov.classList.add("on"); }
+  function close() { ov.classList.remove("on"); }
+
+  /* ---- the plan ---- */
+  async function begin() {
+    if (!KID) { const k = $("kids"); k.classList.remove("need"); void k.offsetWidth; k.classList.add("need"); show("👆", "First tap your name at the top.", ""); return; }
+    close(); TD = { n: 0, c: 0, miss: [], t0: now(), step: 0, story: nextStory() }; T0 = now();
+    document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === "today"));
+    const lv = todayLevel(); TD.lv = lv;
+    if (lv !== LVL) await setLevel(lv);
+    S = { mode: "find", q: mapQueue(lv), i: 0, stars: 0, tries: 0, busy: true }; $("map").classList.add("nolabels"); clearMarks(); drawStars();
+    const intro = lv === "world" ? "Map time! Find each continent and ocean from memory." : "Map time! Find each place on the " + LVM().name + " map from memory.";
+    show("🗺️", intro, ""); TTS.td_intro = intro; await play("td_intro"); if (TD && S.mode === "find") ask(true);
+  }
+  async function storyPart() {
+    TD.step = 1; const s = TD.story, seen = Object.assign({}, KS.hist || {}); seen[s.id] = 1;
+    const tl = STORIES.filter(x => seen[x.id]).sort((a, b) => a.year - b.year);
+    const html = `${steps(1)}<div class="pic">${s.pic}</div><h2>${esc2(s.title)}</h2><p class="when">${esc2(s.when)}</p><p>${esc2(s.story)}</p><p class="why">🗺️ ${esc2(s.why)}</p>
+      <div class="arrow"><span>⬅ long ago</span><span>my timeline</span><span>today ➡</span></div><div class="tl">${tl.map(x => `<span class="${x.id === s.id ? "on" : ""}"><b>${x.pic}</b>${OLDER ? (x.approx ? "long ago" : yr(x.year)) : ""}</span>`).join("")}</div>
+      <button class="go" id="tdgo">🔊 Hear it again</button> <button class="go" id="tdmap">Find it on the map ▶</button>`;
+    overlay(html);
+    $("tdgo").onclick = () => say(s.title + ". " + s.when + ". " + s.story + " " + s.why);
+    $("tdmap").onclick = async () => { speechSynthesis.cancel(); close(); KS.hist = seen; saveKS(); if (LVL !== "world") await setLevel("world");
+      if (!HIST.find(h => h[0] === "td_" + s.id)) { HIST.push(["td_" + s.id, s.pic, s.reg, s.find]); HANS["td_" + s.id] = s.ans; }
+      TTS["hq_td_" + s.id] = s.find; TTS["ha_td_" + s.id] = s.ans;
+      S = { mode: "history", q: ["td_" + s.id], i: 0, stars: 0, tries: 0, busy: false }; $("map").classList.add("nolabels"); clearMarks(); ask(true); };
+    await say(s.title + ". " + s.when + ". " + s.story + " " + s.why);
+  }
+  function recallQs() { const s = TD.story, out = [{ ans: s.reg, q: `Where did it happen? ${s.title}.`, key: "recall:story:" + s.id, pic: s.pic }];
+    const pool = shuffle(CLUES.filter(c => c[0] !== s.reg)); const dueC = pool.filter(c => due("recall:" + c[0])); const pickC = [...dueC, ...pool.filter(c => !dueC.includes(c))].slice(0, 2);
+    pickC.forEach(c => out.push({ ans: c[0], q: c[1].replace(/^It /, "Which one? It ").replace(/^We live here!/, "Which one? We live here!"), key: "recall:" + c[0], pic: OCEANS.includes(c[0]) ? "🌊" : "🌍" }));
+    return out.map(x => { const same = OCEANS.includes(x.ans) ? OCEANS : CONT7; const wrong = shuffle(same.filter(y => y !== x.ans)).slice(0, 2); return Object.assign(x, { ch: shuffle([x.ans, ...wrong]) }); }); }
+  async function recallPart() { TD.step = 2; TD.rq = recallQs(); TD.ri = 0; TD.rc = 0; await recallAsk(); }
+  async function recallAsk() { const x = TD.rq[TD.ri]; let tries = 0;
+    overlay(`${steps(2)}<p class="small" style="margin:0">Question ${TD.ri + 1} of ${TD.rq.length} · the map is hidden, use your memory!</p><div class="pic">${x.pic}</div><p style="font-size:22px;font-weight:700">${esc2(x.q)}</p>
+      <div class="ch">${x.ch.map(r => `<button data-r="${r}"><i style="background:${REG[r].c}"></i>${esc2((REG[r].sea ? "The " : "") + REG[r].n)}</button>`).join("")}</div>`);
+    box.querySelectorAll(".ch button").forEach(b => { b.onmouseenter = () => { if (!b.dataset.h) { b.dataset.h = 1; say(b.textContent); } }; b.onmouseleave = () => { b.dataset.h = ""; };
+      b.onclick = async () => { const ok = b.dataset.r === x.ans; if (ok) { b.classList.add("ok"); if (tries === 0) { TD.rc++; TD.c++; } TD.n++; grade(x.key, tries === 0); if (tries) TD.miss.push(REG[x.ans].n);
+        box.querySelectorAll(".ch button").forEach(z => z.disabled = true); await say("Yes! " + (REG[x.ans].sea ? "The " : "") + REG[x.ans].n + "."); TD.ri++; if (TD.ri < TD.rq.length) recallAsk(); else finish(); }
+        else { tries++; b.classList.add("no"); b.disabled = true; say("Not that one. Try again!"); } }; });
+    await say(x.q + " " + x.ch.map(r => (REG[r].sea ? "The " : "") + REG[r].n).join(", or ") + "?"); }
+  function finish() { const t = TD; TD = null;
+    try { report("🌎 Today's Explorer Plan", { min: Math.max(1, Math.round((now() - t.t0) / 60000)), n: t.n, c: t.c, what: (t.lv === "world" ? "Continents and oceans" : LVM().name) + " map; story: " + t.story.title + " (" + t.story.when + ")", help: [...new Set(t.miss)].slice(0, 8).join(", "), notes: "Map from memory → history story with 'Why there?' → 3 remember-it questions (" + t.rc + " of " + (t.rq || []).length + " right)" }); } catch (e) {}
+    try { if (KIDID && window.ELT && !TEST) { ELT.addCoins(KIDID, t.c, "geo"); ELT.markDone(KIDID, "geo", "plan"); } } catch (e) {}
+    try { localStorage.setItem("we-today-" + KID, new Date().toDateString()); } catch (e) {}
+    overlay(`<div class="pic">🌟</div><h2>Today's plan done!</h2><p>You found places from memory, learned about <b>${esc2(t.story.title)}</b>, and remembered ${t.rc} of ${(t.rq || []).length}.</p><p>Want more? Try <b>Find it</b>, <b>Animals</b> or <b>Time travel</b>.</p><button class="go" id="tdok">Back to the map</button>`);
+    $("tdok").onclick = () => { close(); S = { mode: "", q: [], i: 0, stars: 0, tries: 0, busy: false }; document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", "false")); drawStars(); show("🌍", "Great job! Pick a game, or go back to your trail.", ""); };
+    say("Today's plan is done! Great exploring.");
+    if (!matchMedia("(prefers-reduced-motion:reduce)").matches) for (let i = 0; i < 40; i++) { const c = document.createElement("span"); c.className = "cf"; c.style.left = Math.random() * 100 + "vw"; c.style.background = pick(["#ffd166", "#ff5c8a", "#7bd389", "#8fd3ff", "#ff9f43"]); c.style.animationDelay = Math.random() * .8 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 3500); } }
+
+  /* A finished map round or story moves the plan along instead of ending the game. */
+  const oldWin = win; win = function () { if (!TD) return oldWin(); if (TD.step === 0) { storyPart(); } else if (TD.step === 1) { recallPart(); } };
+  /* Picking another game stops the plan. */
+  const oldStart = start; start = function (m) { if (m === "today") return begin(); TD = null; close(); return oldStart(m); };
+
+  /* The ⭐ Today button, first in the row; it starts by itself when he comes from his trail and hasn't done it today. */
+  const nav = document.querySelector("nav"); const bt = document.createElement("button"); bt.dataset.m = "today"; bt.setAttribute("aria-pressed", "false"); bt.innerHTML = "<b>⭐</b>Today"; nav.insertBefore(bt, nav.firstChild);
+  bt.onclick = () => begin();
+  window.WE_TODAY = { begin, stories: STORIES, clues: CLUES, _t: { S: () => S, item: () => item(), tap: id => tap(id), IDS, KS: () => KS } };   // _t is for automated checks
+  setTimeout(() => { let doneToday = false; try { doneToday = localStorage.getItem("we-today-" + KID) === new Date().toDateString(); } catch (e) {}
+    if (Q.get("kid") && KID && !doneToday && !S.mode) { show("⭐", "Tap ⭐ Today to start today's plan!", ""); bt.animate && bt.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 900, iterations: 4 }); } }, 1500);
+})();
+
 }
 </script>
 </body>
