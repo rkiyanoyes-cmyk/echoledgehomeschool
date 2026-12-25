@@ -251,15 +251,46 @@ window.ESYNC = (function () {
     return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
       .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }); }
   var T = {}, F = {};
-  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; }
-    call("syncPut", [k, text]).catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function keep(k, text) { try { localStorage.setItem("esync-out-" + k, text); } catch (e) {} }
+  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; } keep(k, text);
+    call("syncPut", [k, text]).then(function () { try { if (localStorage.getItem("esync-out-" + k) === text) localStorage.removeItem("esync-out-" + k); } catch (e) {} })
+      .catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function resend() { try { for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf("esync-out-") === 0) { var k = key.slice(10); if (!F[k]) { (function (t) { F[k] = function () { return t; }; })(localStorage.getItem(key)); send(k); } } } } catch (e) {} }
   function push(k, getText) { F[k] = getText; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
   function flush() { Object.keys(F).forEach(send); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
   addEventListener("pagehide", flush);
   function pull(keys) { return call("syncGet", [keys]).then(function (r) { return r || {}; }).catch(function () { return {}; }); }
-  return { push: push, pull: pull, flush: flush, call: call };
+  setTimeout(resend, 4000);
+  return { push: push, pull: pull, flush: flush, call: call, fk: fk };
 })();
+
+/* OUTBOX: every activity row waits on this computer until the spreadsheet says it was saved.
+   Any Echo Ledge page sends rows left behind by any other page (math, World Explorer, science, arcade), on load,
+   every 2 minutes, when the internet comes back, and when the page is hidden. A lock stops two pages sending the same rows. */
+window.OUTBOX = (function () {
+  var Q = /^(nt-pend-|disc-pend-|arcade-pend-|we-pend-)(.+)$/, HEAD = ["Date","Time","Activity","Minutes","Questions","Right on first try","Result","What he practiced","Needs help with","Notes"];
+  function names() { try { return JSON.parse(localStorage.getItem("echoledge-kidnames") || "{}") || {}; } catch (e) { return {}; } }
+  function remember(id, name) { if (!id || !name) return; var n = names(); if (n[id] !== name) { n[id] = name; try { localStorage.setItem("echoledge-kidnames", JSON.stringify(n)); } catch (e) {} } }
+  function lock(key) { try { var t = +localStorage.getItem("elt-lock-" + key) || 0; if (Date.now() - t < 45000) return false; localStorage.setItem("elt-lock-" + key, String(Date.now())); return true; } catch (e) { return true; } }
+  function unlock(key) { try { localStorage.removeItem("elt-lock-" + key); } catch (e) {} }
+  function rows(key) { try { return JSON.parse(localStorage.getItem(key) || "[]") || []; } catch (e) { return []; } }
+  function who(key) { var m = key.match(Q); if (!m) return null; var n = names();
+    if (m[1] === "we-pend-") { var name = m[2], map = {}; try { map = JSON.parse(localStorage.getItem("we-kids") || "{}") || {}; } catch (e) {} var id = map[name] || Object.keys(n).filter(function (i) { return n[i] === name; })[0] || ""; return { name: name, id: id }; }
+    var id2 = m[2].replace(/^k_/, ""); return n[id2] ? { name: n[id2], id: id2 } : null; }
+  function sendOne(key) { var w = who(key), p = rows(key); if (!w || !p.length || !window.ESYNC || !ESYNC.fk() || !lock(key)) return Promise.resolve();
+    var tab = String(w.name).replace(/[\[\]\*\?\/\\:']/g, "").trim().slice(0, 50) + " report";
+    return ESYNC.call("appendRows", [tab, HEAD, JSON.stringify(p), { kidId: w.id }]).then(function () { var now = rows(key); try { localStorage.setItem(key, JSON.stringify(now.slice(p.length))); } catch (e) {} })
+      .catch(function () {}).then(function () { unlock(key); }); }
+  function drain() { var keys = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && Q.test(k) && rows(k).length) keys.push(k); } } catch (e) {}
+    return keys.reduce(function (pr, k) { return pr.then(function () { return sendOne(k); }); }, Promise.resolve()); }
+  function count() { var n = 0; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && (Q.test(k) || /^pendRep_|^pendRows_/.test(k))) n += rows(k).length; } } catch (e) {} return n; }
+  try { var u = new URLSearchParams(location.search); remember(u.get("id"), u.get("kid")); } catch (e) {}
+  setTimeout(drain, 6000); setInterval(drain, 120000); addEventListener("online", function () { drain(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) drain(); });
+  return { drain: drain, count: count, remember: remember, lock: lock, unlock: unlock };
+})();
+
 </script>
 <script>
 {
@@ -308,8 +339,8 @@ function report(act,o){if(!KID||TEST)return;o=o||{};const d=new Date(),pct=o.n?M
  const row=[d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}),d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}),act,o.min??"",o.n??"",pct===""?"":pct+"%",o.result??(pct===""?"":pct>=90?"⭐ Great":pct>=75?"👍 Good":"🔁 Keep practicing"),o.what||"",o.help||"",o.notes||""];
  const key="we-pend-"+KID;let pend=[];try{pend=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}pend.push(row);try{localStorage.setItem(key,JSON.stringify(pend))}catch(e){}
  sendRep(key)}
-let repBusy=false;function sendRep(key){if(repBusy)return;let pend=[];try{pend=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}if(!pend.length)return;repBusy=true;const tab=KID.replace(/[\[\]\*\?\/\\:']/g,"").trim().slice(0,50)+" report";
- fetch(RT_API,{method:"POST",credentials:"omit",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"appendRows",args:[tab,REP_HEAD,JSON.stringify(pend),{kidId:KIDID}],key:(()=>{try{return localStorage.getItem("echoledge-key")||""}catch(e){return ""}})()})}).then(r=>r.json()).then(j=>{if(j&&j.ok){let now=[];try{now=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}try{localStorage.setItem(key,JSON.stringify(now.slice(pend.length)))}catch(e){}}repBusy=false;sendRep(key)}).catch(()=>{repBusy=false;setTimeout(()=>sendRep(key),60000)})}
+let repBusy=false;function sendRep(key){if(repBusy)return;let pend=[];try{pend=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}if(!pend.length)return;if(window.OUTBOX&&!OUTBOX.lock(key))return;repBusy=true;const tab=KID.replace(/[\[\]\*\?\/\\:']/g,"").trim().slice(0,50)+" report";
+ fetch(RT_API,{method:"POST",credentials:"omit",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"appendRows",args:[tab,REP_HEAD,JSON.stringify(pend),{kidId:KIDID}],key:(()=>{try{return localStorage.getItem("echoledge-key")||""}catch(e){return ""}})()})}).then(r=>r.json()).then(j=>{if(j&&j.ok){let now=[];try{now=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}try{localStorage.setItem(key,JSON.stringify(now.slice(pend.length)))}catch(e){}}repBusy=false;window.OUTBOX&&OUTBOX.unlock(key);sendRep(key)}).catch(()=>{repBusy=false;window.OUTBOX&&OUTBOX.unlock(key);setTimeout(()=>sendRep(key),60000)})}
 setTimeout(()=>{if(KID)sendRep("we-pend-"+KID)},3000);
 let T0=Date.now();
 if(KIDID&&window.ELT)ELT.start("geo",KIDID,()=>{try{report("⏰ World Explorer: 15 minutes done",{result:"⭐ Done",notes:"Stopped at the 15-minute limit for geography today"})}catch(e){}ELT.wall("15 minutes of geography done!","Great exploring today! You finished your trail.")});

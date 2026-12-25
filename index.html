@@ -3335,7 +3335,13 @@ function practiceRow(k,what,n,c,min,learned){ if(!GAS||!k||k.stub||k.ghostCopy) 
   const row=[new Date().toLocaleString(),isoWeek(),gradeName(k.grade),kidLevel(k),"Practice",what,"",`${n} answers · ${min} min`,"",n?Math.round(100*c/n)+"% right":"",
     [(learned||[]).length?"New: "+learned.map(id=>(SK[id]||{}).name||id).join("; "):"", fr.length?"Working on: "+fr.join("; "):""].filter(Boolean).join(" · ")];
   const key="pendRows_"+k.id, pend=L.get(key,[]).concat([row]); L.set(key,pend);
-  gs("appendRows",gasTab(k),TAB_HEAD[0],JSON.stringify(pend),authFor(k.id)).then(()=>L.set(key,[]),()=>{}); }
+  rowsSend(k); }
+function rowsSend(k){ const key="pendRows_"+k.id, pend=L.get(key,[]); if(!pend.length||REP_BUSY[key]) return; REP_BUSY[key]=true;
+  gs("appendRows",gasTab(k),TAB_HEAD[0],JSON.stringify(pend),authFor(k.id)).then(()=>{ L.set(key,L.get(key,[]).slice(pend.length)); REP_BUSY[key]=false; },()=>{ REP_BUSY[key]=false; }); }
+/* Rows wait on this computer until the spreadsheet confirms them: send whatever is waiting for every reader
+   when the app opens, every 2 minutes, and when the internet comes back. */
+function repSendAll(){ try{ (KIDS()||[]).forEach(k=>{ if(!k||k.stub||k.ghostCopy) return; try{ window.OUTBOX&&OUTBOX.remember(k.id,k.name); }catch(e){} repSend(k); rowsSend(k); }); }catch(e){} }
+setTimeout(repSendAll,5000); setInterval(repSendAll,120000); addEventListener("online",repSendAll);
 
 /* ===== Pip's lesson: an interactive tutorial built from what THIS child keeps missing.
    I do (watch Pip, using the word they missed) → We do (tap it together with Pip) → You do (3 tries).
@@ -3502,10 +3508,15 @@ function dayRead(){ const k=kid(); if(!k) return; stopSay(); wotdFor(k); if(!k.w
 function dayOpen(which){ const k=kid(); if(!k) return; const D=day3(k); D[which]=true; saveKid(k); try{ reportRow(k,which==="math"?"🔢 Opened Number Trail":"🌎 Opened World Explorer",{notes:"Its scores are kept in that app"}); }catch(e){} const u=(which==="math"?NT_URL:GEO_URL)+(window.RT_SITE?"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"):""); window.open(u,"_blank"); setTimeout(()=>dayView(k),300); }
 function arcadeOpen(){ const k=kid(); if(!k) return; location.href="arcade/?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")+"&need=math,read,sci,geo"; }
 function discOpen(s){ const k=kid(); if(!k) return; try{ reportRow(k,s==="sci"?"🔬 Opened Science & Health":"🏛️ Opened History & Geography",{notes:"Lesson scores are in the rows that follow"}); }catch(e){} window.open("discovery/?s="+s+"&kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"),"_blank"); }
+/* For grown-ups: say so on the trail if this computer can't save to the spreadsheet, or rows are still waiting. */
+function saveNote(){ if(!window.RT_SITE) return ""; let key=""; try{ key=localStorage.getItem("echoledge-key")||""; }catch(e){}
+  if(!key) return `<p class="small" style="margin:0;padding:8px 12px;border-radius:10px;background:#fde8e8;color:#8a1c1c">⚠️ Grown-ups: this computer isn't saving to the spreadsheet. Open <b>Grown-ups</b> and enter the family code once.</p>`;
+  const n=window.OUTBOX?OUTBOX.count():0; if(!n) return "";
+  return `<p class="small muted" style="margin:0">📤 ${n} activit${n===1?"y":"ies"} waiting to reach the spreadsheet. ${navigator.onLine?"Sending…":"It will send when the internet is back."}</p>`; }
 function dayView(k){ k=k||kid(); if(!k) return home(); if(A.sess) try{ endSession(); }catch(e){} S.cur=k; rerender=DAY_RR=()=>dayView(k); stopSay(); try{ coinSync(k); }catch(e){} if(window.RT_SITE&&window.ELT) ELT.kidPull(k.id).then(ch=>{ if(ch) dayRefresh(); }); const D=day3(k), r=readDoneToday(k), SITE=!!window.RT_SITE&&window.ELT, m=SITE?ELT.done(k.id,"math"):!!D.math, g=SITE?ELT.done(k.id,"geo"):!!D.geo; const sc=SITE&&ELT.done(k.id,"sci"), ALL=SITE?(m&&r&&sc&&g):(m&&r&&g);
   const step=(n,icon,name,done,open,btn,note)=>`<div class="daystep ${done?"dsdone":open?"open":"locked"}"><div class="dayicon">${done?"✅":open?icon:"🔒"}</div><div style="flex:1;text-align:left"><b>${n}. ${name}</b><div class="small muted">${note}</div></div>${open&&!done?btn:done?`<span class="small">Done!</span>`:""}</div>`;
   const left=r?"":`${Math.max(0,Math.ceil((UF_DAY_MS-ufMs(k))/60000))} minutes left`;
-  app.innerHTML=header()+`<div class="card" style="display:grid;gap:12px"><h1 style="margin:0">Hi, ${esc(k.name)}! 👋</h1><p class="muted" style="margin:0">Here is your trail for today. One step at a time!</p>
+  app.innerHTML=header()+`<div class="card" style="display:grid;gap:12px"><h1 style="margin:0">Hi, ${esc(k.name)}! 👋</h1><p class="muted" style="margin:0">Here is your trail for today. One step at a time!</p>${saveNote()}
     ${step(1,"🔢","Number Trail",m,true,`<button class="btn" onclick="dayOpen('math')">Go ▶</button>`,SITE&&D.math?"Keep going in Number Trail! Reading opens when math is done (your goal, or 15 minutes).":"Math first! It opens in a new tab. Come back here when you're done.")}
     ${step(2,"📖","Reading Trail",r,m,`<button class="btn" onclick="dayRead()">Go ▶</button>`,!m?"Unlocks after math":r?"Great reading today!":"UFLI, grammar and reading to Pip · "+left)}
     ${SITE?step(3,"🔬","Science & Health",sc,m&&r,`<button class="btn" onclick="discOpen('sci')">Go ▶</button>`,m&&r?"A lesson to watch, then a game. 15 minutes.":"Unlocks after reading")
