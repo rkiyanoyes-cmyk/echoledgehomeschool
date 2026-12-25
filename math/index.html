@@ -5001,12 +5001,13 @@ function ntSessRow(k, S) { if (!S || !S.n) return; const lg = (k.log || []).filt
   const all = [...new Set(lg.map(x => x.s).filter(Boolean))], miss = [...new Set(lg.filter(x => !x.ok).map(x => x.s).filter(Boolean))];
   ntReport(k, "🔢 Number Trail practice", { min: Math.max(1, Math.round(ELT_MS(S) / 60000)), n: S.n, c: S.c, what: all.slice(0, 6).map(nm).join("; "), help: miss.slice(0, 4).map(nm).join("; "), notes: (S.learned || []).length ? "New: " + S.learned.map(nm).join("; ") : "" }); }
 const ELT_MS = S => Math.min(Date.now() - S.start, 15 * 60000);
+window.addEventListener("pagehide", () => { try { if (SITE_ID && app.sess && app.sess.n > 0) endSession(); } catch (e) {} });
 const coinId = k => SITE_ID ? (k.id === KID_LOCK ? SITE_ID : null) : k.id;
 function ntCoins(k) { const id = k && !k.ghost && coinId(k); if (!id) return; const t = new Date().toDateString(); let n = 0; for (let i = (k.log || []).length - 1; i >= 0; i--) { const e = k.log[i]; if (new Date(e.t).toDateString() !== t) break; if (e.ok && !e.pl) n++; } ELT.earn(id, "math", n); if (!SITE_ID && doneToday(k)) ELT.markDone(id, "math", "goal"); }
 function arcadeUrl(k) { const id = coinId(k); return id ? "../arcade/?kid=" + encodeURIComponent(k.name) + "&id=" + encodeURIComponent(id) + "&grade=" + encodeURIComponent(k.grade || "K") + "&need=" + (SITE_ID && SITE_Q.get("only") !== "math" ? "math,read,sci,geo" : "math") : ""; }
 function ntDoneCheck(k) { try { ntCoins(k); } catch (e) {} if (!SITE_ID || !k || k.id !== KID_LOCK || k.ghost) return; if (doneToday(k) && ELT.markDone(SITE_ID, "math", "goal")) ntReport(k, "✅ Number Trail done for today", { n: todayCount(k), result: "⭐ Done", notes: "Daily goal of " + (k.goal || 15) + " questions reached" }); }
 function ntTimeUp() { const k = app.cur ? kidOf() : app.kids[KID_LOCK]; try { if (app.sess) endSession(); } catch (e) {} try { stopGame(); } catch (e) {} try { stopSpeak(); } catch (e) {}
-  if (k) ntReport(k, "⏰ Number Trail: 15 minutes done", { n: todayCount(k), result: "⭐ Done", notes: "Stopped at the 15-minute limit for math today" });
+  if (k) ntReport(k, "⏰ Number Trail: 15 minutes done", { min: 15, n: todayCount(k), result: "⭐ Done", notes: "Stopped at the 15-minute limit for math today" });
   app.cur = null; app.sess = null; ELT.wall("15 minutes of math done!", "Great work today. Next is Reading Trail."); }
 /* ---------- flow ---------- */
 function startPlay(id) {
