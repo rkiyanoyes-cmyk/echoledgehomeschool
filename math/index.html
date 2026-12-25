@@ -474,6 +474,13 @@ details.panel .pbody { padding: 0 18px 18px; }
 .gm-bubble::before{content:"";position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:color-mix(in srgb,var(--kc) 35%,transparent)}
 .gm-bubble .qtext{margin:0;max-width:none}
 .gm-build{display:grid;gap:12px;justify-items:center;width:100%}
+.bignum{font:800 4rem/1 var(--display);text-align:center}.cpic{display:grid;place-items:center;min-height:70px}.cpic .tf{width:120px}.cpic .objs{max-width:150px}
+.tlyw{display:inline-flex;gap:10px}.tly{font:800 2rem/1 var(--display);letter-spacing:2px;position:relative}.tly.five::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;border-top:3px solid currentColor;transform:rotate(-25deg)}
+.wword{font:800 1.6rem var(--display)}.hopl{display:flex;justify-content:center;gap:2px;border-top:3px solid #33404d;padding-top:2px;max-width:560px;margin:0 auto}.hopn{display:grid;justify-items:center;flex:1;min-width:26px}
+.hopn b{font-size:1.4rem;height:1.6rem}.hopn i{font-style:normal;font-weight:700}.hopn.hop i{color:var(--good)}.hopn.from i,.hopn.to i{font-weight:900}
+.jar{display:inline-block;padding:16px 18px 20px;border:4px solid #8fb8d8;border-top-width:10px;border-radius:18px 18px 40px 40px;background:#eef7ff;max-width:300px}.jar .objs{max-width:260px}
+.pan2{display:flex;align-items:flex-end;gap:12px;justify-content:center;flex-wrap:wrap}.panL,.panR{min-width:120px;min-height:60px;padding:8px;border-bottom:6px solid #33404d;border-radius:0 0 40px 40px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:flex-end}.panM{font-size:2rem}.pan2{flex-wrap:nowrap}.pan2 .objs{display:grid;grid-template-columns:repeat(3,auto);gap:2px;max-width:none;justify-content:center;align-content:end}.pan2 .ob{font-size:1.5rem}.panL,.panR{flex-wrap:nowrap!important}.panL .objs+.objs{margin-left:8px;padding-left:10px;border-left:2px dashed #9aa6b2}.panq{font:800 2rem var(--display)}
+
 .fm-rebuild{margin:0;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--star) 22%,var(--paper));font-weight:800}
 .pvwrap{display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap;width:100%}
 .pvchart{display:grid;grid-template-columns:repeat(3,minmax(92px,1fr));border:2px solid var(--line);border-radius:14px;overflow:hidden;min-width:min(100%,330px);max-width:520px;flex:1}
@@ -811,6 +818,16 @@ function objs(n, e, opt = {}) {
   }
   return `<div class="objs${opt.scatter ? " scatter" : ""}" role="img" aria-label="${n} pictures">${s}</div>`;
 }
+
+/* ---- Happy Numbers style kindergarten and grade 1 pictures ---- */
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+function tally(n) { let s = ""; for (let g = 0; g < Math.floor(n / 5); g++) s += '<span class="tly five">||||</span>'; if (n % 5) s += `<span class="tly">${"|".repeat(n % 5)}</span>`; return `<span class="tlyw" role="img" aria-label="${n} tally marks">${s}</span>`; }
+function waysPic(kind, n) { return kind === "dots" ? objs(n, "🔵") : kind === "frame" ? tenFrame(n) : kind === "tally" ? tally(n) : `<span class="wword">${NUM_WORDS[n]}</span>`; }
+function hopLine(lo, hi, from, to) { let s = '<div class="hopl" role="img" aria-label="number line">';
+  for (let i = lo; i <= hi; i++) s += `<span class="hopn${i === from ? " from" : ""}${to != null && i === to ? " to" : ""}${to != null && i > Math.min(from, to) && i <= Math.max(from, to) ? " hop" : ""}"><b>${i === from ? "🐸" : to != null && i === to ? "⭐" : "&nbsp;"}</b><i>${i}</i></span>`;
+  return s + "</div>"; }
+function jarPic(n, e) { return `<div class="jar">${objs(n, e, { scatter: true })}</div>`; }
+function panPic(left, right) { return `<div class="pan2"><div class="panL">${left}</div><div class="panM">⚖️</div><div class="panR">${right}</div></div>`; }
 function tenFrame(n, n2 = 0) {
   let s = '<svg class="tf" viewBox="0 0 184 76" role="img" aria-label="ten frame">';
   for (let i = 0; i < 10; i++) {
@@ -1928,6 +1945,24 @@ const SKILLS = [
   { id: "k.compare", g: "K", d: "CC", name: "Which group has more or fewer", pre: ["k.count5"],
     learn: "Count both groups. The group with the bigger number has more. The smaller number has fewer.",
     gen(l) { const max = l === 0 ? 5 : 10, gap = l === 2 ? 1 : 2; let a, b; do { a = R(1, max); b = R(1, max); } while (Math.abs(a - b) < gap); const [t1, t2] = two(); const fewer = l === 2 && Math.random() < .5; const w = fewer ? "fewer" : "more"; const ans = (fewer ? a < b : a > b) ? t1 : t2; return { q: `Which has ${w}?`, vis: `<div class="cmp">${objs(a, t1[0])}${objs(b, t2[0])}</div>`, ans: `${ans[0]} ${ans[1]}`, choices: [`${t1[0]} ${t1[1]}`, `${t2[0]} ${t2[1]}`], explain: `There are ${a} ${t1[1]} and ${b} ${t2[1]}. ${ans[1][0].toUpperCase() + ans[1].slice(1)} have ${w}.` }; } },
+  { id: "k.ways", g: "K", d: "CC", name: "Same number, many ways", pre: ["k.numeral"],
+    learn: "A number stays the same number however you show it: dots, a ten frame, tally marks or the word. Count to check.",
+    gen(l) { const n = l === 0 ? R(1, 5) : R(3, 10), kinds = shuffle(["dots", "frame", "tally", "word"]).slice(0, 3), right = R(0, 2), keys = ["A", "B", "C"], pics = {};
+      const used = new Set([n]); kinds.forEach((kd, i) => { let v = n; if (i !== right) { do { v = n + pick([-2, -1, 1, 2]); } while (v < 1 || v > 10 || used.has(v)); used.add(v); } pics[keys[i]] = waysPic(kd, v); });
+      return { q: `Which one shows ${n}?`, say: `Which one shows ${n}? Count to check.`, vis: `<div class="bignum">${n}</div>`, ans: keys[right], choices: keys, choicePics: pics, explain: `${n} can be dots, a ten frame, tally marks or the word ${NUM_WORDS[n]}. It is still ${n}.` }; } },
+  { id: "k.hop", g: "K", d: "CC", name: "Number line hops", pre: ["k.next"],
+    learn: "On a number line, numbers go up by one each step. Hop to the right to count on. Count the hops, not the start.",
+    gen(l) { if (l < 2) { const a = R(0, 6), h = R(1, l === 0 ? 3 : 4), b = a + h; return { q: `The frog hops from ${a} to ${b}. How many hops?`, vis: hopLine(0, 10, a, b), ans: String(h), choices: numChoices(h, 3, 1, 6, 2), explain: `From ${a}, hop ${[...Array(h)].map((_, i) => a + i + 1).join(", ")}. That is ${h} hop${h > 1 ? "s" : ""}.` }; }
+      const a = R(0, 6), h = R(1, 4); return { q: `The frog is on ${a}. It hops ${h} forward. Where does it land?`, vis: hopLine(0, 10, a, null), ans: String(a + h), choices: numChoices(a + h, 3, 0, 10, 2), explain: `Start at ${a} and hop ${h}: ${[...Array(h)].map((_, i) => a + i + 1).join(", ")}. It lands on ${a + h}.` }; } },
+  { id: "k.jar", g: "K", d: "CC", name: "Guessing jar: about how many?", pre: ["k.count20"],
+    learn: "Look at the jar without counting each one. Is it about 10, about 20, or lots, like 50? Then check.",
+    gen(l) { const [e] = pick(THINGS), tgt = pick(l === 0 ? [10, 20] : [10, 20, 50]), n = tgt === 10 ? R(8, 12) : tgt === 20 ? R(17, 23) : R(44, 56);
+      return { q: "Look, don't count! About how many are in the jar?", vis: jarPic(n, e), ans: `about ${tgt}`, choices: ["about 10", "about 20", "about 50"], explain: `There are ${n}. That is about ${tgt}. Good guessers look for groups instead of counting one by one.` }; } },
+  { id: "k.balance", g: "K", d: "OA", name: "Pan balance: make it equal", pre: ["k.add5"],
+    learn: "A balance is level when both sides have the same amount. Count each side and make them equal.",
+    gen(l) { const [e] = pick(THINGS), max = l === 0 ? 5 : 10, a = R(1, max - 1), b = R(1, max - a);
+      if (l < 2) return { q: `${a} and ${b} on one side. How many on the other side to balance?`, say: `${a} and ${b}. How many on the other side to make it balance?`, vis: panPic(objs(a, e) + objs(b, e), '<b class="panq">?</b>'), ans: String(a + b), choices: numChoices(a + b, 3, 1, 10, 2), explain: `${a} and ${b} make ${a + b}, so ${a + b} on the other side makes it balance: ${a} + ${b} = ${a + b}.` };
+      const c = a + b; return { q: `${a} and how many more balance ${c}?`, vis: panPic(objs(a, e) + '<b class="panq">?</b>', objs(c, e)), ans: String(b), choices: numChoices(b, 3, 1, 9, 2), explain: `${a} and ${b} more make ${c}, so it balances: ${a} + ${b} = ${c}.` }; } },
   { id: "k.add5", g: "K", d: "OA", name: "Add within 5", pre: ["k.count5", "f.cwords", "f.dice", "f.addwords", "k.howmany"],
     learn: "Adding means putting groups together. Count all of them to find how many in all.",
     gen(l) { const a = R(1, 4), b = R(1, 5 - a); const [e] = pick(THINGS); return { q: `${a} + ${b} = ?`, say: `${a} plus ${b}. How many in all?`, vis: l < 2 ? eqv(objs(a, e), "+", objs(b, e)) : "", ans: String(a + b), explain: `${a} and ${b} more makes ${a + b}.` }; } },
@@ -2006,6 +2041,11 @@ const SKILLS = [
   { id: "1.place", g: "1", d: "NBT", name: "Tens and ones", pre: ["k.teens", "k.tens"],
     learn: "A long block is a ten. A small cube is a one. 3 tens and 4 ones make 34.",
     gen(l) { const t = R(1, 9), o = R(0, 9), n = 10 * t + o; if (l === 0) return { q: "What number do the blocks show?", vis: blocks(0, t, o), ans: String(n), explain: `${t} tens and ${o} ones make ${n}.` }; if (l === 1 || Math.random() < .5) return { q: `How many tens are in ${n}?`, ans: String(t), explain: `${n} is ${t} tens and ${o} ones.` }; return Math.random() < .5 ? { q: `${t} tens and ${o} ones = ?`, ans: String(n), explain: `${t * 10} + ${o} = ${n}.` } : { q: `How many ones are in ${n}?`, ans: String(o), explain: `${n} is ${t} tens and ${o} ones.` }; } },
+  { id: "1.within40", g: "1", d: "NBT", name: "Add and subtract within 40", pre: ["1.add20", "1.sub20", "1.place"],
+    learn: "Use tens and ones. Add or take away the ones first. If the ones make 10 or more, trade them for a ten.",
+    gen(l) { const plus = Math.random() < .55; let a, b;
+      if (plus) { do { a = R(20, 34); b = R(1, 9); } while (a + b > 40 || (l === 0 && a % 10 + b >= 10) || (l === 2 && a % 10 + b < 10)); return { q: `${a} + ${b} = ?`, ans: String(a + b), explain: `${a} is ${Math.floor(a / 10)} tens and ${a % 10} ones. Add ${b} ones: ${a + b}.` }; }
+      do { a = R(21, 40); b = R(1, 9); } while (a - b < 10 || (l === 0 && a % 10 < b) || (l === 2 && a % 10 >= b)); return { q: `${a} − ${b} = ?`, ans: String(a - b), explain: `${a} take away ${b} is ${a - b}.${a % 10 < b ? " Not enough ones, so break a ten into 10 ones first." : ""}` }; } },
   { id: "1.compare100", g: "1", d: "NBT", name: "Compare two-digit numbers", pre: ["1.place", "k.compnum"],
     learn: "Compare the tens first. If the tens are the same, compare the ones. The open side of < or > faces the bigger number.",
     gen(l) { let a = R(10, 99), b = R(10, 99); if (l === 2 && Math.random() < .2) b = a; while (a === b && l < 2) b = R(10, 99); if (l === 0) { while (a === b) b = R(10, 99); return { q: "Which number is bigger?", ans: String(Math.max(a, b)), choices: [String(a), String(b)], explain: `Compare tens first: ${Math.max(a, b)} is bigger.` }; } const ans = a < b ? "<" : a > b ? ">" : "="; return { q: `${a} ☐ ${b}`, say: `Which sign goes in the box? ${a}, blank, ${b}.`, ans, choices: ["<", ">", "="], explain: `${a} is ${ans === "<" ? "less than" : ans === ">" ? "greater than" : "equal to"} ${b}.` }; } },
@@ -4459,7 +4499,7 @@ function renderQ() {
   let ansHtml = "";
   if (!fb) {
     if (p.write) ansHtml = `${writeGuide(p.write, p.wmode)}<div class="row wbtns"><button class="btn alt" data-act="w-watch">▶ Watch</button><button class="btn alt" data-act="w-clear">Clear</button><button class="btn" data-act="w-done">✓ Done</button></div>`;
-    else if (p.choices) ansHtml = `<div class="choices">${p.choices.map((c, i) => `<button data-act="choose" data-v="${esc(c)}"${(p.wrongPicks || []).includes(String(c)) ? ' class="gm-wrong" disabled' : ""}>${esc(c)}${SYM[c] ? `<small>${SYM[c]}</small>` : ""}</button>`).join("")}</div>`;
+    else if (p.choices) ansHtml = `<div class="choices">${p.choices.map((c, i) => `<button data-act="choose" data-v="${esc(c)}"${(p.wrongPicks || []).includes(String(c)) ? ' class="gm-wrong" disabled' : ""}>${p.choicePics && p.choicePics[c] ? `<span class="cpic">${p.choicePics[c]}</span>` : esc(c)}${SYM[c] ? `<small>${SYM[c]}</small>` : ""}</button>`).join("")}</div>`;
     else if (fmOf(p, kidOf()) && !gmState(p).type) ansHtml = fmHTML(p);
     else if (gmBuildable(p, kidOf()) && !gmState(p).type) ansHtml = gmBuildHTML(p);
     else ansHtml = `<div class="disp" aria-live="polite">${esc(app.input).replace(/-/g, "−") || "&nbsp;"}</div>
@@ -4573,7 +4613,7 @@ function lsStepper(L) {
 function lsAnswerArea(C) {
   const p = C.p;
   if (C.done) return "";
-  if (p.lsChoices) return `<div class="choices">${p.lsChoices.map(c => `<button data-act="ls-pick" data-v="${esc(c)}"${C.wrong.includes(c) ? ' class="gm-wrong" disabled' : ""}${lsAllShown(C) && C.wrong.length && sameAns(c, p.ans) ? ' style="border-color:var(--good);box-shadow:0 0 0 3px var(--good)"' : ""}>${esc(c)}${SYM[c] ? `<small>${SYM[c]}</small>` : ""}</button>`).join("")}</div>`;
+  if (p.lsChoices) return `<div class="choices">${p.lsChoices.map(c => `<button data-act="ls-pick" data-v="${esc(c)}"${C.wrong.includes(c) ? ' class="gm-wrong" disabled' : ""}${lsAllShown(C) && C.wrong.length && sameAns(c, p.ans) ? ' style="border-color:var(--good);box-shadow:0 0 0 3px var(--good)"' : ""}>${p.choicePics && p.choicePics[c] ? `<span class="cpic">${p.choicePics[c]}</span>` : esc(c)}${SYM[c] ? `<small>${SYM[c]}</small>` : ""}</button>`).join("")}</div>`;
   return C.reveal ? `<p class="ls-check">Did you get <b>${esc(p.ans)}</b>?</p><div class="row"><button class="btn" data-act="ls-self" data-v="1">Yes, I got it</button><button class="btn alt" data-act="ls-self" data-v="0">Not yet</button></div>`
     : `<p class="muted">Work it out in your head or on paper, then check.</p><button class="btn" data-act="ls-show">Check my answer</button>`;
 }
