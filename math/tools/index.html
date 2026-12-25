@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Math Tools · Echo Ledge Homeschool</title>
+<style>
+:root{--ink:#1d2b36;--paper:#f4f8fa;--card:#fff;--line:#d6e2e8;--teal:#0e8a8a;--red:#e0533d;--yel:#f2b705;--blue:#3f7fd6;--green:#2e9e5b;--display:"Nunito","Trebuchet MS",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font-family:var(--display);color:var(--ink);background:var(--paper);display:flex;flex-direction:column;touch-action:manipulation}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--card);border-bottom:2px solid var(--line);flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0 8px 0 0}header a{font-weight:700;text-decoration:none;color:inherit;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.06)}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button,.bar button{font:700 .95rem var(--display);border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;cursor:pointer;color:inherit}
+nav button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#fff8e6;border-bottom:2px solid var(--line)}
+.bar .tot{margin-left:auto;font-size:1.3rem;font-weight:800}.bar label{font-weight:700;display:flex;gap:6px;align-items:center}
+#board{position:relative;flex:1;overflow:hidden;background-image:radial-gradient(#d6e2e8 1px,transparent 1px);background-size:22px 22px;min-height:420px}
+.pc{position:absolute;cursor:grab;user-select:none;touch-action:none}.pc.drag{cursor:grabbing;z-index:50;filter:drop-shadow(0 6px 6px rgba(0,0,0,.25))}
+.pc.sel{outline:3px solid #b388ff;outline-offset:2px;border-radius:6px}
+.ctr{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a7a,var(--red) 65%);box-shadow:0 2px 0 #9c2f1f}.ctr.y{background:radial-gradient(circle at 35% 35%,#ffe27a,var(--yel) 65%);box-shadow:0 2px 0 #a37a00}
+.unit{width:22px;height:22px;background:#f2b705;border:2px solid #a37a00;border-radius:3px}
+.rod{width:22px;height:220px;background:repeating-linear-gradient(#3f7fd6 0 20px,#23559c 20px 22px);border:2px solid #23559c;border-radius:3px}
+.flat{width:220px;height:220px;background:repeating-linear-gradient(90deg,transparent 0 20px,#1d6b3d 20px 22px),repeating-linear-gradient(#2e9e5b 0 20px,#1d6b3d 20px 22px);border:2px solid #1d6b3d;border-radius:3px}
+.disk{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;border:3px solid rgba(0,0,0,.25);font-size:.85rem}
+.d1{background:#f2a705;color:#3a2a00}.d10{background:var(--blue)}.d100{background:var(--green)}.d1000{background:#8b5cf6}
+.tf{position:absolute;display:grid;grid-template-columns:repeat(5,48px);grid-template-rows:repeat(2,48px);border:3px solid #33404d;background:#fff}.tf span{border:1.5px solid #9aa6b2}
+.pvcols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);pointer-events:none}.pvcols div{border-right:3px dashed #c3d0d8;padding-top:6px;text-align:center;font-weight:800;color:#5b6472}
+.fb{height:44px;border:2.5px solid #33404d;border-radius:6px;display:grid;place-items:center;font-weight:800}
+.trash{position:absolute;right:14px;bottom:14px;width:70px;height:70px;border-radius:18px;border:3px dashed #9aa6b2;display:grid;place-items:center;font-size:2rem;background:#fff;z-index:2}
+.trash.hot{border-color:var(--red);background:#fdeceb}
+.tray{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tray .src{display:flex;align-items:center;gap:6px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-weight:700}
+.tray .src .unit{width:16px;height:16px}.tray .src .rod{width:12px;height:60px;background:repeating-linear-gradient(#3f7fd6 0 5px,#23559c 5px 6px)}.tray .src .flat{width:40px;height:40px;background:#2e9e5b}
+.tray .src .disk{width:34px;height:34px;font-size:.65rem}.tray .src .ctr{width:26px;height:26px}
+#nl{position:absolute;left:30px;right:30px;top:50%;height:4px;background:#33404d}.tick{position:absolute;top:-10px;width:2px;height:24px;background:#33404d}.tick b{position:absolute;top:28px;left:50%;transform:translateX(-50%);font-size:1rem}
+.hop{position:absolute;border:3px solid var(--teal);border-bottom:0;border-radius:50% 50% 0 0/100% 100% 0 0}.hop i{position:absolute;top:-28px;left:50%;transform:translateX(-50%);font-style:normal;font-weight:800;color:var(--teal);background:#fff;border-radius:8px;padding:0 4px}
+.frog{position:absolute;font-size:2rem;transform:translate(-50%,-100%);cursor:grab;touch-action:none}
+.rek{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;gap:26px;padding:20px 26px;border:6px solid #8a5a2b;border-radius:14px;background:#fff}
+.rrow{position:relative;width:640px;height:40px}.rrow::before{content:"";position:absolute;left:0;right:0;top:18px;height:4px;background:#6b4a2a}
+.bead{position:absolute;top:0;width:30px;height:40px;border-radius:50%;cursor:pointer;transition:left .2s}.bead.r{background:radial-gradient(circle at 35% 35%,#ff9a8a,var(--red) 70%)}.bead.w{background:radial-gradient(circle at 35% 35%,#fff,#d9dee2 70%);border:1px solid #b0b8bf}
+.help{font-size:.9rem;color:#5b6472}
+@media (max-width:700px){.rrow{width:92vw}.flat{width:150px;height:150px}}
+</style>
+</head>
+<body>
+<header>
+  <a href="./" id="back">← Number Trail</a>
+  <h1>🧮 Math Tools</h1>
+  <nav id="tabs">
+    <button data-t="ctr">🔴 Counters</button><button data-t="b10">🟦 Base-ten blocks</button><button data-t="pv">🟢 Place value disks</button>
+    <button data-t="nl">🐸 Number line</button><button data-t="fr">🍫 Fraction bars</button><button data-t="rek">🧮 Bead rack</button>
+  </nav>
+</header>
+<div class="bar" id="bar"></div>
+<div id="board"></div>
+<script>
+/* Virtual manipulatives for free play and for a grown-up's lessons. Nothing is graded or saved. */
+const $ = s => document.querySelector(s), board = $("#board"), bar = $("#bar");
+const Q = new URLSearchParams(location.search); if (Q.get("back")) $("#back").href = Q.get("back");
+let T = "ctr", showTot = true, sel = new Set();
+const say = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = .95; speechSynthesis.speak(u); } catch (e) {} };
+
+/* ---------- dragging ---------- */
+function makeDraggable(el, onDrop) {
+  let sx, sy, ox, oy, moved = false;
+  el.addEventListener("pointerdown", e => { if (e.button > 0) return; e.preventDefault(); el.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; ox = el.offsetLeft; oy = el.offsetTop; moved = false; el.classList.add("drag"); });
+  el.addEventListener("pointermove", e => { if (!el.classList.contains("drag")) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+    const mv = sel.has(el) && sel.size > 1 ? [...sel] : [el]; mv.forEach(m => { if (m === el) { m.style.left = ox + dx + "px"; m.style.top = oy + dy + "px"; } });
+    if (mv.length > 1) { mv.forEach(m => { if (m !== el) { m.style.left = (+m.dataset.ox) + dx + "px"; m.style.top = (+m.dataset.oy) + dy + "px"; } }); }
+    $(".trash") && $(".trash").classList.toggle("hot", overTrash(e)); });
+  el.addEventListener("pointerdown", () => { [...sel].forEach(m => { m.dataset.ox = m.offsetLeft; m.dataset.oy = m.offsetTop; }); });
+  el.addEventListener("pointerup", e => { el.classList.remove("drag"); const tr = overTrash(e); $(".trash") && $(".trash").classList.remove("hot");
+    if (tr) { (sel.has(el) ? [...sel] : [el]).forEach(m => { sel.delete(m); m.remove(); }); update(); return; }
+    if (!moved) { el.dispatchEvent(new CustomEvent("tap")); } else if (onDrop) onDrop(el); update(); });
+}
+function overTrash(e) { const t = $(".trash"); if (!t) return false; const r = t.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; }
+function piece(cls, x, y, data) { const el = document.createElement("div"); el.className = "pc " + cls; el.style.left = x + "px"; el.style.top = y + "px"; Object.assign(el.dataset, data || {}); board.appendChild(el); return el; }
+const spot = () => ({ x: 40 + Math.random() * Math.max(60, board.clientWidth - 320), y: 30 + Math.random() * Math.max(60, board.clientHeight - 300) });
+function trash() { const t = document.createElement("div"); t.className = "trash"; t.textContent = "🗑️"; t.title = "Drag here to remove"; board.appendChild(t); }
+function toggleSel(el) { if (sel.has(el)) { sel.delete(el); el.classList.remove("sel"); } else { sel.add(el); el.classList.add("sel"); } update(); }
+function clearSel() { sel.forEach(m => m.classList.remove("sel")); sel.clear(); }
+
+/* ---------- tools ---------- */
+const TOOLS = {
+  ctr: { help: "Tap the tray to add counters. Tap a counter to flip it red ↔ yellow. Drag them into the ten frames.",
+    setup() { bar.innerHTML = `<div class="tray"><span class="src" data-add="r"><span class="ctr"></span>+ red</span><span class="src" data-add="y"><span class="ctr y"></span>+ yellow</span>
+      <label><input type="checkbox" id="tf2"> Two ten frames</label><button id="fill10">Fill 10</button><button id="clr">Clear</button></div>${totHTML()}`;
+      drawTF(false); $("#tf2").onchange = e => drawTF(e.target.checked);
+      bar.querySelectorAll("[data-add]").forEach(b => b.onclick = () => addCtr(b.dataset.add));
+      $("#fill10").onclick = () => { const f = board.querySelector(".tf"); if (!f) return; const r = f.getBoundingClientRect(), br = board.getBoundingClientRect(); for (let i = 0; i < 10; i++) addCtr("r", r.left - br.left + 3 + (i % 5) * 48 + 4, r.top - br.top + 3 + Math.floor(i / 5) * 48 + 4); };
+      $("#clr").onclick = () => { board.querySelectorAll(".ctr").forEach(x => x.remove()); update(); }; },
+    total() { const r = board.querySelectorAll(".ctr:not(.y)").length, y = board.querySelectorAll(".ctr.y").length; return r + y ? `${r} red + ${y} yellow = <b>${r + y}</b>` : "0"; } },
+  b10: { help: "Add ones, tens and hundreds. Tap pieces to select them, then trade 10 ones for a ten, or break a ten into ones.",
+    setup() { bar.innerHTML = `<div class="tray"><span class="src" data-add="unit"><span class="unit"></span>+ one</span><span class="src" data-add="rod"><span class="rod"></span>+ ten</span><span class="src" data-add="flat"><span class="flat"></span>+ hundred</span>
+      <button id="trade">🔁 10 selected → 1 bigger</button><button id="brk">🔨 Break selected</button><button id="clr">Clear</button></div>${totHTML()}`;
+      bar.querySelectorAll("[data-add]").forEach(b => b.onclick = () => addBlock(b.dataset.add));
+      $("#trade").onclick = () => tradeUp(["unit", "rod", "flat"], addBlock); $("#brk").onclick = () => breakDown(["unit", "rod", "flat"], addBlock);
+      $("#clr").onclick = () => { board.querySelectorAll(".unit,.rod,.flat").forEach(x => x.remove()); clearSel(); update(); }; },
+    total() { const u = board.querySelectorAll(".pc.unit").length, t = board.querySelectorAll(".pc.rod").length, h = board.querySelectorAll(".pc.flat").length; return `${h} hundreds, ${t} tens, ${u} ones = <b>${(100 * h + 10 * t + u).toLocaleString()}</b>`; } },
+  pv: { help: "Add disks to each column. Select 10 of the same disk to trade for one bigger disk, or break one into 10 smaller.",
+    setup() { bar.innerHTML = `<div class="tray">${[1000, 100, 10, 1].map(v => `<span class="src" data-add="${v}"><span class="disk d${v}">${v}</span>+ ${v}</span>`).join("")}
+      <button id="trade">🔁 10 selected → 1 bigger</button><button id="brk">🔨 Break selected</button><button id="clr">Clear</button></div>${totHTML()}`;
+      const c = document.createElement("div"); c.className = "pvcols"; c.innerHTML = ["thousands", "hundreds", "tens", "ones"].map(n => `<div>${n}</div>`).join(""); board.appendChild(c);
+      bar.querySelectorAll("[data-add]").forEach(b => b.onclick = () => addDisk(+b.dataset.add));
+      $("#trade").onclick = () => tradeUp(["1", "10", "100", "1000"], (k, x, y) => addDisk(+k, x, y), true); $("#brk").onclick = () => breakDown(["1", "10", "100", "1000"], (k, x, y) => addDisk(+k, x, y), true);
+      $("#clr").onclick = () => { board.querySelectorAll(".disk").forEach(x => x.remove()); clearSel(); update(); }; },
+    total() { let s = 0; board.querySelectorAll(".pc.disk").forEach(d => s += +d.dataset.v); return `<b>${s.toLocaleString()}</b>`; } },
+  nl: { help: "Pick a range. Tap two numbers to draw a hop between them. Drag the frog.",
+    setup() { bar.innerHTML = `<div class="tray"><label>From <input id="lo" type="number" value="0" style="width:70px"></label><label>to <input id="hi" type="number" value="20" style="width:70px"></label><label>by <select id="st"><option>1</option><option>2</option><option>5</option><option>10</option><option>100</option></select></label>
+      <button id="draw">Draw</button><button id="clrh">Clear hops</button></div><span class="tot help" id="nlmsg">Tap a number to start a hop.</span>`;
+      $("#draw").onclick = drawNL; $("#clrh").onclick = () => { board.querySelectorAll(".hop").forEach(h => h.remove()); NL.first = null; }; drawNL(); },
+    total() { return ""; } },
+  fr: { help: "Drag fraction bars to line them up. Which are the same length? Which is longer?",
+    setup() { bar.innerHTML = `<div class="tray">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(d => `<span class="src" data-add="${d}">${d === 1 ? "1 whole" : "1/" + d}</span>`).join("")}<button id="wall">Fraction wall</button><button id="clr">Clear</button></div>${totHTML()}`;
+      bar.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const p = spot(); addFrac(+b.dataset.add, p.x, p.y); });
+      $("#wall").onclick = () => { board.querySelectorAll(".fb").forEach(x => x.remove()); [1, 2, 3, 4, 6, 8, 12].forEach((d, r) => { for (let i = 0; i < d; i++) addFrac(d, 30 + i * fw(d), 20 + r * 52); }); };
+      $("#clr").onclick = () => { board.querySelectorAll(".fb").forEach(x => x.remove()); update(); }; },
+    total() { const n = board.querySelectorAll(".pc.sel.fb"); if (!n.length) return "Tap bars to add them up"; let num = 0, den = 1; n.forEach(b => { const d = +b.dataset.d; num = num * d + den; den = den * d; const g = gcd(num, den); num /= g; den /= g; }); return `Selected: <b>${den === 1 ? num : num + "/" + den}</b>`; } },
+  rek: { help: "Tap a bead to slide it (and the beads before it) to the left. 5 red and 5 white on each row: see groups of 5 and 10.",
+    setup() { bar.innerHTML = `<div class="tray"><button id="rz">Reset</button></div>${totHTML()}`; drawRek(); $("#rz").onclick = drawRek; },
+    total() { return `<b>${REK.reduce((a, b) => a + b, 0)}</b> moved over`; } }
+};
+const totHTML = () => `<label style="margin-left:auto"><input type="checkbox" id="showtot"${showTot ? " checked" : ""}> Show total</label><span class="tot" id="tot"></span>`;
+function update() { const t = $("#tot"); if (t) t.innerHTML = showTot ? TOOLS[T].total() : "?"; }
+function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+
+/* counters */
+function drawTF(two) { board.querySelectorAll(".tf").forEach(x => x.remove()); for (let i = 0; i < (two ? 2 : 1); i++) { const f = document.createElement("div"); f.className = "tf"; f.style.left = "40px"; f.style.top = 30 + i * 120 + "px"; f.innerHTML = "<span></span>".repeat(10); board.insertBefore(f, board.firstChild); } }
+function addCtr(c, x, y) { const p = x == null ? spot() : { x, y }; const el = piece("ctr" + (c === "y" ? " y" : ""), p.x, p.y); makeDraggable(el, snapTF); el.addEventListener("tap", () => { el.classList.toggle("y"); update(); }); update(); return el; }
+function snapTF(el) { const br = board.getBoundingClientRect(), cx = el.getBoundingClientRect().left + 20, cy = el.getBoundingClientRect().top + 20;
+  board.querySelectorAll(".tf span").forEach(s => { const r = s.getBoundingClientRect(); if (cx > r.left && cx < r.right && cy > r.top && cy < r.bottom) { el.style.left = r.left - br.left + 3 + "px"; el.style.top = r.top - br.top + 3 + "px"; } }); }
+/* blocks and disks */
+function addBlock(k, x, y) { const p = x == null ? spot() : { x, y }; const el = piece(k, p.x, p.y, { k }); makeDraggable(el); el.addEventListener("tap", () => toggleSel(el)); update(); return el; }
+function addDisk(v, x, y) { const cols = { 1000: 0, 100: 1, 10: 2, 1: 3 }, w = board.clientWidth / 4; const p = x == null ? { x: cols[v] * w + 20 + Math.random() * (w - 80), y: 40 + Math.random() * (board.clientHeight - 140) } : { x, y };
+  const el = piece("disk d" + v, p.x, p.y, { v, k: String(v) }); el.textContent = v; makeDraggable(el); el.addEventListener("tap", () => toggleSel(el)); update(); return el; }
+function tradeUp(order, add, isDisk) { const s = [...sel]; if (s.length !== 10 || !s.every(m => m.dataset.k === s[0].dataset.k)) { say("Select exactly 10 of the same piece."); flash("Select exactly 10 of the same piece."); return; }
+  const i = order.indexOf(s[0].dataset.k); if (i < 0 || i === order.length - 1) return; const x = s[0].offsetLeft, y = s[0].offsetTop; s.forEach(m => m.remove()); clearSel(); add(order[i + 1], isDisk ? undefined : x, isDisk ? undefined : y); say("Ten make one!"); update(); }
+function breakDown(order, add, isDisk) { const s = [...sel]; if (s.length !== 1) { flash("Select one piece to break."); return; } const i = order.indexOf(s[0].dataset.k); if (i <= 0) return;
+  const x = s[0].offsetLeft, y = s[0].offsetTop; s[0].remove(); clearSel(); for (let n = 0; n < 10; n++) add(order[i - 1], isDisk ? undefined : x + (n % 5) * 28, isDisk ? undefined : y + Math.floor(n / 5) * 28); say("One makes ten!"); update(); }
+function flash(t) { const m = document.createElement("div"); m.textContent = t; m.style.cssText = "position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#33404d;color:#fff;padding:8px 14px;border-radius:12px;z-index:60;font-weight:700"; board.appendChild(m); setTimeout(() => m.remove(), 1800); }
+/* number line */
+const NL = { first: null };
+function drawNL() { board.querySelectorAll("#nl,.frog,.hop").forEach(x => x.remove()); const lo = +$("#lo").value || 0, st = +$("#st").value || 1; let hi = +$("#hi").value; if (!(hi > lo)) hi = lo + 10 * st; if ((hi - lo) / st > 40) hi = lo + 40 * st;
+  const line = document.createElement("div"); line.id = "nl"; board.appendChild(line); const W = line.clientWidth, n = Math.round((hi - lo) / st);
+  for (let i = 0; i <= n; i++) { const v = lo + i * st, t = document.createElement("div"); t.className = "tick"; t.style.left = (W * i / n) + "px"; t.innerHTML = `<b>${v}</b>`; t.dataset.v = v; t.style.cursor = "pointer";
+    t.onclick = () => { if (NL.first == null) { NL.first = t; t.querySelector("b").style.color = "var(--teal)"; $("#nlmsg").textContent = `From ${v}… tap where to hop to.`; } else { hop(NL.first, t); NL.first.querySelector("b").style.color = ""; NL.first = null; } }; line.appendChild(t); }
+  const f = document.createElement("div"); f.className = "frog"; f.textContent = "🐸"; f.style.left = line.offsetLeft + "px"; f.style.top = line.offsetTop + "px"; board.appendChild(f);
+  makeFrog(f, line); }
+function hop(a, b) { const line = $("#nl"), x1 = a.offsetLeft, x2 = b.offsetLeft, d = +b.dataset.v - +a.dataset.v; if (!d) return; const h = document.createElement("div"); h.className = "hop";
+  const w = Math.abs(x2 - x1); h.style.left = line.offsetLeft + Math.min(x1, x2) + "px"; h.style.width = w + "px"; h.style.height = Math.min(120, 20 + w / 3) + "px"; h.style.top = line.offsetTop - Math.min(120, 20 + w / 3) + "px";
+  h.innerHTML = `<i>${d > 0 ? "+" : "−"}${Math.abs(d)}</i>`; board.appendChild(h); $("#nlmsg").textContent = `${a.dataset.v} ${d > 0 ? "+" : "−"} ${Math.abs(d)} = ${b.dataset.v}`; say(`${a.dataset.v} ${d > 0 ? "plus" : "minus"} ${Math.abs(d)} is ${b.dataset.v}`); }
+function makeFrog(f, line) { let on = false; f.onpointerdown = e => { on = true; f.setPointerCapture(e.pointerId); }; f.onpointermove = e => { if (!on) return; const br = board.getBoundingClientRect(); f.style.left = Math.max(line.offsetLeft, Math.min(line.offsetLeft + line.clientWidth, e.clientX - br.left)) + "px"; };
+  f.onpointerup = () => { on = false; let best = null, bd = 1e9; line.querySelectorAll(".tick").forEach(t => { const d = Math.abs(line.offsetLeft + t.offsetLeft - f.offsetLeft); if (d < bd) { bd = d; best = t; } }); if (best) { f.style.left = line.offsetLeft + best.offsetLeft + "px"; say(best.dataset.v); } }; }
+/* fraction bars */
+const fw = d => Math.floor(Math.min(720, board.clientWidth - 80) / d);
+const FCOL = { 1: "#e0533d", 2: "#f59e0b", 3: "#eab308", 4: "#22a35a", 5: "#14b8a6", 6: "#0ea5e9", 8: "#6366f1", 10: "#a855f7", 12: "#ec4899" };
+function addFrac(d, x, y) { const el = piece("fb", x, y, { d }); el.style.width = fw(d) + "px"; el.style.background = FCOL[d]; el.style.color = d === 3 || d === 2 ? "#3a2a00" : "#fff"; el.textContent = d === 1 ? "1" : "1/" + d; makeDraggable(el); el.addEventListener("tap", () => toggleSel(el)); update(); return el; }
+/* bead rack (rekenrek): 2 rows of 10 */
+let REK = [0, 0];
+function drawRek() { board.querySelectorAll(".rek").forEach(x => x.remove()); REK = [0, 0]; const r = document.createElement("div"); r.className = "rek"; board.appendChild(r);
+  for (let row = 0; row < 2; row++) { const rr = document.createElement("div"); rr.className = "rrow"; r.appendChild(rr);
+    for (let i = 0; i < 10; i++) { const b = document.createElement("div"); b.className = "bead " + (i < 5 ? "r" : "w"); b.dataset.i = i; rr.appendChild(b); b.onclick = () => { REK[row] = REK[row] > i ? i : i + 1; placeBeads(rr, REK[row]); update(); say(String(REK[0] + REK[1])); }; }
+    placeBeads(rr, 0); } update(); }
+function placeBeads(rr, moved) { const W = rr.clientWidth; rr.querySelectorAll(".bead").forEach((b, i) => { b.style.left = (i < moved ? i * 31 : W - (10 - i) * 31) + "px"; }); }
+
+/* ---------- tabs ---------- */
+function open(t) { T = t; clearSel(); board.innerHTML = ""; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); TOOLS[t].setup();
+  if (t !== "nl" && t !== "rek") trash(); const h = document.createElement("div"); h.className = "help"; h.style.cssText = "position:absolute;left:14px;bottom:10px;max-width:60%"; h.textContent = TOOLS[t].help; board.appendChild(h);
+  const st = $("#showtot"); if (st) st.onchange = e => { showTot = e.target.checked; update(); }; update(); try { localStorage.setItem("mt-tab", t); } catch (e) {} }
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => open(b.dataset.t));
+let first = "ctr"; try { first = localStorage.getItem("mt-tab") || "ctr"; } catch (e) {} if (!TOOLS[first]) first = "ctr"; open(first);
+addEventListener("resize", () => { if (T === "nl") drawNL(); if (T === "rek") document.querySelectorAll(".rrow").forEach((rr, i) => placeBeads(rr, REK[i])); });
+</script>
+</body>
+</html>
