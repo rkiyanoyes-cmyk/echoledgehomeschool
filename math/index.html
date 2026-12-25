@@ -474,6 +474,19 @@ details.panel .pbody { padding: 0 18px 18px; }
 .gm-bubble::before{content:"";position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:color-mix(in srgb,var(--kc) 35%,transparent)}
 .gm-bubble .qtext{margin:0;max-width:none}
 .gm-build{display:grid;gap:12px;justify-items:center;width:100%}
+.fm-rebuild{margin:0;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--star) 22%,var(--paper));font-weight:800}
+.pvwrap{display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap;width:100%}
+.pvchart{display:grid;grid-template-columns:repeat(3,minmax(92px,1fr));border:2px solid var(--line);border-radius:14px;overflow:hidden;min-width:min(100%,330px);max-width:520px;flex:1}
+.pvc{display:grid;grid-template-rows:auto 1fr auto;border-right:2px solid var(--line);min-height:190px}.pvc:last-child{border-right:0}
+.pvh{font-weight:800;text-align:center;padding:4px;background:var(--paper);font-size:.9rem}.pvds{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;justify-content:center;padding:8px}
+.pvbtns{display:grid;gap:6px;padding:6px}.pvbtn{padding:6px 8px;font-size:.85rem}
+.pvd{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font:800 .72rem/1 var(--display);color:#fff;border:2px solid rgba(0,0,0,.25);cursor:pointer;user-select:none}
+.pvd.h{background:#2e9e5b}.pvd.t{background:#3f7fd6}.pvd.o{background:#f2a705;color:#3a2a00}.pvd.add{box-shadow:0 0 0 3px #fff,0 0 0 5px #b388ff}.pvd.new{animation:gmPop .4s}
+.pvd.fm-x{opacity:.25;filter:grayscale(1)}.pvbtn .pvd{width:24px;height:24px;font-size:.6rem}
+.cw{font:700 1.7rem/1.15 ui-monospace,Menlo,Consolas,monospace;padding:8px 14px;border:2px dashed var(--line);border-radius:12px;background:var(--paper)}
+.cw-r{display:flex;justify-content:flex-end}.cw-d,.cw-op{display:inline-block;width:1.1em;text-align:center;position:relative}.cw-top{font-size:.95rem;min-height:1.1em}
+.cw-c{color:#e0533d}.cw-line{border-bottom:3px solid currentColor}.cw-x{text-decoration:line-through;text-decoration-color:#e0533d;text-decoration-thickness:3px;opacity:.6}.cw-a{color:#2e9e5b}
+
 .gm-ctr.fm-b{background:radial-gradient(circle at 35% 35%,#8ab8ff,#3f7fd6 65%);box-shadow:0 2px 0 #23559c}.fm-fixed{cursor:default}.gm-ctr.fm-x,.gm-rod.fm-x,.gm-cube.fm-x{opacity:.28;filter:grayscale(1);position:relative}
 .gm-cell .gm-ctr.fm-x::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#33404d;font-weight:800;font-size:1.3rem;opacity:1}
 .gm-rod.fm-fixed{background:#e0533d;border-color:#a8321f}.gm-rod.fm-fixed i{border-color:#ffb3a6}.gm-cube.fm-fixed{background:#ff8a7a;border-color:#a8321f}
@@ -3099,7 +3112,7 @@ function gmWatchHTML(p) { const m = String(p.q || "").replace(/−/g, "-").match
 
 /* ---------- streaks, flying stars, buddy reactions ---------- */
 function gmAfterAnswer(ok, k, S) { if (!S) return;
-  gmSfx(ok ? "ok" : "no"); if (ok) gmConfetti(S.combo >= 5 ? 40 : 16);
+  gmSfx(ok ? "ok" : "no"); if (ok && !(app.prob && app.prob.rush)) gmConfetti(S.combo >= 5 ? 40 : 16);
   if (ok) { const star = document.querySelector(".starcount"), q = document.querySelector(".qcard"); if (star && q) { const r1 = q.getBoundingClientRect(), r2 = star.getBoundingClientRect();
       const f = document.createElement("div"); f.className = "gm-fly"; f.textContent = "⭐"; f.style.left = (r1.left + r1.width / 2) + "px"; f.style.top = (r1.top + 80) + "px"; document.body.appendChild(f);
       requestAnimationFrame(() => { f.style.transform = `translate(${r2.left - r1.left - r1.width / 2 + 10}px, ${r2.top - r1.top - 80}px) scale(.6)`; f.style.opacity = ".3"; });
@@ -4243,12 +4256,14 @@ function fmOf(p, k) {
   const top = f.op === "+" ? f.a + f.b : f.op === "-" ? f.a : f.c;
   if (top <= 20 && top >= 1) f.kind = "ctr";
   else if (top <= 120 && String(k.grade) !== "K") f.kind = "blk";
+  else if (top <= 999 && f.op !== "?" && String(k.grade) !== "K") f.kind = "pv";
   else return null;
+  if (f.kind === "pv") { pvMake(f); p.fm = f; return f; }
   if (f.kind === "ctr") Object.assign(f, { n: 0, x: [] });
   else { const [, t, o] = pv(f.a); Object.assign(f, { R: t, O: o, cr: [], co: [], addT: 0, addO: 0 }); }
   p.fm = f; return f;
 }
-const fmVal = f => f.kind === "ctr" ? (f.op === "-" ? f.a - f.x.length : f.op === "+" ? f.a + f.n : f.n)
+const fmVal = f => f.kind === "pv" ? pvValue(f) : f.kind === "ctr" ? (f.op === "-" ? f.a - f.x.length : f.op === "+" ? f.a + f.n : f.n)
   : f.op === "-" ? (f.R - f.cr.length) * 10 + (f.O - f.co.length) : (f.R + f.addT) * 10 + f.O + f.addO;
 function fmHint(f) {
   if (f.kind === "ctr") return f.op === "+" ? `There are ${f.a} red counters. Add ${f.b} blue ones, then count them all.`
@@ -4259,10 +4274,11 @@ function fmHint(f) {
 }
 function fmHTML(p) {
   const f = p.fm;
-  return `<div class="gm-build" id="fmb">${fmInner(f)}</div>
+  return `${p.rebuild ? `<p class="fm-rebuild">🔁 Your turn! Build this one yourself, the way we just did it.</p>` : ""}<div class="gm-build" id="fmb">${fmInner(f)}</div>
     <div class="row"><button class="btn" data-act="gm-fmdone">✓ Check</button><button class="ghost" data-act="gm-type">🔢 Type it instead</button></div>`;
 }
 function fmInner(f) {
+  if (f.kind === "pv") return pvInner(f);
   const tip = `<p class="small muted" style="margin:0">${esc(fmHint(f))}</p>`;
   if (f.kind === "ctr") {
     const tot = f.op === "-" ? f.a : f.a + f.n, nF = Math.max(f.op === "-" ? f.a : (f.op === "+" ? f.a + f.b : f.c), tot) > 10 ? 2 : 1;
@@ -4291,10 +4307,11 @@ function fmInner(f) {
       <button class="gm-bin" data-act="gm-fmaddo"><span class="gm-cube"></span><b>+ one</b></button>
       ${n1 >= 10 ? `<button class="gm-bin fm-trade" data-act="gm-fmtrade">🔁 <b>Trade 10 ones for a ten</b></button>` : ""}</div>`;
   }
-  return `${tip}<div class="gm-mat"><div class="gm-tens">${tens}</div><div class="gm-ones">${ones}</div></div>${bins}`;
+  return `${tip}<div class="pvwrap"><div class="gm-mat"><div class="gm-tens">${tens}</div><div class="gm-ones">${ones}</div></div>${colWritten(f)}</div>${bins}`;
 }
 function fmAct(act, b) {
   const p = app.prob, f = p && p.fm; if (!f || app.fb) return false;
+  if (f.kind === "pv") return pvAct(act, b);
   const i = b && b.dataset.i != null ? +b.dataset.i : -1, tog = (arr, v) => { const j = arr.indexOf(v); if (j >= 0) arr.splice(j, 1); else arr.push(v); };
   f.last = false; f.broke = false;
   if (act === "gm-fmadd") { const max = (f.op === "+" ? 20 : f.c) - f.a; if (f.n < Math.max(max, 20 - f.a) && f.a + f.n < 20) { f.n++; f.last = true; gmSfx("pop"); } }
@@ -4302,15 +4319,81 @@ function fmAct(act, b) {
   else if (act === "gm-fmx") { if (i >= 0) { tog(f.x, i); gmSfx(f.x.includes(i) ? "pop" : "tap"); } }
   else if (act === "gm-fmxr") { tog(f.cr, i); gmSfx("tap"); }
   else if (act === "gm-fmxo") { tog(f.co, i); gmSfx("tap"); }
-  else if (act === "gm-fmbreak") { const free = [...Array(f.R).keys()].filter(j => !f.cr.includes(j)); if (free.length) { const j = free[free.length - 1]; f.cr = f.cr.filter(x => x !== j).map(x => x > j ? x - 1 : x); f.R--; f.O += 10; f.broke = true; gmSfx("chest"); if (kidOf().readAloud) speak("One ten is now ten ones!"); } }
+  else if (act === "gm-fmbreak") { const free = [...Array(f.R).keys()].filter(j => !f.cr.includes(j)); if (free.length) { f.brk = (f.brk || 0) + 1; const j = free[free.length - 1]; f.cr = f.cr.filter(x => x !== j).map(x => x > j ? x - 1 : x); f.R--; f.O += 10; f.broke = true; gmSfx("chest"); if (kidOf().readAloud) speak("One ten is now ten ones!"); } }
   else if (act === "gm-fmaddt") { if (f.R + f.addT < 12) { f.addT++; gmSfx("pop"); } }
   else if (act === "gm-fmaddo") { if (f.O + f.addO < 19) { f.addO++; gmSfx("pop"); } }
   else if (act === "gm-fmdelt") { if (f.addT) { f.addT--; gmSfx("tap"); } }
   else if (act === "gm-fmdelo") { if (f.addO) { f.addO--; gmSfx("tap"); } }
-  else if (act === "gm-fmtrade") { if (f.O + f.addO >= 10) { let take = 10; const fromAdd = Math.min(f.addO, take); f.addO -= fromAdd; take -= fromAdd; f.O -= take; f.addT++; gmSfx("chest"); if (kidOf().readAloud) speak("Ten ones make one ten!"); } }
+  else if (act === "gm-fmtrade") { if (f.O + f.addO >= 10) { f.tr = (f.tr || 0) + 1; let take = 10; const fromAdd = Math.min(f.addO, take); f.addO -= fromAdd; take -= fromAdd; f.O -= take; f.addT++; gmSfx("chest"); if (kidOf().readAloud) speak("Ten ones make one ten!"); } }
   else if (act === "gm-fmdone") { app.input = String(fmVal(f)); gmTry(app.input); return true; }
   else return false;
   const el = document.getElementById("fmb"); if (el) el.innerHTML = fmInner(f); return true;
+}
+
+/* ===== PLACE VALUE DISKS (to 1000) + WRITTEN COLUMN BESIDE THE MODEL =====
+   Three-digit + and − (and two-digit past 120) use a place value chart with 100, 10 and 1 disks.
+   Adding: the first number is on the chart; he adds the second, and trades 10 ones for a ten or 10 tens for a hundred.
+   Taking away: he taps disks to take them away, and breaks a hundred into 10 tens or a ten into 10 ones when he needs to.
+   Beside the chart, the written column problem shows every trade as he makes it (the little 1 you carry,
+   the crossed-out digit when you borrow), so he sees why the written method works. The rods-and-cubes mat gets it too. */
+function pvMake(f) {
+  const [h, t, o] = pv(f.a), mk = (n, c) => [...Array(n)].map(() => ({ c }));
+  Object.assign(f, { H: mk(h, "f"), T: mk(t, "f"), O: mk(o, "f"), c1: 0, c2: 0, b1: 0, b2: 0 });
+}
+const pvCol = (f, k) => k === 0 ? f.H : k === 1 ? f.T : f.O;
+const pvLive = a => a.filter(d => !d.x).length;
+const pvValue = f => 100 * pvLive(f.H) + 10 * pvLive(f.T) + pvLive(f.O);
+function pvHint(f) {
+  const [bh, bt, bo] = pv(f.b), parts = [bh && `${bh} hundred${bh > 1 ? "s" : ""}`, bt && `${bt} ten${bt > 1 ? "s" : ""}`, bo && `${bo} one${bo > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+  return f.op === "+" ? `This is ${f.a}. Add ${parts}. 10 ones? Trade them for a ten. 10 tens? Trade them for a hundred.`
+    : `This is ${f.a}. Take away ${parts}. Not enough ones or tens? Break a bigger disk.`;
+}
+function pvInner(f) {
+  const lab = ["100", "10", "1"], cls = ["h", "t", "o"], name = ["hundreds", "tens", "ones"];
+  const cols = [0, 1, 2].map(k => { const arr = pvCol(f, k);
+    const disks = arr.map((d, i) => `<span class="pvd ${cls[k]}${d.c === "a" ? " add" : ""}${f.fresh && f.fresh.k === k && i >= arr.length - f.fresh.n ? " new" : ""}${d.x ? " fm-x" : ""}"${f.op === "-" ? ` data-act="gm-pvx" data-k="${k}" data-i="${i}"` : d.c === "a" ? ` data-act="gm-pvdel" data-k="${k}" data-i="${i}"` : ""}>${lab[k]}</span>`).join("");
+    let btn = "";
+    if (f.op === "+") { btn = `<button class="gm-bin pvbtn" data-act="gm-pvadd" data-k="${k}"><span class="pvd ${cls[k]}">${lab[k]}</span><b>+ ${lab[k]}</b></button>`;
+      if (k > 0 && pvLive(arr) >= 10) btn += `<button class="gm-bin fm-trade pvbtn" data-act="gm-pvtrade" data-k="${k}">🔁 <b>10 ${name[k]} → 1 ${k === 2 ? "ten" : "hundred"}</b></button>`; }
+    else if (k < 2 && pvLive(arr) > 0) btn = `<button class="gm-bin pvbtn" data-act="gm-pvbreak" data-k="${k}">🔨 <b>Break a ${k === 0 ? "hundred" : "ten"}</b></button>`;
+    return `<div class="pvc"><div class="pvh">${name[k]}</div><div class="pvds">${disks || "&nbsp;"}</div><div class="pvbtns">${btn}</div></div>`; }).join("");
+  return `<p class="small muted" style="margin:0">${esc(pvHint(f))}</p><div class="pvwrap"><div class="pvchart">${cols}</div>${colWritten(f)}</div>
+    <p class="fm-count">${f.op === "-" && (f.H.concat(f.T, f.O).some(d => d.x)) ? `Taken away: <b>${100 * f.H.filter(d => d.x).length + 10 * f.T.filter(d => d.x).length + f.O.filter(d => d.x).length}</b>` : "&nbsp;"}</p>`;
+}
+function pvAct(act, b) {
+  const p = app.prob, f = p && p.fm; if (!f || f.kind !== "pv" || app.fb) return false;
+  const k = b && b.dataset.k != null ? +b.dataset.k : -1, i = b && b.dataset.i != null ? +b.dataset.i : -1, arr = k >= 0 ? pvCol(f, k) : null;
+  f.fresh = null;
+  if (act === "gm-pvadd") { if (arr.length < 19) { arr.push({ c: "a" }); gmSfx("pop"); } }
+  else if (act === "gm-pvdel") { if (arr[i] && arr[i].c === "a") { arr.splice(i, 1); gmSfx("tap"); } }
+  else if (act === "gm-pvx") { if (arr[i]) { arr[i].x = !arr[i].x; gmSfx(arr[i].x ? "pop" : "tap"); } }
+  else if (act === "gm-pvtrade") { if (k > 0 && pvLive(arr) >= 10) { let n = 10; for (const pref of ["a", "t", "f"]) for (let j = arr.length - 1; j >= 0 && n; j--) if (arr[j].c === pref) { arr.splice(j, 1); n--; }
+      pvCol(f, k - 1).push({ c: "t" }); f.fresh = { k: k - 1, n: 1 }; if (k === 2) f.c1++; else f.c2++; gmSfx("chest"); if (kidOf().readAloud) speak(k === 2 ? "Ten ones make one ten!" : "Ten tens make one hundred!"); } }
+  else if (act === "gm-pvbreak") { if (k < 2) { const j = arr.map((d, x) => d.x ? -1 : x).filter(x => x >= 0).pop(); if (j != null) { arr.splice(j, 1); const nx = pvCol(f, k + 1); for (let n = 0; n < 10; n++) nx.push({ c: "b" }); f.fresh = { k: k + 1, n: 10 };
+      if (k === 0) f.b2++; else f.b1++; gmSfx("chest"); if (kidOf().readAloud) speak(k === 0 ? "One hundred is now ten tens!" : "One ten is now ten ones!"); } } }
+  else if (act === "gm-fmdone") { app.input = String(pvValue(f)); gmTry(app.input); return true; }
+  else return false;
+  const el = document.getElementById("fmb"); if (el) el.innerHTML = pvInner(f); return true;
+}
+/* The written column problem, kept in step with the model.
+   Adding: a small 1 appears over the next column for every trade. Taking away: a borrow crosses out the digit and
+   writes the new one above it. The answer line fills in from what is on the mat once he has used all of the second number. */
+function colWritten(f) {
+  const w = Math.max(String(f.a).length, String(f.b).length, String(f.ans).length), dig = (n) => String(n).padStart(w, " ").split("");
+  const A = dig(f.a), B = dig(f.b), cell = (x, extra) => `<span class="cw-d${extra || ""}">${x === " " ? "&nbsp;" : x}</span>`;
+  let top = A.map(() => "&nbsp;"), Arow = A.map(x => cell(x));
+  const isPv = f.kind === "pv", c1 = isPv ? f.c1 : (f.tr || 0), c2 = isPv ? f.c2 : 0, b1 = isPv ? f.b1 : (f.brk || 0), b2 = isPv ? f.b2 : 0;
+  const pos = d => w - 1 - d;   // d = 0 ones, 1 tens, 2 hundreds
+  if (f.op === "+") { if (c1 && w > 1) top[pos(1)] = `<b class="cw-c">${c1}</b>`; if (c2 && w > 2) top[pos(2)] = `<b class="cw-c">${c2}</b>`; }
+  else { const [h, t, o] = [Math.floor(f.a / 100) % 10, Math.floor(f.a / 10) % 10, f.a % 10];
+    if (b2 && w > 2) { top[pos(2)] = `<b class="cw-c">${h - b2}</b>`; Arow[pos(2)] = cell(A[pos(2)], " cw-x"); }
+    if ((b1 || b2) && w > 1) { const nt = t + 10 * b2 - b1; top[pos(1)] = `<b class="cw-c">${nt}</b>`; Arow[pos(1)] = cell(A[pos(1)], " cw-x"); }
+    if (b1) { top[pos(0)] = `<b class="cw-c">${o + 10 * b1}</b>`; Arow[pos(0)] = cell(A[pos(0)], " cw-x"); } }
+  const v = isPv ? pvValue(f) : fmVal(f), usedAll = f.op === "+" ? v >= f.a + f.b : (f.a - v) >= f.b;
+  const ansRow = usedAll ? dig(v).map(x => cell(x, " cw-a")) : A.map(() => cell(" "));
+  return `<div class="cw" aria-label="Written problem"><div class="cw-r cw-top"><span class="cw-op">&nbsp;</span>${top.map(x => `<span class="cw-d">${x}</span>`).join("")}</div>
+    <div class="cw-r"><span class="cw-op">&nbsp;</span>${Arow.join("")}</div><div class="cw-r cw-line"><span class="cw-op">${f.op === "+" ? "+" : "−"}</span>${B.map(x => cell(x)).join("")}</div>
+    <div class="cw-r"><span class="cw-op">&nbsp;</span>${ansRow.join("")}</div></div>`;
 }
 
 /* ---------- pictures that match the problem, for fix-its and lessons ---------- */
@@ -5033,7 +5116,7 @@ function ntSessRow(k, S) { if (!S || !S.n) return; const lg = (k.log || []).filt
 const ELT_MS = S => Math.min(Date.now() - S.start, 15 * 60000);
 window.addEventListener("pagehide", () => { try { if (SITE_ID && app.sess && app.sess.n > 0) endSession(); } catch (e) {} });
 const coinId = k => SITE_ID ? (k.id === KID_LOCK ? SITE_ID : null) : k.id;
-function ntCoins(k) { const id = k && !k.ghost && coinId(k); if (!id) return; const t = new Date().toDateString(); let n = 0; for (let i = (k.log || []).length - 1; i >= 0; i--) { const e = k.log[i]; if (new Date(e.t).toDateString() !== t) break; if (e.ok && !e.pl) n++; } ELT.earn(id, "math", n); if (!SITE_ID && doneToday(k)) ELT.markDone(id, "math", "goal"); }
+function ntCoins(k) { const id = k && !k.ghost && coinId(k); if (!id) return; const t = new Date().toDateString(); let n = 0; for (let i = (k.log || []).length - 1; i >= 0; i--) { const e = k.log[i]; if (new Date(e.t).toDateString() !== t) break; if (e.ok && !e.pl && !e.rush) n++; } ELT.earn(id, "math", n); if (!SITE_ID && doneToday(k)) ELT.markDone(id, "math", "goal"); }
 function arcadeUrl(k) { const id = coinId(k); return id ? "../arcade/?kid=" + encodeURIComponent(k.name) + "&id=" + encodeURIComponent(id) + "&grade=" + encodeURIComponent(k.grade || "K") + "&need=" + (SITE_ID && SITE_Q.get("only") !== "math" ? "math,read,sci,geo" : "math") : ""; }
 function ntDoneCheck(k) { try { ntCoins(k); } catch (e) {} if (!SITE_ID || !k || k.id !== KID_LOCK || k.ghost) return; if (doneToday(k) && ELT.markDone(SITE_ID, "math", "goal")) ntReport(k, "✅ Number Trail done for today", { n: todayCount(k), result: "⭐ Done", notes: "Daily goal of " + (k.goal || 15) + " questions reached" }); }
 function ntTimeUp() { const k = app.cur ? kidOf() : app.kids[KID_LOCK]; try { if (app.sess) endSession(); } catch (e) {} try { stopGame(); } catch (e) {} try { stopSpeak(); } catch (e) {}
@@ -5081,6 +5164,8 @@ function nextProblem() {
     const fr = k.facts[D.key]; D.passed = diveResult(fr, D.right, D.list.length); if (D.passed) earnGame(k); trail(k, "dive", (D.list[0] || {}).skill, { ok: D.passed ? 1 : 0, fam: factLabel(fr) }); save(k);
     app.screen = "diveDone"; render(); sayAuto(D.passed ? `Upgrade complete! You know ${fr.a}, ${fr.b} and ${fr.c} by heart now.` : "Good practice! We'll keep working on this fact family."); return;
   }
+  if (app.rebuildP && !app.P) { const o = app.rebuildP; app.rebuildP = null; GX("Rebuild: the same problem comes back on the mat for the child to build after the fix-it.", "pick");
+    show(Object.assign({}, o, { fm: undefined, rebuild: true, hinted: true, tutor: null, given: null, opened: false, wrongPicks: null, fix: false })); return; }
   if (app.diveDue) { const key = app.diveDue; app.diveDue = null; GX(`Core Memory Upgrade for ${factLabel(k.facts[key])}: the child keeps opening the fact card for it.`, "pick"); startDive(key); return; }
   const fq = (k.fixQueue || []).filter(id => SK[id]);
   if (fq.length) { const id = fq.shift(); GX(`Re-teach <b>${skName(id)}</b>: it was missed on a paper worksheet, so it gets a lesson first.`, "pick"); k.fixQueue = fq; sk(k, id).relearn = true; app.fromSheet = true; save(k); app.lessonId = id; app.pending = { id, review: false }; app.screen = "lesson"; app.ls = null; lsBegin(id); return; }
@@ -5094,6 +5179,8 @@ function nextProblem() {
   if (!c.review && (!st || (!st.seen && st.p < MASTER) || st.relearn)) { GX(st && st.relearn ? "Shows the lesson again: 3 misses in a row on this skill." : "Shows a short lesson first because this skill is new to the child.", "pick"); app.lessonId = c.id; app.pending = c; app.screen = "lesson"; app.ls = null; lsBegin(c.id); return; }
   present(c);
 }
+/* How fast is too fast to have read it: a read-aloud listener gets 1.2 s; a reader about a quarter second a word (up to 4 s). */
+function rushMs(p, k) { if (k && k.readAloud) return 1200; const w = String(p.q || "").split(/\s+/).filter(Boolean).length; return Math.min(4000, Math.max(1200, w * 220)); }
 function sayAuto(text) { const w = app.auto; app.auto = false; if (kidOf().readAloud) speak(text, "prompt", w); }
 const famSay = f => familyEqs(f).join(". ") + ".";
 // pick a problem; reuse fact families the child has seen, and introduce new ones at a steady pace
@@ -5220,9 +5307,13 @@ function fxHandle(b) {
 function answer(val) {
   if (app.locked) return; app.locked = true;
   const k = kidOf(), p = app.prob, ok = p.choices ? String(val) === p.ans : sameAns(val, p.ans, p.simplest), ms = Date.now() - (app.shownAt || Date.now());
+  /* No rushing (Happy Numbers style): a right answer tapped faster than he could have read the problem earns no star or coin
+     and counts as weak evidence. A wrong answer on a picture model comes back once for him to rebuild himself. */
+  const rush = ok && !!p.choices && !p.hinted && !p.place && !p.dive && !p.fact && ms < rushMs(p, k); p.rush = rush;
+  if (!ok && p.fm && !p.rebuild && !p.place && !p.dive) app.rebuildP = p;
   if (!ok) { p.tutor = tutorSay(p, val); p.given = String(val); }
   app.lastId = p.skill; app.lastQ = p.q; app.toast = "";
-  k.log.push(Object.assign({ t: Date.now(), s: p.skill, ok: ok ? 1 : 0, pl: p.place ? 1 : 0 }, ok ? {} : { q: String(p.q || "").slice(0, 90), a: String(val).slice(0, 14), c: String(p.ans).slice(0, 14) }));
+  k.log.push(Object.assign({ t: Date.now(), s: p.skill, ok: ok ? 1 : 0, pl: p.place ? 1 : 0 }, rush ? { rush: 1 } : {}, p.rebuild ? { rb: 1 } : {}, ok ? {} : { q: String(p.q || "").slice(0, 90), a: String(val).slice(0, 14), c: String(p.ans).slice(0, 14) }));
   const fl = p.fact ? fluNote(k, p, ok, ms) : null;
   const flash = fl && fl.newly ? `⚡ Lightning fact: ${p.q.replace("?", p.ans)}` : "";
   if (p.place) {
@@ -5247,7 +5338,7 @@ function answer(val) {
     if (p.opened && needsDive(fr) && (k.factMode || "auto") !== "always") app.diveDue = fr.key;
   }
   const wasM = isMastered(k, p.skill), sp = speedNote(k, p, ok, ms), rl0 = !!sk(k, p.skill).relearn, p0 = pOf(k, p.skill), help0 = (k.help || []).map(h => h.id);
-  const res = record(k, p.skill, ok, (p.opened || p.hinted) ? 0.9 : guessOf(p));
+  const res = record(k, p.skill, ok, (p.opened || p.hinted || rush || p.rebuild) ? 0.9 : guessOf(p));
   srNote(k, p, ok, wasM, res); if (p.srv && wasM && !ok) res.after = isMastered(k, p.skill);
   if (app.cur === "ghost") {
     const st = sk(k, p.skill), bits = [];
@@ -5267,8 +5358,9 @@ function answer(val) {
   if (res.back.length) trail(k, "stepback", p.skill, { to: res.back });
   if (wasM && !res.after) trail(k, "slipped", p.skill);   // an answer after peeking at the card counts as weak evidence
   S.n++;
-  if (ok) { S.c++; S.stars++; k.stars++; }
+  if (ok) { S.c++; if (!rush) { S.stars++; k.stars++; } }
   fixNote(k, S, p, ok);
+  if (rush) app.toast = "🐢 Slow down and read it first. Answers that fast don't earn a star.";
   if (!wasM && res.after) { S.learned.push(p.skill); earnGame(k); trail(k, "mastered", p.skill, { tries: k.log.filter(e => e.s === p.skill && !e.pl).length, cb: (k.trail || []).filter(e => e.s === p.skill && CIRCLE.includes(e.y)).length }); app.toast = `You learned it: ${SK[p.skill].name}!${""}`; }
   else if (res.back.length) app.toast = `Let's practice ${SK[res.back[0]].name.toLowerCase()} for a bit.`;
   if (!app.toast) app.toast = flash;
