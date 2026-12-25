@@ -474,6 +474,14 @@ details.panel .pbody { padding: 0 18px 18px; }
 .gm-bubble::before{content:"";position:absolute;left:-10px;top:22px;border:8px solid transparent;border-right-color:color-mix(in srgb,var(--kc) 35%,transparent)}
 .gm-bubble .qtext{margin:0;max-width:none}
 .gm-build{display:grid;gap:12px;justify-items:center;width:100%}
+.fbars{display:grid;gap:8px;width:min(100%,520px);max-width:520px;margin:0 auto}.fbrow{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px}.fbrow b{font:800 1.1rem var(--display);text-align:right}
+.fbar{display:flex;border:2.5px solid #33404d;border-radius:6px;overflow:hidden;height:34px}.fbar span{flex:1;border-right:1.5px solid #33404d}.fbar span:last-child{border-right:0}.fbar span.on{background:#ffb347}
+.arr{display:grid;gap:5px;max-width:260px;margin:0 auto}.arr i{width:18px;height:18px;border-radius:50%;background:#e0533d;justify-self:center}
+.amod{border-collapse:collapse;margin:0 auto;font:700 1.1rem var(--display)}.amod th{padding:4px 10px;color:#5b6472}.amod td{border:2.5px solid #3f7fd6;background:#eef5ff;padding:16px 22px;text-align:center;min-width:60px}
+.dgrid{display:grid;grid-template-columns:repeat(10,14px);gap:1px;background:#9aa6b2;border:2px solid #33404d;width:max-content;margin:0 auto}.dgrid i{width:14px;height:14px;background:#fff}.dgrid i.on{background:#3f7fd6}
+.dgr2{display:flex;gap:20px;justify-content:center}.dgr2>div{display:grid;justify-items:center;gap:4px}
+.pvt{border-collapse:collapse;margin:0 auto;font-family:var(--display)}.pvt th{font-size:.72rem;padding:4px 6px;border:2px solid var(--line);background:var(--paper)}.pvt td{font-size:1.6rem;font-weight:800;text-align:center;border:2px solid var(--line);padding:6px}
+
 .bignum{font:800 4rem/1 var(--display);text-align:center}.cpic{display:grid;place-items:center;min-height:70px}.cpic .tf{width:120px}.cpic .objs{max-width:150px}
 .tlyw{display:inline-flex;gap:10px}.tly{font:800 2rem/1 var(--display);letter-spacing:2px;position:relative}.tly.five::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;border-top:3px solid currentColor;transform:rotate(-25deg)}
 .wword{font:800 1.6rem var(--display)}.hopl{display:flex;justify-content:center;gap:2px;border-top:3px solid #33404d;padding-top:2px;max-width:560px;margin:0 auto}.hopn{display:grid;justify-items:center;flex:1;min-width:26px}
@@ -2542,8 +2550,34 @@ function addVis(prob, id, lvl) {
   else if ((m = q.match(/starts at (\d{1,2}:\d{2}) and ends at (\d{1,2}:\d{2})/))) prob.vis = `<div class="row blrow">${clockAt(m[1], "Start")}${clockAt(m[2], "End")}</div>`;
   else if ((m = q.match(/^It is (\d{1,2}:\d{2})\./))) prob.vis = clockAt(m[1], "Now");
   else if ((m = q.match(/is a (penny|nickel|dime|quarter) worth\?/))) prob.vis = coins([m[1]]);
+  if (!prob.vis && ["3", "4", "5"].includes(String(S.g))) { const v = mdl35(q, lvl); if (v) prob.vis = v; }
   return prob;
 }
+/* ---- Models for grades 3 to 5 (Happy Numbers style: a picture first, then numbers; pictures fade at the top level) ---- */
+function fracBar(n, d, col) { const w = Math.min(100 / d, 100); let s = `<div class="fbar" role="img" aria-label="${n} of ${d} parts">`; for (let i = 0; i < d; i++) s += `<span class="${i < n ? "on" : ""}" style="${col && i < n ? "background:" + col : ""}"></span>`; return s + `</div>`; }
+function fracBars(list) { return `<div class="fbars">${list.map(([n, d, lab, col]) => `<div class="fbrow"><b>${lab || n + "/" + d}</b>${fracBar(n, d, col)}</div>`).join("")}</div>`; }
+function arrayDots(r, c) { return `<div class="arr" style="grid-template-columns:repeat(${c},1fr)" role="img" aria-label="${r} rows of ${c}">${"<i></i>".repeat(r * c)}</div><p class="small muted" style="margin:4px 0 0;text-align:center">${r} rows of ${c}</p>`; }
+function areaModel(a, b, showParts) { const sp = n => n >= 10 && n % 10 ? [n - n % 10, n % 10] : [n];
+  const A = sp(a), B = sp(b), cell = (x, y) => `<td>${showParts ? (x * y).toLocaleString() : "?"}</td>`;
+  return `<table class="amod"><tr><th></th>${B.map(y => `<th>${y}</th>`).join("")}</tr>${A.map(x => `<tr><th>${x}</th>${B.map(y => cell(x, y)).join("")}</tr>`).join("")}</table><p class="small muted" style="margin:4px 0 0;text-align:center">${showParts ? "Add the parts." : "Multiply each part, then add."}</p>`; }
+function decGrid(x) { const h = Math.round(x * 100); let s = '<div class="dgrid" role="img" aria-label="hundred grid">'; for (let i = 0; i < 100; i++) s += `<i class="${i < h ? "on" : ""}"></i>`; return s + "</div>"; }
+function pvChart(n) { const d = String(n).split(""), names = ["ones", "tens", "hundreds", "thousands", "ten thousands", "hundred thousands", "millions"]; const cols = d.map((x, i) => names[d.length - 1 - i]);
+  return `<table class="pvt"><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr><tr>${d.map(x => `<td>${x}</td>`).join("")}</tr></table>`; }
+function mdl35(q, lvl) { let m; q = q.replace(/,(?=\d{3})/g, "");
+  if ((m = q.match(/^(\d+) × (\d+) = \?$/))) { const a = +m[1], b = +m[2];
+    if (a >= 2 && b >= 2 && a <= 10 && b <= 10) return arrayDots(a, b);
+    if (a >= 11 && a <= 99 && b >= 2 && b <= 99) return areaModel(a, b, lvl === 0); }
+  if ((m = q.match(/^(\d+) ÷ (\d+) = \?$/)) && +m[2] >= 2 && +m[1] % +m[2] === 0 && +m[1] / +m[2] <= 10 && +m[2] <= 10) return fmGroups(+m[1] / +m[2], +m[2]);
+  if ((m = q.match(/^\? × (\d+) = (\d+)$/)) && +m[1] <= 10 && +m[2] <= 100) return `<p style="margin:0;text-align:center">How many rows of ${m[1]} make ${m[2]}?</p>` + arrayDots(1, +m[1]);
+  if ((m = q.match(/^(\d+)\/(\d+) ☐ (\d+)\/(\d+)$/)) && +m[2] <= 12 && +m[4] <= 12) return fracBars([[+m[1], +m[2]], [+m[3], +m[4], 0, "#7bd389"]]);
+  if ((m = q.match(/^(\d+)\/(\d+) = \?\/(\d+)$/)) && +m[3] <= 16) return fracBars([[+m[1], +m[2]], [0, +m[3], "?/" + m[3], "#7bd389"]]);
+  if ((m = q.match(/^(\d+)\/(\d+) ([+-]) (\d+)\/(\d+) = \?$/)) && +m[2] <= 12 && +m[5] <= 12) return fracBars([[+m[1], +m[2]], [+m[4], +m[5], (m[3] === "+" ? "+ " : "− ") + m[4] + "/" + m[5], "#7bd389"]]);
+  if ((m = q.match(/^(\d+) × (\d+)\/(\d+) = \?$/)) && +m[1] <= 6 && +m[3] <= 10) return fracBars([...Array(+m[1])].map(() => [+m[2], +m[3]]));
+  if ((m = q.match(/^Write (\d+)\/(10|100) as a decimal\.$/))) return decGrid(+m[1] / +m[2]);
+  if ((m = q.match(/^(0\.\d{1,2}) ☐ (0\.\d{1,2})$/))) return `<div class="dgr2"><div>${decGrid(+m[1])}<b>${m[1]}</b></div><div>${decGrid(+m[2])}<b>${m[2]}</b></div></div>`;
+  if ((m = q.match(/value of the (\d) in (\d{3,7})\?/))) return pvChart(m[2]);
+  if ((m = q.match(/^What is (\d)\/(\d+) of (\d+)\?$/)) && +m[2] <= 10 && +m[3] <= 60 && +m[3] % +m[2] === 0) return fracBars([[+m[1], +m[2], `${m[1]}/${m[2]} of ${m[3]}`]]) + `<p class="small muted" style="text-align:center;margin:4px 0 0">Each part is ${m[3]} ÷ ${m[2]}.</p>`;
+  return ""; }
 
 /* ---------- Japanese (line) multiplication: draw each number as lines, count where they cross ---------- */
 // o.stage: 1 = first number's lines only, 2 = both numbers' lines, 3 = with dots (default). o.hi: one group to highlight. o.counts: write the counts.
