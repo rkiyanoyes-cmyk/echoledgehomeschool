@@ -68,7 +68,7 @@ window.ESYNC = (function () {
   function fk() { try { return localStorage.getItem("echoledge-key") || ""; } catch (e) { return ""; } }
   function call(fn, args) { if (!fk()) return Promise.reject("no family code");
     return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
-      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }); }
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }).catch(function (e) { if (fn !== "syncPut") { try { localStorage.setItem("elt-diag", JSON.stringify({ t: new Date().toString(), fn: fn, err: String((e && (e.error || e.message)) || e).slice(0, 300) })); } catch (x) {} } throw e; }); }
   var T = {}, F = {};
   function keep(k, text) { try { localStorage.setItem("esync-out-" + k, text); } catch (e) {} }
   function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; } keep(k, text);
@@ -80,6 +80,26 @@ window.ESYNC = (function () {
   document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
   addEventListener("pagehide", flush);
   function pull(keys) { return call("syncGet", [keys]).then(function (r) { return r || {}; }).catch(function () { return {}; }); }
+  /* Safety copy: activity rows still waiting on this computer are also copied to the family Drive folder ("pend-<id>"),
+     so they can be recovered and the error can be seen even when the spreadsheet won't take them. */
+  function mirror() { if (!fk()) return; try {
+    var Q = /^(nt-pend-|disc-pend-|arcade-pend-|we-pend-|pendRep_|pendRows_)(.+)$/, by = {}, nm = {}, wk = {};
+    try { nm = JSON.parse(localStorage.getItem("echoledge-kidnames") || "{}") || {}; } catch (e) {}
+    try { wk = JSON.parse(localStorage.getItem("we-kids") || "{}") || {}; } catch (e) {}
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i), m = k && k.match(Q); if (!m) continue;
+      var r = []; try { r = JSON.parse(localStorage.getItem(k) || "[]") || []; } catch (e) {} if (!r.length) continue;
+      var id = m[2].replace(/^k_/, ""); if (m[1] === "we-pend-") id = wk[m[2]] || Object.keys(nm).filter(function (x) { return nm[x] === m[2]; })[0] || ("name_" + m[2]);
+      id = String(id).replace(/[^\w.-]/g, "").slice(0, 60); if (!id) continue; (by[id] = by[id] || {})[k] = r; }
+    var d = null; try { d = JSON.parse(localStorage.getItem("elt-diag") || "null"); } catch (e) {}
+    var was = []; try { was = JSON.parse(localStorage.getItem("elt-mir-ids") || "[]") || []; } catch (e) {}
+    was.forEach(function (id) { if (!by[id]) by[id] = {}; });
+    Object.keys(by).forEach(function (id) { var q = by[id], body = JSON.stringify(q), sig = body.length + ":" + body.slice(-80) + ":" + (d && d.t);
+      if (localStorage.getItem("elt-mir-" + id) === sig) return;
+      call("syncPut", ["pend-" + id, JSON.stringify({ at: new Date().toString(), page: location.pathname, ua: navigator.userAgent, lastError: d, queues: q })])
+        .then(function () { try { localStorage.setItem("elt-mir-" + id, sig); } catch (e) {} }).catch(function () {}); });
+    try { localStorage.setItem("elt-mir-ids", JSON.stringify(Object.keys(by).filter(function (id) { return Object.keys(by[id]).length; }))); } catch (e) {}
+  } catch (e) {} }
+  setTimeout(mirror, 15000); setInterval(mirror, 180000); addEventListener("pagehide", mirror);
   setTimeout(resend, 4000);
   return { push: push, pull: pull, flush: flush, call: call, fk: fk };
 })();
