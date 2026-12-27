@@ -470,6 +470,205 @@ K: {
 }
 };
   Object.keys(MORE).forEach(b => { DISC[b] = DISC[b] || { sci: [], hist: [] }; ["sci", "hist"].forEach(s => { const have = new Set((DISC[b][s] || []).map(l => l.id)); (MORE[b][s] || []).forEach(l => { if (!have.has(l.id)) DISC[b][s].push(l); }); }); }); })();
+/* Extra lessons so every topic has plenty (Dec 2026, second batch). */
+(function () { const MORE2 = {
+ K: { sci: [
+  { id:"k-stars", title:"Stars at Night", icon:"⭐", std:"1-ESS1-1 (preview)",
+    slides:[["⭐","Stars are giant balls of hot, glowing gas, very far away."],["☀️","The Sun is a star too! It looks big because it is the closest star to us."],["🌃","We see stars at night when the sky is dark."],["✨","Long ago people saw pictures in the stars, like a big dipper."]],
+    q:[["The Sun is a…",["Star ⭐","Planet 🌍","Cloud ☁️"]],["We see stars best at…",["Night 🌙","Noon ☀️","Lunch 🥪"]],["Stars look tiny because they are…",["Very far away 🔭","Made of paper 📄","Asleep 😴"]],["Stars are made of hot, glowing…",["Gas ✨","Ice 🧊","Cheese 🧀"]]] },
+  { id:"k-planets", title:"Our Solar System", icon:"🪐", std:"Space (explore)",
+    slides:[["☀️","The planets go around the Sun. This family is called the solar system."],["🌍","We live on planet Earth, the third planet from the Sun."],["🪐","Saturn has beautiful rings. Jupiter is the biggest planet."],["🔴","Mars is called the red planet."]],
+    q:[["The planets go around the…",["Sun ☀️","Moon 🌙","Earth 🌍"]],["We live on…",["Earth 🌍","Mars 🔴","Saturn 🪐"]],["Which planet has big rings?",["Saturn 🪐","Earth 🌍","Mars 🔴"]],["The red planet is…",["Mars 🔴","Jupiter 🪐","Earth 🌍"]]] },
+  { id:"k-ocean", title:"Ocean Animals", icon:"🐙", std:"K-LS1-1",
+    slides:[["🌊","The ocean is huge and its water is salty."],["🐙","An octopus has 8 arms."],["🐋","Whales breathe air. They come up to the top to breathe."],["🦀","Crabs walk sideways and have hard shells."]],
+    q:[["Ocean water is…",["Salty 🧂","Sweet 🍬","Sour 🍋"]],["How many arms does an octopus have?",["8 🐙","2 🙌","100 💯"]],["Whales come up to the top of the water to…",["Breathe air 🐋","Eat ice cream 🍦","Sleep in a bed 🛏️"]],["A crab has a hard…",["Shell 🦀","Fur coat 🧥","Beak 🐦"]]] },
+  { id:"k-shore", title:"At the Beach", icon:"🏖️", std:"K-ESS3-1",
+    slides:[["🏖️","The beach is where the land meets the sea."],["🐚","Shells on the beach were homes for sea animals like snails and clams."],["🌊","The tide goes out and comes back in, twice a day."],["🐦","Seagulls and sandpipers look for food on the beach."]],
+    q:[["The beach is where land meets the…",["Sea 🌊","Sky ☁️","Forest 🌲"]],["Shells were once homes for…",["Sea animals 🐚","Birds 🐦","Bears 🐻"]],["The water coming in and going out is the…",["Tide 🌊","Rainbow 🌈","Wind 🌬️"]],["Which bird looks for food at the beach?",["Seagull 🐦","Penguin at the North Pole 🐧","Ostrich 🦤"]]] },
+  { id:"k-lifecycle", title:"Caterpillar to Butterfly", icon:"🦋", std:"K-LS1-1, 3-LS1-1 (preview)",
+    slides:[["🥚","A butterfly lays a tiny egg on a leaf."],["🐛","A caterpillar hatches and eats and eats leaves."],["🫘","The caterpillar makes a hard case called a chrysalis."],["🦋","Inside, it changes. Out comes a butterfly!"]],
+    q:[["A butterfly starts as an…",["Egg 🥚","Acorn 🌰","Apple 🍎"]],["What hatches from the egg?",["A caterpillar 🐛","A bird 🐦","A frog 🐸"]],["The caterpillar makes a hard case called a…",["Chrysalis 🫘","Nest 🪺","Hive 🐝"]],["What comes out at the end?",["A butterfly 🦋","A worm 🪱","A fish 🐟"]]] }
+ ] },
+ "12": { sci: [
+  { id:"12-planets", title:"The Planets", icon:"🪐", std:"5-ESS1 (preview)",
+    slides:[["☀️","8 planets travel around the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune."],["🔥","Mercury is closest to the Sun. Venus is the hottest planet because its thick clouds trap heat."],["🪐","Jupiter is the biggest planet. Saturn has the biggest rings."],["🌍","Earth is the only planet we know of with living things."]],
+    q:[["How many planets go around the Sun?",["8 🪐","5 ✋","12 🔢"]],["Which planet is closest to the Sun?",["Mercury ☿️","Neptune 🔵","Earth 🌍"]],["The biggest planet is…",["Jupiter 🪐","Mars 🔴","Venus ♀️"]],["The only planet known to have life is…",["Earth 🌍","Saturn 🪐","Mercury ☿️"]]] },
+  { id:"12-stars", title:"Stars and Constellations", icon:"✨", std:"1-ESS1-1, 5-ESS1-1 (preview)",
+    slides:[["☀️","The Sun is a star. It's the closest star to Earth, so it looks big and bright."],["🌌","Other stars are so far away they look like tiny dots."],["✨","A constellation is a group of stars that makes a picture, like the Big Dipper."],["🧭","The North Star helped travelers find which way is north."]],
+    q:[["The closest star to Earth is…",["The Sun ☀️","The North Star ⭐","The Moon 🌙"]],["A group of stars that makes a picture is a…",["Constellation ✨","Planet 🪐","Comet ☄️"]],["Why do other stars look tiny?",["They are very far away 🔭","They are very small 🐜","They are asleep 😴"]],["Travelers used the ___ to find north.",["North Star 🧭","Moon 🌙","Clouds ☁️"]]] },
+  { id:"12-ocean", title:"Ocean Zones", icon:"🐋", std:"2-LS4-1",
+    slides:[["☀️🌊","Near the top of the ocean, sunlight shines in. Seaweed, fish and dolphins live there."],["🌑","Deeper down, it gets darker and colder."],["🎣","In the very deep, dark ocean, some fish make their own light!"],["🐋","The blue whale, the biggest animal ever, lives in the ocean."]],
+    q:[["Where in the ocean does sunlight reach?",["Near the top ☀️","The very bottom 🌑","Nowhere 🚫"]],["As you go deeper, the ocean gets…",["Darker and colder 🌑","Hotter and brighter ☀️","Sweeter 🍬"]],["Some deep-sea fish can…",["Make their own light 💡","Fly 🪽","Live on land 🏜️"]],["The biggest animal ever is the…",["Blue whale 🐋","Elephant 🐘","Shark 🦈"]]] },
+  { id:"12-insects", title:"Insect Bodies", icon:"🐞", std:"3-LS1 (preview)",
+    slides:[["🐜","Every insect has 3 body parts: head, thorax and abdomen."],["🦵","Insects have 6 legs, joined to the thorax."],["📡","Most insects have 2 antennae to feel and smell."],["🐞","Ladybugs, ants, bees and beetles are all insects. Spiders are not: they have 8 legs."]],
+    q:[["How many body parts does an insect have?",["3 🐜","2 ✌️","8 🕷️"]],["Insects have how many legs?",["6 🦵","8 🕷️","4 🐶"]],["Antennae help insects…",["Feel and smell 📡","Swim 🏊","Sing 🎵"]],["Which is NOT an insect?",["Spider 🕷️","Ladybug 🐞","Bee 🐝"]]] },
+  { id:"12-storms", title:"Storms and Staying Safe", icon:"⛈️", std:"K-ESS3-2, 3-ESS3-1 (preview)",
+    slides:[["⚡","Lightning is a giant spark of electricity in a storm cloud. Thunder is the sound it makes."],["🌀","A hurricane is a huge spinning storm that forms over warm ocean water."],["❄️","A blizzard is a snowstorm with strong wind. Maine gets blizzards in winter!"],["🏠","When thunder roars, go indoors. Stay away from water and tall trees in a storm."]],
+    q:[["Thunder is the sound made by…",["Lightning ⚡","Rain hitting the roof 🌧️","Clouds bumping 🥁"]],["A hurricane forms over warm…",["Ocean water 🌊","Deserts 🏜️","Mountains ⛰️"]],["A snowstorm with strong wind is a…",["Blizzard ❄️","Drought 🏜️","Rainbow 🌈"]],["When thunder roars, you should…",["Go indoors 🏠","Stand under a tall tree 🌳","Go swimming 🏊"]]] }
+ ] } };
+ Object.keys(MORE2).forEach(b => { DISC[b] = DISC[b] || { sci: [], hist: [] }; ["sci"].forEach(s => { const have = new Set((DISC[b][s] || []).map(l => l.id)); (MORE2[b][s] || []).forEach(l => { if (!have.has(l.id)) DISC[b][s].push(l); }); }); }); })();
+/* Science topics the child can choose from. */
+const SCI_TOPICS = [
+  { id:"weather", icon:"🌦️", name:"Weather", ids:["k-weather","k-seasons","k-sunwarm","k-water","12-weathertools","12-watercycle","12-storms"] },
+  { id:"bugs", icon:"🐞", name:"Bugs", ids:["k-bugs","k-lifecycle","12-insects","12-butterfly","12-pollinate"] },
+  { id:"sea", icon:"🌊", name:"Sea life", ids:["k-ocean","k-shore","12-tidepool","12-ocean"] },
+  { id:"space", icon:"🚀", name:"Space", ids:["k-daynight","k-moon","k-stars","k-planets","12-sky","12-moonphase","12-planets","12-stars"] },
+  { id:"animals", icon:"🐾", name:"Animals", ids:["k-living","k-babies","k-homes","k-birds","12-habitats","12-animalgroups","12-foodchain","12-winter"] },
+  { id:"plants", icon:"🌱", name:"Plants", ids:["k-plants","k-trees","12-plantparts"] },
+  { id:"earth", icon:"🪨", name:"Rocks & Earth", ids:["k-rocks","k-earthcare","12-erosion","12-landforms","12-resources"] },
+  { id:"how", icon:"⚡", name:"How things work", ids:["k-push","k-float","k-magnets","k-shadows","12-matter","12-sound","12-light","12-changes","12-motion"] },
+  { id:"body", icon:"💪", name:"My body & health", ids:["k-senses","k-hands","k-food","k-sleep","k-move","k-germs","k-safety","12-teeth","12-safety","12-body","12-heart","12-plate","12-germs"] } ];
+const BOOK_TOPIC = { "bk-bee":"bugs","bk-butterfly":"bugs","bk-spiders":"bugs","bk-ants":"bugs","bk-owl":"animals","bk-ducks":"animals","bk-puffins":"sea","bk-fish":"sea","bk-whales":"sea","bk-sloth":"animals","bk-safari":"animals","bk-stripes":"animals","bk-frogs":"animals","bk-seed":"plants","bk-weather":"weather","bk-polarbear":"animals",
+  "bk-storms":"weather","bk-tadpole":"animals","bk-armor":"animals","bk-ocean":"sea","bk-water":"weather","bk-wildcats":"animals","bk-sharks":"sea","bk-volcanoes":"earth","bk-penguins":"animals","bk-bats":"animals","bk-dolphins":"sea","bk-planets":"space","bk-rocks":"earth","bk-wolves":"animals","bk-coral":"sea","bk-manatees":"sea","bk-colorchange":"animals","bk-snakes":"animals" };
+
+/* ===== 📚 Library Book Quest: National Geographic Kids Readers =====
+   Real library books. The child reads the book (K: a grown-up reads it aloud), then answers questions written for Echo Ledge
+   about the facts the book teaches (our own questions, not the book's text). */
+const BOOKS = {
+ K: [
+  { id:"bk-bee", t:"Buzz, Bee!", lvl:"Pre-reader", icon:"🐝", topic:"k-bugs",
+    q:[["What do bees drink from flowers?",["Nectar 🌸","Milk 🥛","Juice 🧃"]],["What do bees make?",["Honey 🍯","Bread 🍞","Silk 🧵"]],["Where do honey bees live?",["In a hive 🐝","In a nest of sticks 🪺","In the ocean 🌊"]],["Bees carry yellow dust from flower to flower. What is it called?",["Pollen 🌼","Sand 🏖️","Snow ❄️"]]] },
+  { id:"bk-owl", t:"Hoot, Owl!", lvl:"Pre-reader", icon:"🦉", topic:"k-birds",
+    q:[["When do most owls hunt?",["At night 🌙","At lunch 🥪","Only on Sunday 📅"]],["Owls have big eyes to help them…",["See in the dark 👀","Swim 🏊","Dig 🕳️"]],["What sound does an owl make?",["Hoot 🦉","Moo 🐄","Oink 🐷"]],["Owls catch food with their sharp…",["Talons (claws) 🦅","Teeth like a shark 🦈","Tails 🐒"]]] },
+  { id:"bk-fish", t:"Swim, Fish! Explore the Coral Reef", lvl:"Pre-reader", icon:"🐠", topic:"k-water",
+    q:[["Where do these fish live?",["In a coral reef 🪸","In a desert 🏜️","In a tree 🌳"]],["Fish breathe underwater with…",["Gills 🐟","Noses 👃","Wings 🪽"]],["Fish move through water with their…",["Fins and tails 🐠","Legs 🦵","Wheels 🛞"]],["A coral reef is in the…",["Ocean 🌊","Sky ☁️","Snow ❄️"]]] },
+  { id:"bk-butterfly", t:"Flutter, Butterfly!", lvl:"Pre-reader", icon:"🦋", topic:"k-bugs",
+    q:[["A butterfly starts life as an…",["Egg 🥚","Acorn 🌰","Ice cube 🧊"]],["A baby butterfly is a…",["Caterpillar 🐛","Puppy 🐶","Tadpole 🐸"]],["Butterflies drink sweet nectar from…",["Flowers 🌸","Rocks 🪨","Puddles of milk 🥛"]],["How many wings does a butterfly have?",["4 🦋","2 🐦","10 🔟"]]] },
+  { id:"bk-ducks", t:"Ducks", lvl:"Pre-reader", icon:"🦆", topic:"k-birds",
+    q:[["Ducks have webbed feet to help them…",["Swim 🏊","Climb trees 🌳","Dig holes 🕳️"]],["A baby duck is a…",["Duckling 🐥","Kitten 🐱","Calf 🐮"]],["Ducklings hatch from…",["Eggs 🥚","Flowers 🌸","Shells on the beach 🐚"]],["What sound does a duck make?",["Quack 🦆","Roar 🦁","Baa 🐑"]]] },
+  { id:"bk-whales", t:"Whales", lvl:"Pre-reader", icon:"🐋", topic:"k-water",
+    q:[["Where do whales live?",["In the ocean 🌊","In the forest 🌲","In a pond 🐸"]],["Whales breathe air through a…",["Blowhole on top 🐳","Gill on their tail 🐟","Straw 🥤"]],["Whales are very…",["Big 🐋","Tiny like ants 🐜","Fluffy 🧸"]],["A baby whale drinks its mother's…",["Milk 🍼","Seaweed soup 🥣","Rain 🌧️"]]] },
+  { id:"bk-puffins", t:"Puffins", lvl:"Pre-reader", icon:"🐧", topic:"k-birds",
+    q:[["Puffins are a kind of…",["Bird 🐦","Fish 🐟","Bear 🐻"]],["What do puffins eat?",["Small fish 🐟","Pizza 🍕","Leaves 🍃"]],["Puffins use their wings to fly and to…",["Swim underwater 🌊","Dig for carrots 🥕","Climb trees 🌳"]],["Puffins nest on islands off the coast of…",["Maine 🌲","The desert 🏜️","The Moon 🌙"]]] },
+  { id:"bk-sloth", t:"Swing, Sloth! Explore the Rain Forest", lvl:"Pre-reader", icon:"🦥", topic:"k-homes",
+    q:[["Sloths live in the…",["Rain forest 🌳","Arctic ice 🧊","Ocean 🌊"]],["Sloths move very…",["Slowly 🐢","Fast like a cheetah 🐆","Loud 📢"]],["Sloths hang from…",["Tree branches 🌿","Clouds ☁️","Cars 🚗"]],["A rain forest gets lots of…",["Rain 🌧️","Snow ❄️","Sand 🏜️"]]] },
+  { id:"bk-safari", t:"Safari", lvl:"Pre-reader", icon:"🦒", topic:"k-homes",
+    q:[["Which animal has a very long neck?",["Giraffe 🦒","Pig 🐷","Duck 🦆"]],["Zebras have…",["Black and white stripes 🦓","Spots like a ladybug 🐞","Feathers 🪶"]],["A safari is a trip to see…",["Wild animals 🦁","Snowmen ☃️","Toys 🧸"]],["Elephants use their long trunk to…",["Drink and pick up food 🐘","Fly 🪽","Write letters ✉️"]]] },
+  { id:"bk-stripes", t:"Stripes and Spots", lvl:"Pre-reader", icon:"🐆", topic:"k-homes",
+    q:[["A zebra has…",["Stripes 🦓","Spots 🐆","Scales 🐟"]],["A cheetah has…",["Spots 🐆","Stripes 🦓","Feathers 🪶"]],["A tiger has…",["Stripes 🐅","Spots 🐞","Shells 🐢"]],["Stripes and spots can help animals…",["Hide 🙈","Fly 🪽","Talk 🗣️"]]] },
+  { id:"bk-frogs", t:"Frogs!", lvl:"Level 1 (read together)", icon:"🐸", topic:"k-babies",
+    q:[["Baby frogs are called…",["Tadpoles 🐸","Kittens 🐱","Chicks 🐣"]],["Tadpoles live in…",["Water 💧","Trees 🌳","Sand 🏜️"]],["Frogs catch bugs with their long, sticky…",["Tongue 👅","Tail 🐒","Wing 🪽"]],["Frogs can jump far with their strong…",["Back legs 🦵","Ears 👂","Noses 👃"]]] },
+  { id:"bk-seed", t:"Seed to Plant", lvl:"Level 1 (read together)", icon:"🌱", topic:"k-trees",
+    q:[["A plant grows from a…",["Seed 🌰","Rock 🪨","Shoe 👟"]],["What do plants need to grow?",["Sun, water and soil ☀️","Candy and toys 🍬","Darkness only 🌑"]],["Which part grows down into the soil first?",["Roots 🌱","Flowers 🌸","Fruit 🍎"]],["Bees help flowers make new seeds by moving…",["Pollen 🐝","Water 💧","Rocks 🪨"]]] },
+  { id:"bk-weather", t:"Weather", lvl:"Level 1 (read together)", icon:"🌦️", topic:"k-seasons",
+    q:[["Rain falls from…",["Clouds ☁️","Trees 🌳","The ground 🌱"]],["Snow falls when it is very…",["Cold ❄️","Hot 🔥","Windy only 🌬️"]],["What can you see after rain when the Sun comes out?",["A rainbow 🌈","A snowman ☃️","The Moon only 🌙"]],["Wind is moving…",["Air 🌬️","Water 💧","Sand only 🏜️"]]] },
+  { id:"bk-polarbear", t:"Polar Bears", lvl:"Level 1 (read together)", icon:"🐻‍❄️", topic:"k-homes",
+    q:[["Polar bears live where it is…",["Cold and icy 🧊","Hot and sandy 🏜️","Rainy jungle 🌴"]],["What do polar bears mostly eat?",["Seals 🦭","Bananas 🍌","Grass 🌾"]],["Polar bears have thick fur and fat to stay…",["Warm 🔥","Wet 💧","Small 🐜"]],["Baby polar bears are called…",["Cubs 🐻","Calves 🐮","Puppies 🐶"]]] },
+  { id:"bk-spiders", t:"Spiders", lvl:"Level 1 (read together)", icon:"🕷️", topic:"k-bugs",
+    q:[["How many legs does a spider have?",["8 🕷️","6 🐜","4 🐶"]],["Many spiders spin…",["Webs 🕸️","Nests of grass 🪺","Honey 🍯"]],["Spiders use webs to catch…",["Bugs 🦟","Fish 🐟","Rain 🌧️"]],["Is a spider an insect?",["No, it has 8 legs 🕷️","Yes, it has 6 legs 🐜","It's a bird 🐦"]]] },
+  { id:"bk-ants", t:"Ants", lvl:"Level 1 (read together)", icon:"🐜", topic:"k-bugs",
+    q:[["How many legs does an ant have?",["6 🐜","8 🕷️","2 🐔"]],["Ants live together in a…",["Colony 🐜","Pond 🐸","Cloud ☁️"]],["Ants work together to carry…",["Food 🍃","Cars 🚗","Snowballs ⛄"]],["Ants are a kind of…",["Insect 🐜","Fish 🐟","Bird 🐦"]]] }
+ ],
+ "12": [
+  { id:"bk-storms", t:"Storms!", lvl:"Level 1", icon:"⛈️", topic:"12-weathertools",
+    q:[["Lightning is a giant spark of…",["Electricity ⚡","Water 💧","Fire from the ground 🔥"]],["Thunder is the sound that comes from…",["Lightning ⚡","Clouds bumping like drums 🥁","Wind in trees 🌳"]],["A tornado is a spinning column of…",["Air 🌪️","Water only 💧","Sand only 🏜️"]],["Where should you go in a thunderstorm?",["Inside a building 🏠","Under a tall tree 🌳","Into a lake 🏊"]]] },
+  { id:"bk-tadpole", t:"Tadpole to Frog", lvl:"Level 1", icon:"🐸", topic:"12-animalgroups",
+    q:[["A frog's life starts as an…",["Egg in the water 🥚","Acorn 🌰","Caterpillar 🐛"]],["A tadpole breathes with…",["Gills 🐟","Lungs only 🫁","Leaves 🍃"]],["As a tadpole grows, it grows…",["Legs 🦵","Feathers 🪶","Fur 🐻"]],["Frogs are…",["Amphibians 🐸","Reptiles 🐍","Mammals 🐻"]]] },
+  { id:"bk-armor", t:"Animal Armor", lvl:"Level 1", icon:"🐢", topic:"12-animalgroups",
+    q:[["A turtle's hard shell helps it…",["Stay safe 🐢","Fly 🪽","Swim faster than a shark 🦈"]],["An armadillo is covered in…",["Hard plates 🦔","Feathers 🪶","Soft wool 🐑"]],["A porcupine is protected by sharp…",["Quills 🦔","Teeth only 🦷","Wings 🪽"]],["Why do some animals have armor?",["To protect them from predators 🛡️","To look shiny for fun ✨","To keep them cold 🧊"]]] },
+  { id:"bk-ocean", t:"In the Ocean", lvl:"Level 1", icon:"🌊", topic:"12-tidepool",
+    q:[["Ocean water is…",["Salty 🧂","Sweet 🍬","Fresh like rain 🌧️"]],["Which animal lives in the ocean?",["Octopus 🐙","Camel 🐫","Squirrel 🐿️"]],["How much of Earth is covered by ocean?",["Most of it 🌍","Almost none 🏜️","Only the North Pole 🧊"]],["Where is the ocean the darkest?",["Deep down 🌑","Right at the top ☀️","At the beach 🏖️"]]] },
+  { id:"bk-water", t:"Water", lvl:"Level 1", icon:"💧", topic:"12-watercycle",
+    q:[["Water can be a solid, a liquid or a…",["Gas ☁️","Rock 🪨","Plant 🌱"]],["Frozen water is…",["Ice 🧊","Steam ♨️","Sand 🏖️"]],["When water heats up, it can turn into…",["Water vapor ♨️","Ice 🧊","Dirt 🌱"]],["Who needs water to live?",["All living things 🌍","Only fish 🐟","Only plants 🌱"]]] },
+  { id:"bk-wildcats", t:"Wild Cats", lvl:"Level 1", icon:"🐆", topic:"12-foodchain",
+    q:[["Which wild cat is the fastest runner?",["Cheetah 🐆","House cat 🐈","Lion 🦁"]],["Wild cats eat…",["Meat 🍖","Only grass 🌾","Only fruit 🍎"]],["An animal that eats other animals is a…",["Carnivore 🦁","Herbivore 🐰","Plant 🌿"]],["Which wild cat has stripes?",["Tiger 🐅","Cheetah 🐆","Leopard 🐆"]]] },
+  { id:"bk-sharks", t:"Sharks!", lvl:"Level 2", icon:"🦈", topic:"12-animalgroups",
+    q:[["A shark is a kind of…",["Fish 🐟","Mammal 🐋","Reptile 🐊"]],["Sharks breathe with…",["Gills 🐟","Lungs 🫁","Blowholes 🐳"]],["When a shark loses a tooth, it…",["Grows a new one 🦷","Gets no more teeth 😬","Gets a gold tooth ✨"]],["Sharks lived on Earth…",["Before the dinosaurs 🦖","Only since last year 📅","Only in lakes 🏞️"]]] },
+  { id:"bk-volcanoes", t:"Volcanoes!", lvl:"Level 2", icon:"🌋", topic:"12-landforms",
+    q:[["Hot melted rock inside the Earth is called…",["Magma 🌋","Mud 🟫","Ice 🧊"]],["When melted rock comes out of a volcano, it is called…",["Lava 🌋","Snow ❄️","Sap 🍁"]],["When lava cools, it turns into…",["Rock 🪨","Water 💧","Sand castles 🏰"]],["A volcano that is erupting is…",["Active 🔥","Asleep forever 😴","Made of chocolate 🍫"]]] },
+  { id:"bk-penguins", t:"Penguins!", lvl:"Level 2", icon:"🐧", topic:"12-animalgroups",
+    q:[["Penguins are birds that cannot…",["Fly 🪽","Swim 🏊","Walk 🚶"]],["Penguins use their wings like flippers to…",["Swim 🌊","Dig 🕳️","Climb trees 🌳"]],["What do penguins eat?",["Fish and krill 🐟","Grass 🌾","Nuts 🌰"]],["Most penguins live in the…",["Southern half of the Earth 🌏","North Pole 🧊","Desert 🏜️"]]] },
+  { id:"bk-bats", t:"Bats", lvl:"Level 2", icon:"🦇", topic:"12-animalgroups",
+    q:[["Bats are the only mammals that can truly…",["Fly 🦇","Swim 🏊","Talk 🗣️"]],["Most bats are active at…",["Night 🌙","Noon ☀️","Breakfast 🥞"]],["Many bats find food by making sounds and listening to the…",["Echoes 👂","Music 🎵","Wind 🌬️"]],["Some bats eat lots of…",["Insects 🦟","Rocks 🪨","Ice 🧊"]]] },
+  { id:"bk-dolphins", t:"Dolphins", lvl:"Level 2", icon:"🐬", topic:"12-animalgroups",
+    q:[["Dolphins are…",["Mammals 🐬","Fish 🐟","Reptiles 🐊"]],["Dolphins breathe air through a…",["Blowhole 🐬","Gill 🐟","Nose on their tail 🐒"]],["A group of dolphins is called a…",["Pod 🐬","Flock 🐦","Hive 🐝"]],["Dolphins talk to each other with…",["Clicks and whistles 🎶","Writing ✍️","Flags 🚩"]]] },
+  { id:"bk-planets", t:"Planets", lvl:"Level 2", icon:"🪐", topic:"12-moonphase",
+    q:[["How many planets go around our Sun?",["8 🪐","3 🌍","100 💯"]],["Which planet do we live on?",["Earth 🌍","Mars 🔴","Jupiter 🪐"]],["The biggest planet is…",["Jupiter 🪐","Earth 🌍","Mercury ☿️"]],["Which planet is famous for its rings?",["Saturn 🪐","Mars 🔴","Venus ♀️"]]] },
+  { id:"bk-rocks", t:"Rocks and Minerals!", lvl:"Level 2", icon:"🪨", topic:"12-landforms",
+    q:[["Rocks are made of…",["Minerals 💎","Plastic 🧴","Wood 🪵"]],["Very hot melted rock cools to make…",["Igneous rock 🌋","Ice 🧊","Clay pots 🏺"]],["Layers of sand and mud pressed together over a long time make…",["Sedimentary rock 🪨","Glass 🪟","Metal 🔩"]],["Diamonds and salt are both…",["Minerals 💎","Animals 🐾","Plants 🌱"]]] },
+  { id:"bk-wolves", t:"Wolves", lvl:"Level 2", icon:"🐺", topic:"12-foodchain",
+    q:[["Wolves live and hunt in a family group called a…",["Pack 🐺","School 🐟","Herd 🐄"]],["Baby wolves are called…",["Pups 🐺","Kits 🦊","Calves 🐮"]],["Wolves talk to their pack by…",["Howling 🌙","Texting 📱","Quacking 🦆"]],["Pet dogs are related to…",["Wolves 🐺","Cats 🐈","Bears 🐻"]]] },
+  { id:"bk-coral", t:"Coral Reefs", lvl:"Level 2", icon:"🪸", topic:"12-tidepool",
+    q:[["Coral is made by tiny…",["Animals 🪸","Rocks 🪨","Plastic bits 🧴"]],["Coral reefs grow in water that is warm and…",["Clear and sunny ☀️","Frozen 🧊","Muddy and dark 🌑"]],["Coral reefs are home to many…",["Fish and sea animals 🐠","Lions 🦁","Squirrels 🐿️"]],["How can people help coral reefs?",["Keep the ocean clean ♻️","Break off coral to take home 🪸","Throw trash in the sea 🗑️"]]] },
+  { id:"bk-manatees", t:"Manatees", lvl:"Level 2", icon:"🦭", topic:"12-animalgroups",
+    q:[["Manatees are gentle…",["Mammals 🦭","Fish 🐟","Birds 🐦"]],["What do manatees eat?",["Sea plants 🌿","Fish 🐟","Birds 🐦"]],["Manatees need to come up to the surface to…",["Breathe air 🌬️","Get a tan ☀️","Lay eggs 🥚"]],["Manatees like water that is…",["Warm ☀️","Frozen 🧊","Boiling ♨️"]]] },
+  { id:"bk-colorchange", t:"Animals That Change Color", lvl:"Level 2", icon:"🦎", topic:"12-winter",
+    q:[["Which lizard is famous for changing color?",["Chameleon 🦎","Goldfish 🐠","Robin 🐦"]],["Changing color can help an animal…",["Hide (camouflage) 🙈","Grow taller 📏","Breathe underwater 🐟"]],["The snowshoe hare turns white in…",["Winter ❄️","Summer ☀️","Spring rain 🌧️"]],["An octopus can change its color and…",["The bumpy texture of its skin 🐙","Number of legs to 20 🔟","Into a bird 🐦"]]] },
+  { id:"bk-snakes", t:"Snakes!", lvl:"Level 2", icon:"🐍", topic:"12-animalgroups",
+    q:[["Snakes are…",["Reptiles 🐍","Mammals 🐻","Amphibians 🐸"]],["Snakes smell with their…",["Tongue 👅","Tail 🐍","Ears 👂"]],["Snakes grow by shedding their…",["Skin 🐍","Teeth 🦷","Legs 🦵"]],["How do snakes move?",["They slither on their bellies 🐍","They hop on 4 legs 🐸","They fly with wings 🪽"]]] }
+ ]
+};
+
+/* ===== Science topics, library books and grown-up-approved videos (Dec 2026) ===== */
+const TOPIC_BAND = () => DISC_BAND(GRADE);
+const SUGGEST_VIDEOS = {   /* real SciShow Kids episode titles; a grown-up finds each on YouTube, watches it, and pastes the link to approve it */
+  weather: ["SciShow Kids: What Causes Thunder and Lightning?", "SciShow Kids: Where Does Water Come From?", "SciShow Kids: Play the Cloud Memory Game!"],
+  bugs: ["SciShow Kids: Inspect an Insect", "SciShow Kids: How a Caterpillar Becomes a Butterfly", "SciShow Kids: Busy Bees", "SciShow Kids: Meet the True Bugs", "SciShow Kids: How Do Insect Eyes Work?", "SciShow Kids: Fireflies: Nature's Baffling Blinkers"],
+  sea: ["SciShow Kids: Let's Learn the Ocean Zones", "SciShow Kids: The Deepest Part of the Ocean!", "SciShow Kids: 5 Reasons Why Dolphins Are Awesome", "SciShow Kids: Learn About the Oceans!"],
+  space: ["SciShow Kids: Explore the Solar System: The Rocky Planets", "SciShow Kids: Explore the Solar System: The Gas Giants", "SciShow Kids: Meet the 5 Dwarf Planets!", "SciShow Kids: What Is the Milky Way?"],
+  animals: ["National Geographic Kids animal videos"], plants: ["SciShow Kids plants"], earth: ["SciShow Kids: What's the Dirt on... Dirt?", "SciShow Kids: How Glaciers Change the World"],
+  how: ["SciShow Kids magnets", "SciShow Kids sound"], body: ["SciShow Kids: How Do Soap and Water Make Us Clean?"] };
+const VKEY = "family-videos";
+let VIDS = (() => { try { return JSON.parse(localStorage.getItem(VKEY) || "{}") || {}; } catch (e) { return {}; } })();
+function saveVids() { VIDS.u = Date.now(); try { localStorage.setItem(VKEY, JSON.stringify(VIDS)); } catch (e) {} if (window.ESYNC) ESYNC.push(VKEY, () => JSON.stringify(VIDS)); }
+function pullVids() { if (!window.ESYNC) return; ESYNC.pull([VKEY]).then(r => { let rem = null; try { rem = JSON.parse(r[VKEY] || "null"); } catch (e) {} if (rem && (rem.u || 0) > (VIDS.u || 0)) { VIDS = rem; try { localStorage.setItem(VKEY, JSON.stringify(VIDS)); } catch (e) {} if (!LES) home(); } }).catch(() => {}); }
+function ytId(u) { const m = String(u || "").trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(String(u || "").trim()) ? String(u).trim() : null); }
+function topicsHere() { const L = lessons("sci"), ids = new Set(L.map(l => l.id)), used = new Set(); const out = SCI_TOPICS.map(t => { const ls = t.ids.filter(i => ids.has(i)).map(i => { used.add(i); return L.find(l => l.id === i); }); return Object.assign({}, t, { ls }); });
+  const rest = L.filter(l => !used.has(l.id)); if (rest.length) out.push({ id: "more", icon: "🔭", name: "More science", ls: rest });
+  return out.map(t => Object.assign(t, { books: (BOOKS[TOPIC_BAND()] || []).filter(b => BOOK_TOPIC[b.id] === t.id), vids: (VIDS[t.id] || []) })).filter(t => t.ls.length || t.books.length); }
+function sciHome() { const todayDone = ELT.done(KIDID, "sci"), T = topicsHere();
+  if (PROG.topic && T.some(t => t.id === PROG.topic)) return topicView(PROG.topic);
+  $("main").innerHTML = `${tabsHTML()}<div class="card" style="text-align:center"><h2 style="margin:4px 0">${todayDone ? "✅ Done for today! " : ""}What do you want to learn about?</h2><p class="muted">Pick a topic. Each one has lessons${(BOOKS[TOPIC_BAND()] || []).length ? ", library books" : ""} and videos.</p>
+    <div class="topics">${T.map(t => { const d = t.ls.filter(l => PROG.done[l.id]).length, bd = t.books.filter(b => (PROG.books || {})[b.id]).length;
+      return `<button class="topic" onclick="PROG.topic='${t.id}';saveProg();topicView('${t.id}')"><span class="ti">${t.icon}</span><b>${esc(t.name)}</b><small>${d}/${t.ls.length} lessons${t.books.length ? ` · 📚 ${bd}/${t.books.length}` : ""}${t.vids.length ? ` · 🎬 ${t.vids.length}` : ""}</small></button>`; }).join("")}</div>
+    ${canReview("sci") ? `<p><button class="btn alt" onclick="playReview()">🔁 Review mix</button></p>` : ""}</div>
+   <p style="text-align:center"><button class="btn alt small" onclick="vidGate()">🔒 Grown-ups: approve videos</button></p>`;
+  say("What do you want to learn about? Pick a topic!"); }
+function tabsHTML() { return `<div class="tabs">${["sci", "hist"].map(s => `<button class="${s === SUBJ ? "on" : ""}" style="--c:${SUB[s].c}" onclick="SUBJ='${s}';PROG.topic=null;startTimer();home()">${SUB[s].icon} ${SUB[s].name}</button>`).join("")}</div>`; }
+function topicView(tid) { LES = null; hush(); const t = topicsHere().find(x => x.id === tid); if (!t) { PROG.topic = null; return sciHome(); }
+  const nx = t.ls.find(l => !PROG.done[l.id]), cap = capped("sci"), todayDone = ELT.done(KIDID, "sci");
+  $("main").innerHTML = `${tabsHTML()}<div class="card" style="text-align:center"><div style="font-size:56px">${t.icon}</div><h2 style="margin:4px 0">${todayDone ? "✅ " : ""}${esc(t.name)}</h2>
+    ${nx && !cap ? `<p class="muted">Next lesson: <b>${esc(nx.title)}</b></p><button class="btn" onclick="play('${nx.id}')">▶ Watch the lesson</button>` : nx ? `<p class="muted">You learned 2 new lessons today! <b>${esc(nx.title)}</b> opens tomorrow. Try a book, a video or the review mix.</p>${canReview("sci") ? `<button class="btn" onclick="playReview()">🔁 Review mix</button>` : ""}` : `<p class="muted">You finished every ${esc(t.name)} lesson! Try a library book or a video.</p>`}
+    <p><button class="btn alt" onclick="PROG.topic=null;saveProg();sciHome()">↩ Pick another topic</button></p></div>
+   ${t.ls.length ? `<div class="card"><h3 style="margin:0 0 10px">🗺️ Lessons</h3><div class="trail">${t.ls.map(l => { const st = PROG.done[l.id] ? "done" : nx && nx.id === l.id ? "next" : "lock";
+      return `<button class="stop ${st}" onclick="${st === "lock" ? "say('Finish the lessons before this one first!')" : st === "next" && cap ? "say('This one opens tomorrow. Try a book or a video!')" : `play('${l.id}')`}"><span class="node">${st === "next" ? '<span class="me">🧒</span>' : ""}${st === "lock" ? "🔒" : l.icon}</span><span><b>${esc(l.title)}</b><br><span class="stars">${"★".repeat(starsOf(l))}${"☆".repeat(3 - starsOf(l))}</span></span></button>`; }).join("")}</div></div>` : ""}
+   ${t.vids.length ? `<div class="card"><h3 style="margin:0 0 10px">🎬 Videos a grown-up picked</h3><div class="vids">${t.vids.map((v, i) => `<button class="vid" onclick="playVid('${t.id}',${i})"><img alt="" src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" loading="lazy"><span>${esc(v.title || "Video")}</span></button>`).join("")}</div></div>` : ""}
+   ${t.books.length ? `<div class="card"><h3 style="margin:0 0 6px">📚 Library Book Quest</h3><p class="small muted" style="margin:0 0 10px">National Geographic Kids Readers. Get the book from the library, ${TOPIC_BAND() === "K" ? "read it with a grown-up" : "read it"}, then answer questions to earn coins.</p><div class="books">${t.books.map(b => { const r = (PROG.books || {})[b.id];
+      return `<button class="book ${r ? "done" : ""}" onclick="playBook('${b.id}')"><span class="bi">${b.icon}</span><b>${esc(b.t)}</b><small>${esc(b.lvl)}${r ? ` · ⭐ ${r.c}/${r.n}` : ""}</small></button>`; }).join("")}</div></div>` : ""}`;
+  say(nx && !cap ? `${t.name}. Next lesson: ${nx.title}.` : `${t.name}. Pick a book or a video!`); }
+function playBook(id) { const b = (BOOKS[TOPIC_BAND()] || []).find(x => x.id === id); if (!b) return;
+  const l = { id: b.id, book: true, title: b.t, icon: b.icon, std: "National Geographic Kids Readers (" + b.lvl + ")", slides: [[b.icon + "📚", TOPIC_BAND() === "K" ? `Book Quest! Find the library book "${b.t}". Read it with a grown-up. When you're done, answer ${b.q.length} questions.` : `Book Quest! Read the library book "${b.t}". When you're done, answer ${b.q.length} questions about it.`]], q: b.q };
+  LES = { l, i: 0, t0: Date.now(), q: 0, c: 0, miss: [], tried: false }; slide(); }
+function finishBook() { const { l, c, miss, t0 } = LES, n = l.q.length; PROG.books = PROG.books || {}; PROG.books[l.id] = { d: new Date().toDateString(), c, n }; saveProg();
+  const first = ELT.markDone(KIDID, "sci", "book");
+  report("📚 Book Quest: " + l.title, { min: Math.max(1, Math.round((Date.now() - t0) / 60000)), n, c, what: l.title + " — " + l.std, help: miss.join(" · "), notes: first ? "Done for today" : "" });
+  setTimeout(() => { confetti(null); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => tone(f, .25), k * 140)); }, 200);
+  $("main").innerHTML = `<div class="card" style="text-align:center"><div class="badge">📚</div><h2>Book Quest done!</h2><p>${c} of ${n} right the first time.</p><p class="muted">Tell a grown-up your favorite fact from "${esc(l.title)}".</p>
+    <div class="row"><button class="btn" onclick="topicView(PROG.topic||'')">Back to ${esc((SCI_TOPICS.find(t => t.id === PROG.topic) || {}).name || "topics")}</button><a class="btn alt" style="text-decoration:none" href="../">← My trail</a></div></div>`;
+  $("bal").textContent = "🪙 " + ELT.coins(KIDID); LES = null; say(`Book quest done! ${c} of ${n}. Tell a grown-up your favorite fact!`); }
+/* videos: played inside the page with YouTube's privacy mode, only ones a grown-up added */
+let VPLAY = null;
+function playVid(tid, i) { const v = (VIDS[tid] || [])[i]; if (!v) return; hush(); VPLAY = { v, t0: Date.now(), tid };
+  const o = document.createElement("div"); o.id = "vidov"; o.innerHTML = `<div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0&modestbranding=1&playsinline=1" title="${esc(v.title || "video")}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="btn" onclick="closeVid()">✓ Done watching</button></div>`;
+  document.body.appendChild(o); }
+function closeVid() { const o = document.getElementById("vidov"); if (o) o.remove(); if (!VPLAY) return; const m = Math.max(1, Math.round((Date.now() - VPLAY.t0) / 60000));
+  report("🎬 Science video: " + (VPLAY.v.title || VPLAY.v.id), { min: Math.min(m, 30), what: (SCI_TOPICS.find(t => t.id === VPLAY.tid) || {}).name || "" }); VPLAY = null; say("Great watching! What did you learn?"); }
+/* grown-up screen for approving videos */
+function vidGate() { const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
+  $("main").innerHTML = `<div class="card" style="text-align:center"><h2>🔒 Grown-ups only</h2><p>What is ${a} × ${b}?</p><input id="vg" type="number" inputmode="numeric" style="font-size:1.4rem;width:120px"> <button class="btn" onclick="(+document.getElementById('vg').value===${a * b})?vidAdmin():home()">OK</button>
+    <p><button class="btn alt" onclick="home()">Back</button></p></div>`; hush(); }
+function vidAdmin(msg) { hush(); const T = SCI_TOPICS;
+  $("main").innerHTML = `<div class="card"><h2 style="margin-top:0">🎬 Approve science videos</h2><p class="small">Only videos you add here play for the kids, inside this page (YouTube privacy mode, no suggestions list). Watch a video yourself first, then paste its YouTube link. Suggestions are real SciShow Kids episodes; "🔎 Find it" opens a YouTube search in a new tab.</p>${msg ? `<p class="warn">${esc(msg)}</p>` : ""}
+   ${T.map(t => `<div class="vadm"><h3>${t.icon} ${esc(t.name)}</h3>
+     ${(VIDS[t.id] || []).map((v, i) => `<div class="vrow"><img alt="" src="https://i.ytimg.com/vi/${v.id}/default.jpg"><span>${esc(v.title || v.id)}</span><button class="minib" onclick="VIDS['${t.id}'].splice(${i},1);saveVids();vidAdmin()">✕ Remove</button></div>`).join("") || `<p class="small muted">No videos yet.</p>`}
+     <div class="row" style="justify-content:flex-start"><input id="vu-${t.id}" placeholder="Paste a YouTube link" style="flex:1;min-width:220px"><input id="vt-${t.id}" placeholder="Title (optional)" style="width:200px"><button class="minib" onclick="vidAdd('${t.id}')">＋ Add</button></div>
+     <p class="small muted">Ideas: ${(SUGGEST_VIDEOS[t.id] || []).map(s => `${esc(s)} <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s)}" target="_blank" rel="noopener">🔎 Find it</a>`).join(" · ")}</p></div>`).join("")}
+   <p><button class="btn" onclick="home()">Done</button></p></div>`; }
+function vidAdd(tid) { const u = (document.getElementById("vu-" + tid) || {}).value, t = ((document.getElementById("vt-" + tid) || {}).value || "").trim(), id = ytId(u);
+  if (!id) return vidAdmin("That doesn't look like a YouTube link. Copy the address from the video's page or its Share button.");
+  const rec = { id, title: t || "Video " + ((VIDS[tid] || []).length + 1) }; VIDS[tid] = (VIDS[tid] || []).filter(v => v.id !== id).concat([rec]); saveVids(); vidAdmin("Added.");
+  if (!t) fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id)).then(r => r.ok ? r.json() : null).then(j => { if (j && j.title) { rec.title = j.title; saveVids(); if (document.getElementById("vu-" + tid)) vidAdmin("Added: " + j.title); } }).catch(() => {}); }
+
 /* K-12 map: what each band covers (lessons are added band by band; titles here show what comes next). */
 const DISC_MAP = {
  K:   { sci:["Five senses","Living and not living","Plants","Weather","Handwashing","Healthy food","Pushes and pulls","Animals and their babies"], hist:["Family","Maps","Land and water","Long ago","Community helpers","Rules","Holidays and traditions","Maine symbols"] },
@@ -534,6 +733,13 @@ main{max-width:860px;margin:0 auto;padding:6px 14px 40px}
 .tile .e{display:block;font-size:46px;line-height:1.15}
 .tile.ok{background:#c9f2d6;animation:none;transform:translate(-50%,-50%) scale(1.12)}.tile.no{background:#f7d4d2;animation:shake .4s}
 @keyframes float{50%{margin-top:-8px}}@keyframes shake{25%{margin-left:-8px}75%{margin-left:8px}}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.topic,.book{border:2px solid #e3e0d6;background:#fff;border-radius:18px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:inherit;color:inherit;transition:transform .15s}
+.topic:hover,.book:hover{transform:translateY(-3px);border-color:var(--c)}.topic .ti{font-size:48px}.book .bi{font-size:40px}.topic small,.book small{color:#6b6b6b}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.book.done{background:#eef8f1;border-color:#9fd3b0}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.vid{border:0;background:#fff;border-radius:14px;padding:0 0 8px;overflow:hidden;cursor:pointer;font:inherit;box-shadow:0 2px 8px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:6px}.vid img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.vid span{padding:0 8px;font-weight:700}
+#vidov{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:99;display:flex;align-items:center;justify-content:center;padding:16px}#vidov .vbox{width:min(960px,100%);display:flex;flex-direction:column;gap:12px;align-items:center}#vidov iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.vadm{border-top:1px solid #e3e0d6;padding:10px 0}.vadm h3{margin:4px 0}.vrow{display:flex;gap:10px;align-items:center;margin:6px 0}.vrow img{width:80px;border-radius:6px}.vadm input{font:inherit;padding:8px;border-radius:8px;border:1px solid #c9c4b5}.minib{font:inherit;border:1px solid #c9c4b5;background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}.warn{color:#9a4b00;font-weight:700}.btn.small{font-size:.9rem;padding:8px 14px}
 </style>
 </head>
 <body>
@@ -561,7 +767,7 @@ let PROG = (() => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}") 
 function saveProg() { PROG.u = Date.now(); try { localStorage.setItem(PKEY, JSON.stringify(PROG)); } catch (e) {} if (KIDID && window.ESYNC) ESYNC.push(PKEY, () => JSON.stringify(PROG)); }
 function pullProg() { if (!KIDID || !window.ESYNC) return; ELT.kidPull(KIDID).then(() => $("bal").textContent = "🪙 " + ELT.coins(KIDID));
   ESYNC.pull([PKEY]).then(r => { const t = r[PKEY]; if (!t) return; let rem = null; try { rem = JSON.parse(t); } catch (e) { return; } if (!rem) return;
-    const m = Object.assign({}, rem.done || {}, PROG.done); const ch = Object.keys(m).length !== Object.keys(PROG.done).length; PROG.done = m; PROG.first = Object.assign({}, rem.first || {}, PROG.first); Object.keys(rem.rv || {}).forEach(id => { if ((rem.rv[id] || 0) > (PROG.rv[id] || 0)) PROG.rv[id] = rem.rv[id]; }); Object.keys(PROG.done).forEach(id => { if (!PROG.first[id]) PROG.first[id] = "before"; }); if (ch) { saveProg(); if (!LES) home(); } }); }
+    const m = Object.assign({}, rem.done || {}, PROG.done); const ch = Object.keys(m).length !== Object.keys(PROG.done).length; PROG.done = m; PROG.first = Object.assign({}, rem.first || {}, PROG.first); PROG.books = Object.assign({}, rem.books || {}, PROG.books || {}); Object.keys(rem.rv || {}).forEach(id => { if ((rem.rv[id] || 0) > (PROG.rv[id] || 0)) PROG.rv[id] = rem.rv[id]; }); Object.keys(PROG.done).forEach(id => { if (!PROG.first[id]) PROG.first[id] = "before"; }); if (ch) { saveProg(); if (!LES) home(); } }); }
 
 /* ---------- report rows ---------- */
 const API = "https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
@@ -597,6 +803,7 @@ let AC = null; function tone(f, d) { try { AC = AC || new (window.AudioContext |
 function confetti(el) { const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 }; for (let i = 0; i < 14; i++) { const d = document.createElement("div"); d.className = "burst"; d.textContent = ["⭐", "✨", "🎉", "💫"][i % 4]; d.style.left = (r.left + r.width / 2) + "px"; d.style.top = (r.top + r.height / 2) + "px"; d.style.setProperty("--dx", (Math.random() * 300 - 150) + "px"); d.style.setProperty("--dy", (Math.random() * -260 - 40) + "px"); document.body.appendChild(d); setTimeout(() => d.remove(), 1100); } }
 function home() { LES = null; hush(); const S = SUB[SUBJ]; document.documentElement.style.setProperty("--c", S.c); $("ttl").textContent = S.icon + " " + S.name; $("bal").textContent = "🪙 " + (KIDID ? ELT.coins(KIDID) : 0);
   if (!KIDID) { $("main").innerHTML = `<div class="card">Open Discovery from your trail so it knows who you are.</div>`; return; }
+  if (SUBJ === "sci") return sciHome();
   const L = lessons(SUBJ), nx = nextLesson(SUBJ), todayDone = ELT.done(KIDID, SUBJ), timeUp = ELT.left() <= 0;
   const map = (DISC_MAP[DISC_BAND(GRADE)] || {})[SUBJ] || [];
   $("main").innerHTML = `<div class="tabs">${["sci", "hist"].map(s => `<button class="${s === SUBJ ? "on" : ""}" style="--c:${SUB[s].c}" onclick="SUBJ='${s}';startTimer();home()">${SUB[s].icon} ${SUB[s].name}</button>`).join("")}</div>
@@ -639,7 +846,7 @@ function finishReview() { const { l, c, miss, t0 } = LES, n = l.q.length; l.srcs
     <div class="row">${ELT.left() > 0 ? `<button class="btn" onclick="playReview()">Another review 🔁</button>` : ""}<button class="btn alt" onclick="home()">Lessons</button><a class="btn alt" style="text-decoration:none" href="../">← My trail</a></div></div>`;
   $("bal").textContent = "🪙 " + ELT.coins(KIDID); LES = null; say(`${c} of ${n} remembered. ${first ? "That's today's " + SUB[SUBJ].name + "!" : "Great remembering!"}`); }
 function nextQ() { LES.q++; if (LES.q < LES.l.q.length) ask(); else finish(); }
-function finish() { const { l, c, miss, t0 } = LES, n = l.q.length; if (l.review) return finishReview(); if (!PROG.first[l.id]) PROG.first[l.id] = new Date().toDateString(); PROG.done[l.id] = { d: new Date().toDateString(), c, n }; PROG.rv[l.id] = Date.now(); saveProg();
+function finish() { const { l, c, miss, t0 } = LES, n = l.q.length; if (l.review) return finishReview(); if (l.book) return finishBook(); if (!PROG.first[l.id]) PROG.first[l.id] = new Date().toDateString(); PROG.done[l.id] = { d: new Date().toDateString(), c, n }; PROG.rv[l.id] = Date.now(); saveProg();
   const first = ELT.markDone(KIDID, SUBJ, "lesson");
   report(SUB[SUBJ].row + ": " + l.title, { min: Math.max(1, Math.round((Date.now() - t0) / 60000)), n, c, what: l.title + " (" + l.std + ")", help: miss.join(" · "), notes: first ? "Done for today" : "" });
   const stars = starsOf(l); setTimeout(() => { confetti(null); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => tone(f, .25), k * 140)); }, 200);
@@ -651,7 +858,7 @@ function finish() { const { l, c, miss, t0 } = LES, n = l.q.length; if (l.review
 /* ---------- 15 minutes for each subject ---------- */
 function startTimer() { if (!KIDID) return; ELT.start(SUBJ, KIDID, () => { hush(); report(SUB[SUBJ].row + ": 15 minutes done", { result: "⭐ Done", notes: "Stopped at the 15-minute limit" }); ELT.wall("15 minutes of " + SUB[SUBJ].name + " done!", "Great learning today!"); }); }
 addEventListener("focus", () => { if (!LES) home(); });
-startTimer(); home(); pullProg();
+startTimer(); home(); pullProg(); pullVids();
 </script>
 </body>
 </html>
