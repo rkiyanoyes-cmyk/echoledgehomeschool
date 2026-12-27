@@ -3318,7 +3318,9 @@ function renderPlaceIntro(){ const k=kid();
 function beginSession(){ A.P=null; A.sess={start:Date.now(),n:0,c:0,goal:goalOf(kid()),stars:0,learned:[]}; nextProblem(); }
 /* Send the reading summary row when the page is closed or left too (rows wait on this computer until they are sent). */
 window.addEventListener("pagehide",()=>{ try{ if(A.sess&&A.sess.n>0) endSession(); }catch(e){} });
-function endSession(){ const k=kid(), s=A.sess; if(k && s && s.n>0){ const min=Math.max(1,Math.round((Date.now()-s.start)/60000)); k.sessions.push({d:new Date().toISOString(),n:s.n,c:s.c,min,learned:s.learned.slice()}); saveKid(k);
+/* Session minutes count active time: up to 2 minutes after the last tap or key, never more than 30. */
+["pointerdown","keydown"].forEach(ev=>addEventListener(ev,()=>{window.__actT=Date.now();},{capture:true,passive:true}));
+function endSession(){ const k=kid(), s=A.sess; if(k && s && s.n>0){ const last=Math.max(s.start,window.__actT||0), min=Math.min(30,Math.max(1,Math.round((Math.min(Date.now(),last+120000)-s.start)/60000))); k.sessions.push({d:new Date().toISOString(),n:s.n,c:s.c,min,learned:s.learned.slice()}); saveKid(k);
     practiceRow(k,"Reading & spelling practice",s.n,s.c,min,s.learned.filter(id=>SK[id]&&SK[id].d!=="GR")); if(typeof ufOn==="function"&&ufOn(k)) try{ repSession(k,s,min); }catch(e){} } A.sess=null; }
 /* One time: put practice done before Sheet rows existed into the child's tab */
 function sheetCatchUp(k){ if(!GAS||k.rowsSince||k.ghostCopy) return; const rows=[];
