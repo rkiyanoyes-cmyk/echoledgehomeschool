@@ -2929,10 +2929,28 @@ function wotdView(k,go){ const w=wotdFor(k); k.wotd.shown=true; saveKid(k); stop
     ${guide(`Try to use “${w.w}” today when you talk!`,"happy",64)}
     <div class="row" style="justify-content:center"><button class="minib" onclick="say(wotdSay(wotdFor(kid())))">🔊 Hear it again</button><button class="btn" onclick="(${go.toString()})()">Let's go! ▶</button></div></div>`;
   say(wotdSay(w)); }
+/* ===== Follow the family's reading book: The Good and the Beautiful Language Arts (K and 2), phonics only (their spelling isn't used).
+   Each book lesson is tagged with the UFLI lessons it teaches. Patterns the book has taught that are past the child's UFLI lesson
+   come up as review (about 1 in 5 UFLI questions), and the grown-up panel suggests a UFLI lesson when the book is clearly ahead. */
+const TGTB_LA={K:[[1,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[11,[20]],[21,[21]],[28,[22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41]],[52,[44]],[55,[43]],[67,[42]],[74,[73]],[77,[84]],[86,[45]],[90,[48]],[93,[103]],[95,[46,47,49]],[99,[51,65]],[104,[85]],[116,[64]]],"2":[[1,[32]],[6,[66]],[7,[66,68]],[8,[54,55,56,57,58,59]],[11,[98]],[13,[42]],[14,[82]],[24,[89,90]],[29,[113]],[32,[85,114]],[36,[60,61,117]],[38,[91,96,115]],[41,[21]],[43,[50]],[45,[69]],[46,[103,104]],[51,[94]],[52,[91]],[54,[80,81]],[65,[98]],[68,[70]],[72,[114]],[76,[87]],[81,[116]],[83,[109]],[89,[119]],[91,[112]],[99,[111]],[105,[77]],[106,[114]],[108,[118]],[110,[124,125]],[115,[73,74]]]};
+function tgWeekdays(a,b){ let n=0; const d=new Date(a); d.setHours(12,0,0,0); const e=new Date(b); e.setHours(12,0,0,0); while(d<e){ d.setDate(d.getDate()+1); const w=d.getDay(); if(w&&w<6) n++; } return n; }
+function tgLesson(k){ const t=k&&k.tgtbLA; if(!t||!t.n||!TGTB_LA[k.grade]) return 0; return Math.min(120,t.auto===false?t.n:t.n+tgWeekdays(t.at||Date.now(),Date.now())); }
+function tgTaught(k){ const L=tgLesson(k), out=new Set(); if(!L) return out; (TGTB_LA[k.grade]||[]).forEach(([n,u])=>{ if(n<=L) u.forEach(x=>out.add(x)); }); return out; }
+function tgSuggest(k){ const t=tgTaught(k); let n=0; while(t.has(n+1)) n++; return n; }
+function tgSet(id){ const k=KIDS().find(x=>x.id===id); if(!k) return; const v=parseInt((document.getElementById("tg-n-"+id)||{}).value,10), auto=!!(document.getElementById("tg-a-"+id)||{}).checked;
+  k.tgtbLA=v>=1&&v<=120?{n:v,at:Date.now(),auto}:null; try{ reportRow(k,"✏️ Grown-up set the reading book lesson",{what:v?"Good and the Beautiful Language Arts lesson "+v:"Book matching off"}); }catch(e){} saveKid(k); grown(); }
+function tgPanel(){ return realKids().map(k=>{ if(!TGTB_LA[k.grade]) return `<div class="small muted" style="margin:6px 0"><b>${esc(k.name)}</b>: book matching is ready for Level K and Level 2.</div>`;
+  const t=k.tgtbLA||{}, L=tgLesson(k), U=ufLesson(k), taught=[...tgTaught(k)].sort((a,b)=>a-b), ahead=taught.filter(n=>n>U), sug=tgSuggest(k);
+  return `<div style="margin:8px 0"><b>${esc(k.name)}</b> · Language Arts Level ${k.grade} lesson <input type="number" id="tg-n-${k.id}" min="1" max="120" value="${L||""}" style="width:80px">
+    <label class="small"><input type="checkbox" id="tg-a-${k.id}" ${t.auto===false?"":"checked"}> move up 1 each weekday</label> <button class="minib" onclick="tgSet('${k.id}')">Save</button>
+    ${L?`<div class="small">Matching lesson ${L}. ${ahead.length?`The book has taught ${ahead.length} pattern${ahead.length===1?"":"s"} past UFLI lesson ${U||"(off)"} — these come up as review: ${ahead.slice(0,8).map(n=>esc(UFL[n-1].name)).join("; ")}${ahead.length>8?"…":""}.`:"Reading Trail is at or ahead of the book."}
+      ${sug>U?` <button class="minib" onclick="ufSet('${k.id}',${sug})">Move UFLI to lesson ${sug} (${esc(UFL[sug-1].name)})</button>`:""}</div>`:""}</div>`; }).join("")
+  +`<p class="small muted">Only the book's reading and phonics lessons are matched; its spelling lessons are left out. Reading Trail keeps its own UFLI spelling.</p>`; }
 function ufPick(kid,lastId){
   if(kid) ufLesson(kid);
   if(kid&&kid.ufPlace&&!kid.ufPlace.done&&!A.P){ const pp=ufPlacePick(kid); if(pp){ UF_PLACING=true; return pp; } } UF_PLACING=false; const L=ufLesson(kid); if(!L||A.P||(A.sess&&A.sess.focus)) return null;
   if(ufPhase(kid)==="grammar"){ const g=ufGram(kid,lastId); if(g) return g; }
+  { const bk=[...tgTaught(kid)].filter(n=>n>L&&SK["uf"+n]); if(bk.length&&Math.random()<0.2){ const id="uf"+rand(bk); if(id!==lastId) return {id,review:true}; } }
   const rules=UF_RULES.filter(([id,n])=>n<=L&&SK[id]).map(([id])=>id);
   if(rules.length&&Math.random()<0.25){ const newest=rules[rules.length-1]; const id=Math.random()<0.5||rules.length===1?newest:rand(rules); return {id,review:id!==newest}; }
   const prev=[]; for(let n=L-1;n>=Math.max(1,L-12);n--) prev.push("uf"+n);
@@ -4206,6 +4224,7 @@ function grown(mode){ rerender=()=>grown(); VK=null; BEST_VOICE=pickVoice(); sto
     ${panel("voice","🔊 Voice & easier-to-read text",voicePanel(),"")}
     ${panel("device","📱 Kid devices & moving progress",devicePanel(),KIDMODE?"kid mode on":"")}
     ${panel("ufli","📘 UFLI lesson (what Reading Trail practices)",ufPanel(),realKids().map(k=>ufLesson(k)?k.name+" "+ufLesson(k):"").filter(Boolean).join(" · "))}
+    ${panel("tgtb","📚 Match the reading book (The Good and the Beautiful)",tgPanel())}
     ${panel("hundred","🔤 Sound it out (100 Easy Lessons ideas)",hundredPanel(),"")}
     ${panel("checkin","✅ Check-in: checked off, keep-it and gaps",ciPanel(),"")}
     ${panel("gate","🔢 Math + reading before a new level",gatePanel(),"")}

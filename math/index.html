@@ -2387,7 +2387,32 @@ function upperOpen(kid) {
   if (SKILLS.every(s => !LOWER.has(s.g) || isMastered(kid, s.id))) { kid.upper = true; kid.upperAt = Date.now(); return true; }
   return false;
 }
-const openSkills = kid => { const up = upperOpen(kid); return SKILLS.filter(s => up || LOWER.has(s.g)); };
+/* ===== Follow the family's math book: Simply Good and Beautiful Math (K and 2) =====
+   Each skill is tagged with the lesson where the book first teaches it. A skill the book hasn't reached yet
+   (more than 3 lessons ahead) waits, unless the child already knows it; skills the book has taught come first. */
+const TGTB_MATH = {
+  K: { "f.cwords": 1, "k.count5": 1, "k.numeral": 1, "k.howmany": 1, "f.abacus": 2, "f.dice": 2, "f.twords": 4, "k.position": 5, "k.next": 6, "k.compare": 8, "k.count10": 9,
+       "f.write": 11, "k.add5": 16, "f.addwords": 16, "k.count20": 25, "k.teens": 25, "k.hop": 28, "k.ways": 29, "k.before": 30, "k.shapes": 31, "f.parts": 34, "k.bonds": 34,
+       "f.abacus20": 37, "f.mwords": 38, "k.tens": 45, "k.add10": 46, "f.clockparts": 51, "k.leftright": 56, "k.word": 57, "k.compose": 58, "k.balance": 60, "k.countback": 65,
+       "k.patterns": 66, "k.jar": 76, "k.compnum": 82, "k.flu5": 88, "f.coinnames": 89, "k.sub5": 93, "k.sub10": 94, "k.make10": 103, "k.flatsolid": 106 },
+  "2": { "2.place3": 1, "2.hundredpat": 1, "2.skip": 3, "2.billscoins": 5, "2.doubles": 6, "2.add100": 8, "2.sub100": 9, "2.time5": 12, "2.word100": 13, "2.calendar": 14, "2.monthdays": 14,
+       "2.facts": 16, "2.compare1000": 20, "2.flusub20": 21, "2.money": 23, "2.numline": 30, "2.plus100": 34, "2.expanded": 35, "2.units2": 36, "f.units": 36, "2.add1000": 38,
+       "2.ampm": 39, "f.shop": 40, "2.length": 45, "f.tunits": 47, "f.minutes": 47, "2.thirds": 49, "2.thermo": 58, "2.add4": 74, "2.shapes": 75, "2.arrays": 78,
+       "2.word2step": 83, "2.bar": 92, "2.lineplot": 93, "f.lendiff": 99, "2.rowscols": 114, "f.change": 116 } };
+const TGTB_AHEAD = 3;
+function tgtbWeekdays(a, b) { let n = 0; const d = new Date(a); d.setHours(12, 0, 0, 0); const e = new Date(b); e.setHours(12, 0, 0, 0); while (d < e) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w < 6) n++; } return n; }
+function tgtbLesson(k) { const t = k && k.tgtb; if (!t || !t.n || !TGTB_MATH[k.grade]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
+function tgtbHeld(k, s) { const L = tgtbLesson(k); if (!L) return false; const at = (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at > L + TGTB_AHEAD && !isMastered(k, s.id); }
+function tgtbTaught(k, s) { const L = tgtbLesson(k); const at = L && (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at <= L; }
+function tgtbPanel(k) { const has = !!TGTB_MATH[k.grade], t = k.tgtb || {}, L = tgtbLesson(k);
+  if (!has) return `<p class="small muted">Book matching is ready for Kindergarten and 2nd grade (Simply Good and Beautiful Math K and 2).</p>`;
+  const book = k.grade === "K" ? "Math K" : "Math 2", held = SKILLS.filter(s => tgtbHeld(k, s)).length;
+  return `<p class="small">Which <b>Simply Good and Beautiful ${book}</b> lesson is ${esc(k.name)} on? Number Trail practices what the book has taught and waits on topics it hasn't reached yet.</p>
+   <div class="row" style="justify-content:flex-start;align-items:center"><label>Lesson <input type="number" id="tgtb-n" min="1" max="120" value="${L || ""}" style="width:90px"></label>
+   <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tgtb-auto" ${t.auto === false ? "" : "checked"}> Move up 1 lesson each weekday</label>
+   <button class="btn" data-act="tgtb-save">Save</button></div>
+   ${L ? `<p class="small muted">Now matching lesson ${L}${t.auto === false ? "" : " (counting weekdays since you set it)"}. ${held} later topics are waiting${held ? ", for example " + SKILLS.filter(s => tgtbHeld(k, s)).slice(0, 3).map(s => esc(s.name)).join(", ") : ""}.</p>` : ""}`; }
+const openSkills = kid => { const up = upperOpen(kid); return SKILLS.filter(s => (up || LOWER.has(s.g)) && !tgtbHeld(kid, s)); };
 const openGrades = kid => upperOpen(kid) ? GRADES : GRADES.filter(g => LOWER.has(g));
 // Common Core State Standards code for each skill (shown in the weekly report)
 const STD = {
@@ -2449,7 +2474,7 @@ function fluPick(kid, S) {
   return pick(ws);
 }
 function ancestors(id, out = new Set()) { for (const p of SK[id].pre) { if (!out.has(p)) { out.add(p); ancestors(p, out); } } return out; }
-function frontier(kid) { return openSkills(kid).filter(s => !isMastered(kid, s.id) && s.pre.every(p => isMastered(kid, p))); }
+function frontier(kid) { const f = openSkills(kid).filter(s => !isMastered(kid, s.id) && s.pre.every(p => isMastered(kid, p))); if (!tgtbLesson(kid)) return f; const a = f.filter(s => tgtbTaught(kid, s)), b = f.filter(s => !tgtbTaught(kid, s)); return a.concat(b); }
 function levelFor(kid, id) { return gkLevel(pOf(kid, id), gkChal(kid)); }
 function guessOf(prob) { return prob.choices ? 1 / prob.choices.length : 0.05; }
 
@@ -4946,6 +4971,7 @@ function renderParent() {
     <p class="small muted">Kindergarten to 2nd grade start on the K–2 trail. 3rd grade and up have every grade open; the quick check finds their starting point, and any K–2 gaps or slow facts still get practiced.</p>
     <div class="row" style="justify-content:flex-start"><button class="btn" data-act="add-kid">Add child</button><span class="small" id="add-err" style="color:var(--bad)"></span></div>`, { body: "form", hint: `${KIDS.length} children` })}
   ${panel("growth", "🌱 Auto challenge & tricky spots", gkGrownPanel())}
+  ${panel("tgtb", "📚 Match the math book", tgtbPanel(k))}
   ${panel("voice", "🔊 Voice", voicePanelN())}
   ${panel("set", `Settings for ${esc(k.name)}`, `
     <label for="ps-name">Name<input type="text" id="ps-name" value="${esc(k.name)}" maxlength="20"></label>
@@ -5565,6 +5591,7 @@ $app.addEventListener("click", e => {
     }
     case "play": startPlay(b.dataset.kid); break;
     case "bench": startBench(b.dataset.kid); break;
+    case "tgtb-save": { const k = app.kids[app.pkid] || kidOf(); const n = parseInt((document.getElementById("tgtb-n") || {}).value, 10); if (k) { k.tgtb = n >= 1 && n <= 120 ? { n, at: Date.now(), auto: !!(document.getElementById("tgtb-auto") || {}).checked } : null; save(k); try { ntReport(k, "✏️ Grown-up set the math book lesson", { what: n ? "Simply Good and Beautiful Math lesson " + n : "Book matching off" }); } catch (e) {} render(); } break; }
     case "bench-go": nextProblem(); break;
     case "gk-growth": app.cur = b.dataset.kid; app.screen = "growth"; render(); break;
     case "gk-goal": gkSetGoalOn(k, b.dataset.v); save(k); stopSpeak(); app.screen = "galaxy"; render(); break;
