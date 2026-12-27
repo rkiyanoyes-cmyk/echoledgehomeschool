@@ -102,6 +102,7 @@ g.no{animation:wig .4s}
 .zone.no{fill:rgba(255,92,138,.35)}
 g.peek .land{stroke:#ff5c8a;stroke-width:6;stroke-dasharray:12 7;paint-order:stroke}
 .zone.peek{fill:rgba(255,92,138,.22)}
+.near,.near *{fill:#ffd23f!important;stroke:#b07d00!important;stroke-width:2px}.near{animation:nearp 1.4s ease-in-out infinite}@keyframes nearp{50%{opacity:.7}}
 #testbar{display:none;margin:0 0 10px;border-radius:14px;padding:8px 14px;background:#ff5c8a;color:#fff;font-weight:700;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #testbar.on{display:flex}#testbar button{border-radius:12px;background:#fff;color:#b0123f;font-weight:700;padding:4px 14px;min-height:40px}
 @keyframes wig{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -414,13 +415,20 @@ let S={mode:"",q:[],i:0,stars:0,tries:0,busy:false};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
 function show(pic,text,key){$("pic").innerHTML=pic;$("say").textContent=text;$("again").hidden=!key}
-function clearMarks(){document.querySelectorAll(".ok,.no,.peek").forEach(e=>e.classList.remove("ok","no","peek"))}
+function clearMarks(){clearTimeout(window.__nearT);document.querySelectorAll(".ok,.no,.peek,.near").forEach(e=>e.classList.remove("ok","no","peek","near"))}
+/* Just-right help: aims for about 4 in 5 found on the first try. Under 60% lately → the place and one other glow from the start
+   (a choice of two). 60–80% → after 6 seconds the place and two others glow. Over 80% → no help. */
+function weAcc(){try{const a=JSON.parse(localStorage.getItem("we-acc-"+(KIDID||"x"))||"[]");return a.length<4?null:a.reduce((x,y)=>x+y,0)/a.length}catch(e){return null}}
+function weAccAdd(ok){try{const k="we-acc-"+(KIDID||"x"),a=JSON.parse(localStorage.getItem(k)||"[]");a.push(ok?1:0);localStorage.setItem(k,JSON.stringify(a.slice(-12)))}catch(e){}}
+function weHelp(ans){if(S.mode!=="find"&&S.mode!=="animals"&&S.mode!=="history")return;const a=weAcc(),young=typeof GRADE==="string"&&(GRADE==="K"||GRADE==="1");const lv=a==null?(young?1:0):a<0.6?2:a<0.8?1:0;if(!lv)return;
+ const same=i=>{try{return !(typeof REG!=="undefined"&&REG[ans]&&REG[i])||!!REG[i].sea===!!REG[ans].sea}catch(e){return true}},ids=[...new Set([...document.querySelectorAll("[data-id]")].map(e=>e.dataset.id))].filter(i=>i!==ans&&same(i)),dec=shuffle(ids).slice(0,lv===2?1:2),go=()=>{[ans,...dec].forEach(i=>document.querySelectorAll(`[data-id="${i}"]`).forEach(e=>e.classList.add("near")))};
+ if(lv===2)go();else window.__nearT=setTimeout(()=>{if(!S.busy&&S.tries===0)go()},6000)}
 function mark(id,c){document.querySelectorAll(`[data-id="${id}"]`).forEach(e=>{e.classList.remove(c);void e.getBoundingClientRect();e.classList.add(c)})}
 function drawStars(){$("stars").textContent=S.mode&&S.mode!=="learn"?`⭐ ${S.stars} / ${S.q.length}`:""}
 function item(){const x=S.q[S.i];if(S.mode==="find"&&LVL!=="world")return{ans:x,pic:"📍",text:`Can you find ${PL[x].n}?`,key:`find_${LVL}_${x}`};if(S.mode==="find")return{ans:x,pic:"🔍",text:`Can you find ${REG[x].sea?"the ":""}${REG[x].n}?`,key:"find_"+x};
  if(S.mode==="animals"){const a=ANIMALS.find(v=>v[0]===x);return{ans:a[3],pic:a[1],text:`Where do ${a[2]} live?`,key:"where_"+x,yes:"yes_"+x,yt:`Yes! ${a[2][0].toUpperCase()+a[2].slice(1)} live in ${REG[a[3]].sea?"the ":""}${REG[a[3]].n}.`}}
  const h=HIST.find(v=>v[0]===x);return{ans:h[2],pic:h[1],text:h[3],key:"hq_"+x,yes:"ha_"+x,yt:"Yes! "+HANS[x]}}
-function ask(speak){clearMarks();S.tries=0;S.busy=false;drawStars();const it=item();show(it.pic,it.text,it.key);if(TEST)mark(it.ans,"peek");if(speak)play(it.key)}
+function ask(speak){clearMarks();S.tries=0;S.busy=false;drawStars();const it=item();show(it.pic,it.text,it.key);if(TEST)mark(it.ans,"peek");weHelp(it.ans);if(speak)play(it.key)}
 async function start(m){setTimeout(showStk,0);T0=Date.now();if(!KID){const k=$("kids");k.classList.remove("need");void k.offsetWidth;k.classList.add("need")}S={mode:m,q:[],i:0,stars:0,tries:0,busy:false};document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
  $("map").classList.toggle("nolabels",m!=="learn");clearMarks();
  if(LVL!=="world"&&(m==="animals"||m==="history"))return;
@@ -436,7 +444,7 @@ async function tap(id){
  if(S.mode==="learn"&&LVL!=="world"){clearMarks();mark(id,"ok");rec("learn",LVL+"/"+id);show("📍",PL[id].n,"name_"+LVL+"_"+id);play("name_"+LVL+"_"+id);return}
  if(S.mode==="learn"){clearMarks();mark(id,"ok");rec("learn",id);show(REG[id].sea?"🌊":"📍",`${REG[id].n}: ${FACTS[id]}`,"fact_"+id);play("fact_"+id);return}
  if(S.busy)return;const it=item(),m=S.mode;
- if(id===it.ans){S.busy=true;burst(LASTEV);if(S.tries===0)S.ft=(S.ft||0)+1;else (S.miss=S.miss||[]).push(it.text.replace(/^Can you find |^Where do |\?$/g,""));const qk=(LVL==="world"?"":LVL+"/")+S.q[S.i];rec(m,qk,S.tries===0);let nu=null;if(m==="find"&&S.tries===0)nu=master(LVL+"/"+S.q[S.i]);mark(id,"ok");if(S.tries<2)S.stars++;drawStars();
+ if(id===it.ans){S.busy=true;burst(LASTEV);weAccAdd(S.tries===0);document.querySelectorAll(".near").forEach(e=>e.classList.remove("near"));if(S.tries===0)S.ft=(S.ft||0)+1;else (S.miss=S.miss||[]).push(it.text.replace(/^Can you find |^Where do |\?$/g,""));const qk=(LVL==="world"?"":LVL+"/")+S.q[S.i];rec(m,qk,S.tries===0);let nu=null;if(m==="find"&&S.tries===0)nu=master(LVL+"/"+S.q[S.i]);mark(id,"ok");if(S.tries<2)S.stars++;drawStars();
   if(it.yes){$("say").textContent=it.yt;await play(it.yes)}else{const g=pick(["good1","good2","good3","good4"]);await play(g);await new Promise(r=>setTimeout(r,300))}
   if(nu){report("🌎 World Explorer: new map unlocked",{what:nu.name});toast("New map unlocked: "+nu.name+"!");$("say").textContent="Hooray! You unlocked a new map: "+nu.name+"!";await play("unlock")}
   if(S.mode!==m)return;S.i++;if(S.i>=S.q.length){rec("round");return win()}ask(true)}
