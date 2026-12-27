@@ -262,6 +262,214 @@ const DISC = {
   ]
  }
 };
+/* More lessons (Dec 2026): added to each band's list. */
+(function () { const MORE = {
+K: {
+ sci: [
+  { id:"k-push", title:"Pushes and Pulls", icon:"🛒", std:"K-PS2-1",
+    slides:[["🛒","A push moves something away from you. You push a cart."],["🚪","A pull moves something toward you. You pull a door open."],["⚽","A hard push makes a ball go fast and far. A soft push makes it go slow."],["🛝","Pushes and pulls can start things moving, stop them, or change where they go."]],
+    q:[["Kicking a ball is a…",["Push 🦶","Pull 🧲","Nap 😴"]],["Opening a drawer toward you is a…",["Pull 🗄️","Push 🛒","Song 🎵"]],["To make a ball go far, give it a…",["Hard push 💪","Tiny tap 👆","Hug 🤗"]],["A push or a pull can make a toy…",["Start moving 🚗","Turn into food 🍕","Disappear 🫥"]]] },
+  { id:"k-babies", title:"Animals and Their Babies", icon:"🐣", std:"K-LS1-1",
+    slides:[["🐄🐮","Baby animals often look like their parents. A calf grows into a cow."],["🐔🐣","Some babies hatch from eggs, like chicks."],["🐶🐕","A puppy grows into a dog. A kitten grows into a cat."],["🍼","Parents help babies get food and stay safe."]],
+    q:[["A baby cow is a…",["Calf 🐮","Kitten 🐱","Chick 🐣"]],["A chick hatches from an…",["Egg 🥚","Apple 🍎","Box 📦"]],["A puppy grows into a…",["Dog 🐕","Horse 🐴","Fish 🐟"]],["Parents help their babies…",["Get food and stay safe 🍼","Drive cars 🚗","Do math 🔢"]]] },
+  { id:"k-seasons", title:"The Four Seasons", icon:"🍂", std:"K-ESS2-1",
+    slides:[["❄️","In winter it is cold. In Maine we often get snow."],["🌷","In spring it gets warmer. Plants start to grow."],["☀️","Summer is the warmest season. Days are long."],["🍂","In fall the air cools and many leaves change color and drop."]],
+    q:[["Snow usually falls in…",["Winter ❄️","Summer ☀️","Spring 🌷"]],["The warmest season is…",["Summer ☀️","Winter ❄️","Fall 🍂"]],["Leaves change color in…",["Fall 🍂","Summer ☀️","Winter ❄️"]],["Plants start to grow in…",["Spring 🌷","Winter ❄️","Fall 🍂"]]] },
+  { id:"k-sunwarm", title:"The Sun Warms the Earth", icon:"☀️", std:"K-PS3-1, K-PS3-2",
+    slides:[["☀️","The Sun gives us light and warmth."],["🪨","A rock in the sunshine feels warm. A rock in the shade feels cool."],["⛱️","Shade blocks sunlight. An umbrella or a tree makes shade."],["🧴","Sunscreen and a hat help keep our skin safe in strong sun."]],
+    q:[["What warms the Earth?",["The Sun ☀️","The Moon 🌙","A cloud ☁️"]],["A rock in the shade feels…",["Cooler 🥶","Hotter 🔥","Wet 💧"]],["What makes shade?",["A tree 🌳","A flashlight 🔦","The Sun ☀️"]],["What helps keep skin safe in the sun?",["Sunscreen and a hat 🧢","Ice cream 🍦","A pillow 🛏️"]]] },
+  { id:"k-daynight", title:"Day and Night", icon:"🌗", std:"1-ESS1-1 (preview)",
+    slides:[["🌅","In the morning the Sun comes up. That is sunrise."],["☀️","In the day the sky is bright and we can see the Sun."],["🌇","In the evening the Sun goes down. That is sunset."],["🌙⭐","At night the sky is dark. We may see the Moon and stars."]],
+    q:[["The Sun comes up in the…",["Morning 🌅","Night 🌙","Middle of the night 🦉"]],["At night the sky is…",["Dark 🌑","Bright yellow 💛","Green 🟢"]],["When the Sun goes down, it is…",["Sunset 🌇","Lunch 🥪","Sunrise 🌅"]],["At night we may see…",["The Moon and stars 🌙","A rainbow 🌈","The Sun shining ☀️"]]] },
+  { id:"k-homes", title:"Animal Homes", icon:"🪺", std:"K-ESS3-1",
+    slides:[["🪺🐦","Many birds build nests in trees."],["🐝","Bees live in a hive."],["🦫","Beavers build lodges out of sticks and mud in ponds."],["🐻","A bear may sleep in a den in winter."]],
+    q:[["Birds often live in a…",["Nest 🪺","Hive 🐝","Lodge 🦫"]],["Bees live in a…",["Hive 🐝","Nest 🪺","Den 🐻"]],["Beavers build lodges from…",["Sticks and mud 🪵","Ice cubes 🧊","Paper 📄"]],["A bear may sleep in a…",["Den 🐻","Tree nest 🪺","Fish bowl 🐟"]]] },
+  { id:"k-trees", title:"Trees Help Us", icon:"🌳", std:"K-LS1-1, K-ESS3-3",
+    slides:[["🌳","A tree has roots, a trunk, branches and leaves."],["🌲","Maine is the Pine Tree State. It has lots of forests."],["🍎🍁","Trees give us fruit, maple syrup, wood and shade."],["🐿️🦉","Trees are homes for squirrels, birds and bugs."]],
+    q:[["The part of a tree under the ground is the…",["Roots 🌱","Leaves 🍃","Branches 🌿"]],["Maine is called the…",["Pine Tree State 🌲","Desert State 🏜️","Ice State 🧊"]],["Maple syrup comes from…",["Maple trees 🍁","Rocks 🪨","Fish 🐟"]],["A squirrel may live in a…",["Tree 🌳","Pond 💧","Car 🚗"]]] },
+  { id:"k-water", title:"Water Is Everywhere", icon:"💧", std:"K-ESS3-1",
+    slides:[["🌊","Water is in oceans, lakes, rivers and ponds."],["🌧️","Rain is water falling from clouds."],["🧊","When water gets very cold, it freezes into ice."],["🚰","People, animals and plants all need water to live."]],
+    q:[["Rain falls from…",["Clouds ☁️","Trees 🌳","Rocks 🪨"]],["Very cold water turns into…",["Ice 🧊","Fire 🔥","Sand 🏖️"]],["Who needs water?",["People, animals and plants 🌍","Only fish 🐟","Nobody 🙅"]],["Where can you find water?",["A lake 🏞️","A sandbox 🏖️","A cookie 🍪"]]] },
+  { id:"k-earthcare", title:"Taking Care of Earth", icon:"♻️", std:"K-ESS3-3",
+    slides:[["♻️","Recycling turns old cans, bottles and paper into new things."],["🚯","Throw trash in the can, never on the ground."],["💡","Turn off lights when you leave a room to save energy."],["🚿","Turn off the water while you brush your teeth."]],
+    q:[["Old paper and cans can be…",["Recycled ♻️","Eaten 🍽️","Planted 🌱"]],["Where does trash go?",["In the trash can 🗑️","On the ground 🌱","In the lake 🌊"]],["When you leave a room you can…",["Turn off the light 💡","Turn on every light 🔆","Open the fridge 🧊"]],["While brushing your teeth, turn the water…",["Off 🚱","On high 🚿","Into juice 🧃"]]] },
+  { id:"k-sleep", title:"Sleep and Rest", icon:"😴", std:"Health: rest",
+    slides:[["😴","Sleep helps your body grow and your brain learn."],["🛏️","Kids your age need about 10 to 13 hours of sleep."],["📵","Screens off before bed help you fall asleep."],["🌞","After good sleep you feel happy and ready to play."]],
+    q:[["Sleep helps your body…",["Grow and learn 🌱","Turn purple 🟣","Forget your name 🤔"]],["Before bed, it helps to turn screens…",["Off 📵","Up loud 🔊","Brighter 🔆"]],["After good sleep you feel…",["Ready to play 🌞","Very grumpy 😠","Hungry for rocks 🪨"]],["Kids need sleep…",["Every night 🌙","Once a year 📅","Never 🙅"]]] },
+  { id:"k-move", title:"Move Your Body", icon:"🤸", std:"Health: activity",
+    slides:[["🤸","Moving and playing makes your heart and muscles strong."],["🏃","Running, jumping, dancing and biking are all exercise."],["💧","Drink water when you play hard."],["🫀","Your heart beats faster when you run. That is good exercise!"]],
+    q:[["Playing and moving makes your muscles…",["Strong 💪","Sleepy 😴","Green 🟢"]],["Which one is exercise?",["Jumping 🦘","Sitting still 🪑","Watching TV 📺"]],["When you play hard, drink…",["Water 💧","Syrup 🍯","Nothing 🚫"]],["When you run, your heart beats…",["Faster 🫀","Not at all 🛑","Backward 🔄"]]] },
+  { id:"k-germs", title:"Stop the Germs", icon:"🤧", std:"Health: hygiene",
+    slides:[["🦠","Germs are tiny. They are too small to see, and some can make us sick."],["🤧","Cough or sneeze into your elbow, not your hand."],["🧼","Wash your hands with soap after the bathroom and before you eat."],["🥤","Don't share cups or forks when someone is sick."]],
+    q:[["Sneeze into your…",["Elbow 💪","Hand 🖐️","Friend's face 😮"]],["Germs are…",["Too tiny to see 🔬","As big as a dog 🐕","Made of candy 🍬"]],["Wash your hands before you…",["Eat 🍽️","Sleep 😴","Sing 🎵"]],["When someone is sick, don't share…",["Cups 🥤","Smiles 😊","Hellos 👋"]]] },
+  { id:"k-bugs", title:"Bugs and Insects", icon:"🐞", std:"K-LS1-1",
+    slides:[["🐞","An insect has 6 legs and 3 body parts."],["🐜","Ants work together and carry food home."],["🐝🌸","Bees visit flowers and make honey."],["🕷️","A spider has 8 legs, so it is not an insect."]],
+    q:[["How many legs does an insect have?",["6 🐜","8 🕷️","2 🐔"]],["Bees make…",["Honey 🍯","Milk 🥛","Bread 🍞"]],["A spider has…",["8 legs 🕷️","6 legs 🐜","No legs 🐍"]],["Ants carry…",["Food home 🍃","Cars 🚗","Rain 🌧️"]]] },
+  { id:"k-float", title:"Sink or Float?", icon:"🛟", std:"K-PS2 (explore)",
+    slides:[["🛟","Some things float on top of water."],["🦆","A rubber duck, a leaf and a cork float."],["🪨","A rock, a coin and a key sink to the bottom."],["🔬","Scientists guess first, then test to find out!"]],
+    q:[["A rubber duck will…",["Float 🦆","Sink ⬇️","Fly away 🕊️"]],["A rock will…",["Sink 🪨","Float 🛟","Melt 🫠"]],["A leaf on a pond will…",["Float 🍃","Sink to the bottom ⬇️","Turn to ice 🧊"]],["To find out if something floats, you can…",["Test it 🔬","Shout at it 📢","Hide it 🙈"]]] },
+  { id:"k-magnets", title:"Magnets", icon:"🧲", std:"K-PS2 (explore)",
+    slides:[["🧲","A magnet can pull some things without touching them."],["📎","Magnets stick to things made of iron, like paper clips."],["🪵","Magnets do not stick to wood, paper or plastic."],["🧊🧲","Fridge magnets hold up our drawings!"]],
+    q:[["A magnet will pick up a…",["Paper clip 📎","Wooden block 🪵","Paper 📄"]],["Magnets do NOT stick to…",["Wood 🪵","Iron 🔩","Paper clips 📎"]],["A magnet can pull things…",["Without touching 🧲","Only with glue 🧴","Only at night 🌙"]],["We use fridge magnets to…",["Hold up drawings 🖼️","Cook soup 🍲","Brush teeth 🪥"]]] },
+  { id:"k-rocks", title:"Rocks and Soil", icon:"🪨", std:"K-ESS2 (explore)",
+    slides:[["🪨","Rocks can be big or small, rough or smooth."],["🏖️","Sand is made of very tiny bits of rock."],["🌱","Soil is dirt that plants grow in. It has bits of rock and old leaves."],["🪱","Worms live in soil and help keep it healthy."]],
+    q:[["Sand is made of tiny bits of…",["Rock 🪨","Sugar 🍬","Ice 🧊"]],["Plants grow in…",["Soil 🌱","Glass 🪟","Metal 🔩"]],["Who helps keep soil healthy?",["Worms 🪱","Sharks 🦈","Robots 🤖"]],["Rocks can be…",["Rough or smooth 🪨","Alive and talking 🗣️","Made of milk 🥛"]]] },
+  { id:"k-shadows", title:"Shadows", icon:"👤", std:"1-PS4-3 (preview)",
+    slides:[["🔦","Light shines in a straight line."],["👤","When something blocks light, it makes a dark shape called a shadow."],["☀️","On a sunny day you can see your own shadow."],["🌥️","On a cloudy day shadows are hard to see."]],
+    q:[["A shadow forms when something…",["Blocks light 👤","Gets wet 💧","Sings 🎵"]],["You can see your shadow best on a…",["Sunny day ☀️","Dark night 🌑","Foggy day 🌫️"]],["Light travels in a…",["Straight line ➖","Circle ⭕","Zigzag only ⚡"]],["A shadow is…",["Dark 🌑","Rainbow colored 🌈","Very loud 📢"]]] },
+  { id:"k-moon", title:"The Moon", icon:"🌕", std:"1-ESS1-1 (preview)",
+    slides:[["🌕","The Moon goes around the Earth."],["🌙","The Moon looks like it changes shape. Sometimes it is round, sometimes thin."],["☀️🌕","The Moon does not make its own light. Sunlight bounces off it."],["👩‍🚀","Astronauts walked on the Moon in 1969!"]],
+    q:[["The Moon goes around the…",["Earth 🌍","Sun's back yard 🏡","Ocean 🌊"]],["Moonlight is really…",["Sunlight bouncing off 🌕","A giant lamp 💡","Fire 🔥"]],["Who walked on the Moon?",["Astronauts 👩‍🚀","Cows 🐄","Fish 🐟"]],["The Moon can look…",["Round or thin 🌙","Square 🟥","Striped 🦓"]]] },
+  { id:"k-safety", title:"Staying Safe", icon:"🚒", std:"Health: safety",
+    slides:[["🚒","If there is a fire, get out and stay out. Never hide."],["🔥","Stop, drop and roll if your clothes catch fire."],["📞","In an emergency, a grown-up calls 9-1-1."],["🦺","Wear a helmet when you ride a bike or scooter."]],
+    q:[["If there is a fire, you should…",["Get out and stay out 🚪","Hide under the bed 🛏️","Go back for toys 🧸"]],["If your clothes catch fire…",["Stop, drop and roll 🔄","Run fast 🏃","Jump up and down 🦘"]],["The emergency number is…",["9-1-1 📞","1-2-3 🔢","5-5-5 📟"]],["When you ride a bike, wear a…",["Helmet ⛑️","Party hat 🎉","Blindfold 🙈"]]] },
+  { id:"k-birds", title:"Birds", icon:"🐦", std:"K-LS1-1",
+    slides:[["🐦","Birds have feathers, wings and a beak."],["🥚","All birds hatch from eggs."],["🐧","Most birds can fly. Penguins can't fly, but they swim very well!"],["🐦‍⬛","The chickadee is Maine's state bird."]],
+    q:[["Birds have…",["Feathers 🪶","Fur 🐻","Scales 🐟"]],["Birds hatch from…",["Eggs 🥚","Flowers 🌸","Rocks 🪨"]],["Which bird can't fly but swims well?",["Penguin 🐧","Robin 🐦","Eagle 🦅"]],["Maine's state bird is the…",["Chickadee 🐦","Flamingo 🦩","Parrot 🦜"]]] }
+ ],
+ hist: [
+  { id:"k-holidays", title:"Holidays and Traditions", icon:"🎉", std:"Social studies K",
+    slides:[["🎉","A tradition is something a family does again and again, like a special meal."],["🎂","Birthdays are a celebration of the day you were born."],["🎆","On the Fourth of July, Americans celebrate the country's birthday."],["🦃","On Thanksgiving, many families share a big meal and say what they are thankful for."]],
+    q:[["A tradition is something we…",["Do again and again 🔁","Never do 🚫","Throw away 🗑️"]],["The Fourth of July celebrates…",["America's birthday 🎆","Winter 🧊","Bedtime 😴"]],["On Thanksgiving, people say what they are…",["Thankful for 🙏","Afraid of 😨","Bad at 👎"]],["A birthday celebrates the day you were…",["Born 🎂","At school 🏫","Sick 🤒"]]] },
+  { id:"k-mainesym", title:"Maine Symbols", icon:"🫎", std:"Maine studies K",
+    slides:[["🫎","Maine's state animal is the moose. Moose are very big and live in the woods."],["🐦","Maine's state bird is the chickadee."],["🌲","Maine's state tree is the white pine. Maine is the Pine Tree State."],["🫐","Maine grows more wild blueberries than anywhere else in the country."]],
+    q:[["Maine's state animal is the…",["Moose 🫎","Lion 🦁","Kangaroo 🦘"]],["Maine is called the…",["Pine Tree State 🌲","Sunshine State 🌞","Big Apple State 🍎"]],["Maine's state bird is the…",["Chickadee 🐦","Penguin 🐧","Owl 🦉"]],["Maine is famous for wild…",["Blueberries 🫐","Bananas 🍌","Coconuts 🥥"]]] },
+  { id:"k-address", title:"Where I Live", icon:"🏡", std:"Social studies K",
+    slides:[["🏡","Your home has an address. It tells people where you live."],["🛣️","An address has a house number and a street name."],["🏘️","Your home is in a town. Your town is in Maine."],["🇺🇸","Maine is one of 50 states in the United States of America."]],
+    q:[["An address tells people…",["Where you live 🏡","Your favorite color 🎨","What you ate 🍽️"]],["Our state is…",["Maine 🌲","Florida 🌴","Texas 🤠"]],["Maine is part of the…",["United States 🇺🇸","Moon 🌙","Ocean 🌊"]],["An address has a house number and a…",["Street name 🛣️","Song 🎵","Pet 🐶"]]] },
+  { id:"k-calendar", title:"Days and Months", icon:"📅", std:"Social studies K (time)",
+    slides:[["📅","A calendar shows days, weeks and months."],["7️⃣","There are 7 days in a week: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday and Saturday."],["🗓️","There are 12 months in a year. January is the first month."],["⏮️","Yesterday was before today. Tomorrow comes after today."]],
+    q:[["How many days are in a week?",["7 📅","3 🔢","20 🔟"]],["The first month of the year is…",["January ❄️","July ☀️","October 🎃"]],["The day after today is…",["Tomorrow ➡️","Yesterday ⬅️","Last year 📆"]],["A calendar shows…",["Days and months 🗓️","Recipes 🍲","Maps of the ocean 🌊"]]] },
+  { id:"k-money", title:"Coins and Money", icon:"🪙", std:"Economics K",
+    slides:[["🪙","People use money to buy things they need and want."],["🟤","A penny is worth 1 cent. It is the brown coin."],["⚪","A nickel is 5 cents. A dime is 10 cents. A quarter is 25 cents."],["🐖","Saving means keeping some money for later, like in a piggy bank."]],
+    q:[["The brown coin is a…",["Penny 🟤","Quarter ⚪","Dime ⚪"]],["We use money to…",["Buy things 🛍️","Plant trees 🌳","Make it rain 🌧️"]],["Saving money means…",["Keeping it for later 🐖","Spending it all now 💸","Throwing it away 🗑️"]],["A dime is worth…",["10 cents 🔟","1 cent 1️⃣","100 cents 💯"]]] },
+  { id:"k-flag", title:"Our Flag", icon:"🇺🇸", std:"Civics K",
+    slides:[["🇺🇸","The American flag is red, white and blue."],["⭐","It has 50 stars, one for each state."],["➖","It has 13 stripes for the first 13 colonies."],["🫡","The flag stands for our country, the United States."]],
+    q:[["The flag's colors are…",["Red, white and blue 🇺🇸","Green and pink 💚","Orange and black 🎃"]],["How many stars are on the flag?",["50 ⭐","5 ✋","100 💯"]],["There is one star for each…",["State 🗺️","Day 📅","Person 🧍"]],["The flag stands for…",["Our country 🇺🇸","A sports team 🏈","A store 🏬"]]] },
+  { id:"k-friend", title:"Being a Good Friend", icon:"🤝", std:"Civics K / SEL",
+    slides:[["🤝","Good friends take turns and share."],["👂","Listening when others talk shows you care."],["😢➡️🙂","If a friend is sad, you can ask, \"Are you okay?\""],["🙏","When we make a mistake, we say sorry and try to fix it."]],
+    q:[["Good friends…",["Take turns 🔄","Grab toys 😠","Never share 🙅"]],["If a friend is sad, you can…",["Ask if they're okay 🙂","Laugh at them 😝","Walk away 🚶"]],["When you make a mistake, you can…",["Say sorry 🙏","Hide 🙈","Blame others 👉"]],["Listening shows you…",["Care 💗","Are bored 🥱","Are angry 😠"]]] },
+  { id:"k-school", title:"School Then and Now", icon:"🏫", std:"History K",
+    slides:[["🏫","Long ago, many children went to a one-room schoolhouse."],["👩‍🏫","One teacher taught all the grades together in one room."],["🖊️","Kids wrote on small chalkboards called slates."],["💻","Today many kids learn with books, computers and at home."]],
+    q:[["Long ago, many kids went to a…",["One-room schoolhouse 🏫","Space station 🚀","Mall 🏬"]],["Long ago, kids wrote on…",["Slates 🖊️","Tablets 📱","Laptops 💻"]],["Today kids can learn with…",["Computers 💻","Only slates 🖊️","Nothing 🚫"]],["In a one-room school, one teacher taught…",["All the grades 👩‍🏫","Only one child 🧒","Only music 🎵"]]] },
+  { id:"k-farm", title:"From Farm to Table", icon:"🚜", std:"Economics K",
+    slides:[["🚜","Farmers grow food like potatoes, apples and corn."],["🥔","Maine grows lots of potatoes."],["🚚","Trucks carry food from farms to stores."],["🛒","Families buy the food at a store or a farmers market."]],
+    q:[["Who grows our food?",["Farmers 👩‍🌾","Pilots ✈️","Dentists 🦷"]],["Maine grows lots of…",["Potatoes 🥔","Pineapples 🍍","Coconuts 🥥"]],["Food gets to the store by…",["Truck 🚚","Rocket 🚀","Balloon 🎈"]],["Where can families buy food?",["A store 🛒","A library 📚","A fire station 🚒"]]] },
+  { id:"k-homes2", title:"Homes Around the World", icon:"🏠", std:"Geography K",
+    slides:[["🏠","People live in many kinds of homes."],["🏢","In a city, many families live in tall apartment buildings."],["🛖","Some homes are built from mud, grass or wood."],["🏕️","Long ago, the Wabanaki built homes called wigwams from bark and poles."]],
+    q:[["In a city, many families live in…",["Apartment buildings 🏢","Caves 🕳️","Boats only 🚤"]],["Homes can be built from…",["Wood, mud or bricks 🧱","Candy 🍬","Clouds ☁️"]],["The Wabanaki built homes called…",["Wigwams 🛖","Castles 🏰","Igloos 🧊"]],["Do all people live in the same kind of home?",["No, homes are different 🌍","Yes, all the same 🏠","Nobody has a home 🚫"]]] },
+  { id:"k-jobs", title:"Jobs People Do", icon:"👷", std:"Economics K",
+    slides:[["👷","People work at jobs to earn money."],["🧑‍🍳","Some jobs make goods, like a baker who makes bread."],["🧑‍⚕️","Some jobs give services, like a doctor who helps sick people."],["🦞","In Maine, many people catch lobsters for a job."]],
+    q:[["People work at jobs to…",["Earn money 💵","Get sleepy 😴","Grow taller 📏"]],["A baker makes…",["Bread 🍞","Cars 🚗","Houses 🏠"]],["A doctor helps…",["Sick people 🤒","Broken cars 🚗","Hungry fish 🐟"]],["In Maine, many people catch…",["Lobsters 🦞","Penguins 🐧","Lions 🦁"]]] },
+  { id:"k-neighbor", title:"My Neighborhood Map", icon:"🗺️", std:"Geography K",
+    slides:[["🗺️","A map is a drawing of a place from above, like a bird would see it."],["🏡🏫","A neighborhood map can show your house, a school and a park."],["🔣","Little pictures on a map are called symbols. A tree symbol can mean a park."],["🧭","Maps help us find our way."]],
+    q:[["A map shows a place from…",["Above 🦅","Inside a box 📦","Under water 🌊"]],["Little pictures on a map are…",["Symbols 🔣","Stickers only ⭐","Words to sing 🎵"]],["Maps help us…",["Find our way 🧭","Cook dinner 🍲","Fall asleep 😴"]],["A tree symbol on a map might mean…",["A park 🌳","A pool 🏊","A rocket 🚀"]]] }
+ ]
+},
+12: {
+ sci: [
+  { id:"12-light", title:"Light and Shadows", icon:"🔦", std:"1-PS4-2, 1-PS4-3",
+    slides:[["🔦","We can only see things when there is light."],["🪟","Clear things like glass let light through. That is transparent."],["🧱","Things like wood and bricks block all light. They are opaque, and they make shadows."],["🪞","A mirror bounces light back. That is called reflecting."]],
+    q:[["Glass lets light pass through, so it is…",["Transparent 🪟","Opaque 🧱","Invisible 👻"]],["A wooden door blocks light. It is…",["Opaque 🚪","Transparent 🪟","Liquid 💧"]],["A mirror light…",["Reflects 🪞","Eats 🍽️","Freezes 🧊"]],["In a totally dark room, you…",["Can't see things 🌑","See colors best 🌈","See through walls 👀"]]] },
+  { id:"12-erosion", title:"Erosion: Wind and Water", icon:"🏞️", std:"2-ESS1-1, 2-ESS2-1",
+    slides:[["🏞️","Erosion is when wind or water slowly moves rock and soil away."],["🌊","Waves wear away rocky coasts, like Maine's coast, a little at a time."],["🏜️","Wind blows sand and can shape rocks over a long, long time."],["🌳","Plant roots hold soil in place and help stop erosion."]],
+    q:[["Erosion moves…",["Rock and soil 🪨","Clouds only ☁️","Houses on wheels 🏠"]],["Which can cause erosion?",["Waves 🌊","A hug 🤗","A song 🎵"]],["What helps stop erosion?",["Plant roots 🌱","Painting rocks 🎨","Loud music 🔊"]],["Erosion usually happens…",["Slowly over time 🐢","In one second ⚡","Only on the Moon 🌙"]]] },
+  { id:"12-pollinate", title:"Seeds and Pollinators", icon:"🐝", std:"2-LS2-2",
+    slides:[["🌸","Flowers make a yellow dust called pollen."],["🐝","Bees, butterflies and hummingbirds carry pollen from flower to flower. They are pollinators."],["🍎","After pollen moves, the flower can make seeds and fruit."],["🐿️🌰","Animals and wind spread seeds to new places, like a squirrel burying acorns."]],
+    q:[["Bees carry ___ from flower to flower.",["Pollen 🌼","Water 💧","Rocks 🪨"]],["Which is a pollinator?",["Butterfly 🦋","Rock 🪨","Fork 🍴"]],["After pollination, flowers can make…",["Seeds and fruit 🍎","Plastic 🧴","Snow ❄️"]],["How can seeds travel?",["By wind and animals 🌬️","By texting 📱","They never move 🚫"]]] },
+  { id:"12-safety", title:"Safety Smarts", icon:"🦺", std:"Health 1-2",
+    slides:[["🚸","Cross the street at a crosswalk. Look left, right and left again."],["🔥","Know two ways out of your home and a meeting spot outside."],["💊","Only take medicine from a trusted grown-up."],["🌊","Swim only when a grown-up is watching, and wear a life jacket on a boat."]],
+    q:[["Before crossing, look…",["Left, right, left 👀","Only up ⬆️","At your shoes 👟"]],["For a fire, you should know…",["Two ways out 🚪","Where the toys are 🧸","A hiding spot 🙈"]],["Medicine should come from…",["A trusted grown-up 🧑","A friend at the park 🛝","The floor 🧹"]],["On a boat, wear a…",["Life jacket 🦺","Winter coat 🧥","Crown 👑"]]] },
+  { id:"12-plantparts", title:"Parts of a Plant", icon:"🌻", std:"1-LS1-1",
+    slides:[["🌱","Roots soak up water and hold the plant in the ground."],["🌿","The stem carries water up and holds the plant tall."],["🍃","Leaves use sunlight to make food for the plant."],["🌻","Flowers make seeds so new plants can grow."]],
+    q:[["Which part soaks up water from soil?",["Roots 🌱","Flower 🌸","Leaf 🍃"]],["Leaves use ___ to make food.",["Sunlight ☀️","Moonlight 🌙","Music 🎵"]],["The stem…",["Carries water up 🌿","Makes honey 🍯","Digs holes 🕳️"]],["Flowers make…",["Seeds 🌰","Rocks 🪨","Shoes 👟"]]] },
+  { id:"12-animalgroups", title:"Animal Groups", icon:"🐸", std:"2-LS4-1, 3-LS3 (preview)",
+    slides:[["🐻","Mammals have hair or fur and feed their babies milk. People are mammals!"],["🐦","Birds have feathers and lay eggs."],["🐟","Fish live in water and breathe with gills."],["🐍🐸","Reptiles like snakes have dry scales. Amphibians like frogs start life in water."]],
+    q:[["Which animal is a mammal?",["Bear 🐻","Trout 🐟","Snake 🐍"]],["Fish breathe with…",["Gills 🐟","Lungs only 🫁","Feathers 🪶"]],["Which group has feathers?",["Birds 🐦","Fish 🐟","Reptiles 🐍"]],["A frog is an…",["Amphibian 🐸","Insect 🐜","Mammal 🐻"]]] },
+  { id:"12-foodchain", title:"Food Chains", icon:"🦊", std:"2-LS4, 5-LS2 (preview)",
+    slides:[["☀️🌿","Plants use sunlight to make their own food."],["🐰","A rabbit eats plants. Animals that eat plants are herbivores."],["🦊","A fox eats rabbits. Animals that eat other animals are carnivores."],["🔗","Sun → grass → rabbit → fox. That is a food chain!"]],
+    q:[["What do plants use to make food?",["Sunlight ☀️","Pizza 🍕","Rocks 🪨"]],["An animal that eats only plants is a…",["Herbivore 🐰","Carnivore 🦊","Robot 🤖"]],["In the chain grass → rabbit → fox, what eats the rabbit?",["Fox 🦊","Grass 🌿","Sun ☀️"]],["Every food chain starts with…",["The Sun and plants ☀️","A lion 🦁","A grocery store 🛒"]]] },
+  { id:"12-watercycle", title:"The Water Cycle", icon:"🌧️", std:"2-ESS2-3, 5-ESS2 (preview)",
+    slides:[["☀️💧","The Sun warms water. It rises into the air as vapor. That is evaporation."],["☁️","High up, the vapor cools into tiny drops that make clouds. That is condensation."],["🌧️","When drops get heavy, they fall as rain or snow. That is precipitation."],["🌊🔄","The water collects in lakes and oceans, and the cycle starts again."]],
+    q:[["When the Sun warms water and it rises, that is…",["Evaporation ☀️","Precipitation 🌧️","Erosion 🏞️"]],["Clouds are made of…",["Tiny water drops ☁️","Cotton 🧶","Smoke 🔥"]],["Rain and snow falling is…",["Precipitation 🌧️","Condensation ☁️","Pollination 🐝"]],["Why is it called a cycle?",["It repeats again and again 🔄","It has pedals 🚲","It only happens once 1️⃣"]]] },
+  { id:"12-weathertools", title:"Weather Tools", icon:"🌡️", std:"K-ESS2-1, 3-ESS2-1 (preview)",
+    slides:[["🌡️","A thermometer measures how hot or cold it is."],["🌧️","A rain gauge measures how much rain fell."],["🌬️","A wind sock or weather vane shows which way the wind blows."],["📺","Meteorologists study weather and tell us the forecast."]],
+    q:[["A thermometer measures…",["Temperature 🌡️","Rain 🌧️","Wind 🌬️"]],["A rain gauge measures…",["How much rain fell 🌧️","How tall you are 📏","How loud it is 🔊"]],["A weather vane shows…",["Wind direction 🧭","The time ⏰","Your weight ⚖️"]],["A person who studies weather is a…",["Meteorologist 📺","Dentist 🦷","Baker 🍞"]]] },
+  { id:"12-changes", title:"Heating and Cooling", icon:"🍳", std:"2-PS1-4",
+    slides:[["🍫","Heating chocolate makes it melt. Cooling it makes it hard again. That change can go back."],["🧊💧","Ice melts into water, and water can freeze back into ice."],["🍳","Cooking an egg changes it for good. You can't make it raw again."],["🔥🪵","Burning wood turns it to ash. That change can't go back."]],
+    q:[["Melted chocolate can be cooled to get hard again. That change…",["Can go back 🔄","Can never go back 🚫","Makes it disappear 🫥"]],["A cooked egg can become raw again.",["No, it can't 🍳","Yes, easily 🥚","Only on Tuesdays 📅"]],["Water that freezes becomes…",["Ice 🧊","Steam ☁️","Juice 🧃"]],["Burning wood turns it into…",["Ash 🔥","New trees 🌳","Ice 🧊"]]] },
+  { id:"12-motion", title:"Forces and Motion", icon:"🛷", std:"K-PS2-1, 3-PS2-1 (preview)",
+    slides:[["🛷","A force is a push or a pull."],["⬇️","Gravity is a force that pulls things down toward Earth."],["🧊","Friction slows things down. A sled slides fast on smooth ice and slow on rough ground."],["⚖️","A bigger push makes things move faster."]],
+    q:[["A force is a…",["Push or pull 💪","Kind of food 🍕","Color 🎨"]],["What pulls a dropped ball to the ground?",["Gravity ⬇️","Wind only 🌬️","Magic ✨"]],["A sled goes fastest on…",["Smooth ice 🧊","Rough gravel 🪨","Thick grass 🌾"]],["Friction makes moving things…",["Slow down 🐢","Go faster forever 🚀","Turn invisible 👻"]]] },
+  { id:"12-landforms", title:"Land and Water Shapes", icon:"⛰️", std:"2-ESS2-2",
+    slides:[["⛰️","A mountain is very high land. Mount Katahdin is Maine's tallest mountain."],["🏝️","An island is land with water all around it. Maine has thousands of islands."],["🏞️","A valley is low land between hills or mountains."],["🌊","A river is moving water that flows to a lake or the ocean."]],
+    q:[["Land with water all around it is an…",["Island 🏝️","Valley 🏞️","Mountain ⛰️"]],["Maine's tallest mountain is…",["Mount Katahdin ⛰️","Mount Everest 🏔️","Bunker Hill 🌄"]],["Low land between mountains is a…",["Valley 🏞️","Peak 🗻","Island 🏝️"]],["A river is…",["Moving water 🌊","A tall hill ⛰️","Frozen air 🧊"]]] },
+  { id:"12-body", title:"Bones and Muscles", icon:"🦴", std:"Health 1-2 / 4-LS1 (preview)",
+    slides:[["🦴","Your skeleton is made of bones. It holds you up and protects you."],["🧠","Your skull protects your brain. Your ribs protect your heart and lungs."],["💪","Muscles pull on bones to make you move."],["🥛","Milk, cheese and leafy greens give calcium for strong bones."]],
+    q:[["Your skull protects your…",["Brain 🧠","Feet 🦶","Hair 💇"]],["Muscles help you…",["Move 🏃","Breathe underwater 🐟","Glow 💡"]],["Your ribs protect your…",["Heart and lungs 🫁","Toes 🦶","Elbows 💪"]],["Calcium for strong bones comes from…",["Milk and greens 🥛","Candy 🍬","Soda 🥤"]]] },
+  { id:"12-heart", title:"Heart and Lungs", icon:"🫀", std:"Health 1-2 / 4-LS1 (preview)",
+    slides:[["🫁","Your lungs breathe in air. Your body needs the oxygen in it."],["🫀","Your heart is a muscle about the size of your fist. It pumps blood all over your body."],["🏃","When you run, you breathe faster and your heart beats faster."],["🚭","Smoke hurts lungs. Stay away from smoking."]],
+    q:[["Your lungs help you…",["Breathe 🫁","Hear 👂","Taste 👅"]],["Your heart pumps…",["Blood 🫀","Air only 🌬️","Food 🍔"]],["Your heart is about the size of your…",["Fist ✊","Head 🧠","Car 🚗"]],["When you run, your heart beats…",["Faster 🏃","Slower 🐢","Not at all 🛑"]]] },
+  { id:"12-plate", title:"Food Groups", icon:"🥗", std:"Health 1-2 (MyPlate)",
+    slides:[["🍽️","MyPlate shows five food groups: fruits, vegetables, grains, protein and dairy."],["🥦🍎","Fill half your plate with fruits and vegetables."],["🍞🍗","Grains give energy. Protein, like beans, eggs and fish, builds muscles."],["🥛","Dairy, like milk and yogurt, helps build strong bones."]],
+    q:[["Half your plate should be…",["Fruits and vegetables 🥦","Cookies 🍪","Chips 🍟"]],["Beans, eggs and fish are…",["Protein 🍗","Dairy 🥛","Fruit 🍎"]],["Bread and rice are…",["Grains 🍞","Vegetables 🥕","Dairy 🧀"]],["Yogurt is in the ___ group.",["Dairy 🥛","Grain 🍞","Protein 🥚"]]] },
+  { id:"12-moonphase", title:"Phases of the Moon", icon:"🌓", std:"1-ESS1-1",
+    slides:[["🌑","The Moon takes about a month to go around Earth."],["🌒","We see the part of the Moon that the Sun lights up, so its shape seems to change."],["🌕","When we see the whole lit side, it is a full moon."],["🌑","When we can't see the lit side at all, it is a new moon."]],
+    q:[["When the whole Moon looks bright, it is a…",["Full moon 🌕","New moon 🌑","Half sun 🌞"]],["The Moon goes around Earth in about a…",["Month 📅","Minute ⏱️","Hundred years 💯"]],["The Moon's shape seems to change because…",["We see different lit parts 🌓","It is melting 🫠","Birds eat it 🐦"]],["When we can't see the Moon's lit side, it is a…",["New moon 🌑","Full moon 🌕","Blue moon 🔵"]]] },
+  { id:"12-winter", title:"How Animals Get Through Winter", icon:"🐻", std:"3-LS4-3 (preview)",
+    slides:[["🐻","Some animals hibernate, like black bears in Maine. They sleep deeply through winter."],["🦆","Some animals migrate. Many birds fly south where it's warmer."],["🦋","Monarch butterflies fly all the way to Mexico for the winter!"],["🦊","Others adapt. Foxes grow thick fur and snowshoe hares turn white."]],
+    q:[["A bear sleeping through winter is…",["Hibernating 🐻","Migrating ✈️","Swimming 🏊"]],["Birds flying south for winter are…",["Migrating 🦆","Hibernating 💤","Melting 🫠"]],["Monarch butterflies fly to…",["Mexico 🦋","The Moon 🌙","Antarctica 🧊"]],["A snowshoe hare turns ___ in winter.",["White ⚪","Purple 🟣","Red 🔴"]]] },
+  { id:"12-tidepool", title:"Maine Tide Pools", icon:"🦀", std:"2-LS4-1",
+    slides:[["🌊","Twice a day the ocean tide goes out, leaving pools of water in the rocks."],["🦀","Tide pools are homes for crabs, snails and periwinkles."],["⭐","Sea stars cling to rocks with many tiny tube feet."],["👀","Look gently and put animals back where you found them."]],
+    q:[["A tide pool is left when the tide…",["Goes out 🌊","Freezes 🧊","Catches fire 🔥"]],["Which animal lives in a tide pool?",["Crab 🦀","Camel 🐫","Moose 🫎"]],["Sea stars hold rocks with…",["Tube feet ⭐","Glue sticks 🧴","Hands 🖐️"]],["When you visit a tide pool, you should…",["Put animals back 👀","Take them home 🏠","Throw rocks 🪨"]]] },
+  { id:"12-resources", title:"Earth's Resources", icon:"🌲", std:"K-ESS3-3, 4-ESS3-1 (preview)",
+    slides:[["🌲","Natural resources come from Earth: water, trees, soil, rocks and air."],["🪵","Trees give us wood and paper."],["♻️","Reduce, reuse and recycle helps resources last."],["🌞💨","Sun and wind are resources that never run out."]],
+    q:[["Which is a natural resource?",["Water 💧","A video game 🎮","A plastic toy 🧸"]],["Paper is made from…",["Trees 🌲","Rocks 🪨","Milk 🥛"]],["Using a jar again is…",["Reusing ♻️","Wasting 🗑️","Sleeping 😴"]],["Which never runs out?",["Sunlight 🌞","Gasoline ⛽","Candy 🍬"]]] },
+  { id:"12-germs", title:"Germs and Staying Healthy", icon:"🧼", std:"Health 1-2",
+    slides:[["🦠","Germs are tiny living things. Some germs make us sick, like with a cold."],["🧼","Washing with soap for 20 seconds gets rid of germs. Sing Happy Birthday twice!"],["🤧","Cough or sneeze into your elbow so germs don't spread."],["🛌","Rest, water and healthy food help your body fight germs."]],
+    q:[["How long should you wash your hands?",["20 seconds 🧼","1 second ⚡","1 hour ⏰"]],["Some germs can give you a…",["Cold 🤧","New tooth 🦷","Sunburn ☀️"]],["Sneeze into your…",["Elbow 💪","Hands 🖐️","Food 🍲"]],["What helps your body fight germs?",["Rest and healthy food 🛌","Staying up all night 🌙","Only candy 🍬"]]] }
+ ],
+ hist: [
+  { id:"12-maine1820", title:"Maine Becomes a State", icon:"🌲", std:"Maine studies; 2-history",
+    slides:[["🗺️","Long ago, Maine was part of Massachusetts."],["📜","On March 15, 1820, Maine became its own state, the 23rd state."],["🏛️","Maine's capital city is Augusta, on the Kennebec River."],["⭐","Maine's motto is \"Dirigo.\" It means \"I lead.\""]],
+    q:[["Before 1820, Maine was part of…",["Massachusetts 🗺️","Canada 🍁","Florida 🌴"]],["Maine became a state in…",["1820 📜","2020 📱","1492 ⛵"]],["Maine's capital is…",["Augusta 🏛️","Portland ⚓","Boston 🦞"]],["\"Dirigo\" means…",["I lead ⭐","I sleep 😴","I swim 🏊"]]] },
+  { id:"12-symbols", title:"American Symbols", icon:"🗽", std:"Civics 1-2",
+    slides:[["🦅","The bald eagle is the national bird of the United States."],["🗽","The Statue of Liberty was a gift from France. It stands for freedom."],["🔔","The Liberty Bell in Philadelphia is a symbol of freedom."],["🇺🇸","The flag has 50 stars for the states and 13 stripes for the first colonies."]],
+    q:[["The national bird is the…",["Bald eagle 🦅","Chickadee 🐦","Penguin 🐧"]],["The Statue of Liberty was a gift from…",["France 🇫🇷","Japan 🇯🇵","Mexico 🇲🇽"]],["The 13 stripes stand for the…",["First colonies ➖","Months 📅","Planets 🪐"]],["The Liberty Bell is in…",["Philadelphia 🔔","Augusta 🏛️","Paris 🗼"]]] },
+  { id:"12-goods", title:"Goods and Services", icon:"🛍️", std:"Economics 1-2",
+    slides:[["🛍️","Goods are things you can touch and buy, like shoes or apples."],["💇","Services are jobs people do for you, like a haircut or fixing a car."],["🧑‍🌾","Producers make goods or give services. Consumers buy and use them."],["💵","People choose what to buy because they can't have everything. That is a choice."]],
+    q:[["Shoes are a…",["Good 👟","Service 💇","Holiday 🎉"]],["A haircut is a…",["Service 💇","Good 👟","Planet 🪐"]],["A person who buys things is a…",["Consumer 🛒","Producer 🏭","Pilot ✈️"]],["A farmer who grows apples is a…",["Producer 🧑‍🌾","Consumer 🛒","Mayor 🏛️"]]] },
+  { id:"12-mainemap", title:"Maine's Land", icon:"🗺️", std:"Geography 1-2 (Maine)",
+    slides:[["🌲","About 9 out of every 10 acres of Maine are forest."],["⛰️","Mount Katahdin is the tallest mountain. The Appalachian Trail ends there."],["⚓","Maine has a long, rocky coast on the Atlantic Ocean."],["🇨🇦","Maine shares a border with Canada and with New Hampshire."]],
+    q:[["Most of Maine is covered in…",["Forest 🌲","Desert 🏜️","Ice 🧊"]],["The Appalachian Trail ends at…",["Mount Katahdin ⛰️","Augusta 🏛️","The beach 🏖️"]],["Maine's coast is on the…",["Atlantic Ocean 🌊","Pacific Ocean 🌊","Great Lakes 🏞️"]],["Which country is next to Maine?",["Canada 🇨🇦","Mexico 🇲🇽","France 🇫🇷"]]] },
+  { id:"12-timeline", title:"Timelines", icon:"📏", std:"History 1-2",
+    slides:[["📏","A timeline shows events in the order they happened."],["⬅️","Things on the left happened first, long ago."],["➡️","Things on the right happened later, closer to now."],["👶🧒","You can make a timeline of your life: born, first steps, first day of school."]],
+    q:[["A timeline shows events in…",["Order 📏","Colors only 🎨","Alphabet order 🔤"]],["On a timeline, long ago is usually on the…",["Left ⬅️","Right ➡️","Top of a tree 🌳"]],["Which comes first in a life?",["Being born 👶","First day of school 🏫","Learning to drive 🚗"]],["Timelines help us learn about…",["History 📜","Recipes 🍲","Weather only 🌦️"]]] },
+  { id:"12-washington", title:"George Washington", icon:"🎩", std:"History 1-2",
+    slides:[["🎩","George Washington was the first President of the United States."],["⚔️","Before that, he led the army in the American Revolution, when the colonies won freedom from Britain."],["🏛️","Our capital city, Washington, D.C., is named after him."],["💵","His face is on the one-dollar bill and the quarter."]],
+    q:[["Who was the first President?",["George Washington 🎩","Abraham Lincoln 🎩","A king 👑"]],["Washington led the army in the…",["American Revolution ⚔️","Space race 🚀","Olympics 🏅"]],["The capital named for him is…",["Washington, D.C. 🏛️","Augusta 🌲","Paris 🗼"]],["His face is on the…",["Quarter 🪙","Penny 🟤","Nickel ⚪"]]] },
+  { id:"12-lincoln", title:"Abraham Lincoln", icon:"📜", std:"History 1-2",
+    slides:[["🪵","Abraham Lincoln grew up in a log cabin and loved to read."],["🎩","He became the 16th President of the United States."],["⛓️","He led the country during the Civil War and worked to end slavery."],["🟤","His face is on the penny and the five-dollar bill."]],
+    q:[["Lincoln grew up in a…",["Log cabin 🪵","Castle 🏰","Spaceship 🚀"]],["Lincoln was the ___ President.",["16th 🎩","1st 1️⃣","50th ⭐"]],["Lincoln worked to end…",["Slavery ⛓️","School 🏫","Summer ☀️"]],["Lincoln's face is on the…",["Penny 🟤","Dime ⚪","Quarter 🪙"]]] },
+  { id:"12-tubman", title:"Harriet Tubman", icon:"🏮", std:"History 1-2",
+    slides:[["⛓️","Harriet Tubman was born enslaved in Maryland. She escaped to freedom."],["🌌","She went back many times to lead others to freedom on the Underground Railroad."],["⭐","It wasn't a real train. It was a secret network of people and safe houses. She used the North Star to find her way."],["💪","She was brave and helped many people become free."]],
+    q:[["Harriet Tubman helped people escape…",["Slavery ⛓️","A zoo 🦁","School 🏫"]],["The Underground Railroad was…",["A secret network of helpers 🏮","A real subway 🚇","A toy train 🚂"]],["She used the ___ to find her way north.",["North Star ⭐","Sun at night 🌞","GPS phone 📱"]],["Harriet Tubman was…",["Brave 💪","Lazy 😴","Unkind 😠"]]] },
+  { id:"12-inventions", title:"Inventions Change Life", icon:"💡", std:"History 1-2",
+    slides:[["✈️","In 1903, the Wright brothers flew the first airplane at Kitty Hawk."],["💡","Thomas Edison helped make the electric light bulb useful in homes."],["☎️","Alexander Graham Bell is known for inventing the telephone."],["📱","Inventions keep changing how we live, work and talk."]],
+    q:[["The Wright brothers flew the first…",["Airplane ✈️","Rocket 🚀","Boat ⛵"]],["Thomas Edison helped make the light bulb…",["Useful in homes 💡","Made of ice 🧊","Smaller than a bug 🐜"]],["Alexander Graham Bell is known for the…",["Telephone ☎️","Bicycle 🚲","Bathtub 🛁"]],["Inventions change…",["How we live 📱","Nothing at all 🚫","Only animals 🐾"]]] },
+  { id:"12-citizen", title:"Good Citizens", icon:"🗳️", std:"Civics 1-2",
+    slides:[["🧑‍🤝‍🧑","A citizen is a member of a community or country."],["🤝","Good citizens follow rules, help others and tell the truth."],["🗳️","Grown-up citizens vote to choose leaders and make choices together."],["🧹","Picking up litter and helping a neighbor make a community better."]],
+    q:[["A citizen is a…",["Member of a community 🧑‍🤝‍🧑","Kind of fruit 🍎","Type of weather 🌧️"]],["Good citizens…",["Help others 🤝","Break rules 😈","Litter 🗑️"]],["Grown-ups vote to…",["Choose leaders 🗳️","Pick dessert only 🍰","Change the weather ☁️"]],["Which helps the community?",["Picking up litter 🧹","Breaking a window 🪟","Yelling at neighbors 😠"]]] },
+  { id:"12-lighthouse", title:"Maine Lighthouses", icon:"🗼", std:"Maine studies 1-2",
+    slides:[["🗼","Lighthouses shine bright lights to warn ships about rocks."],["⚓","Portland Head Light was first lit in 1791. It is one of the oldest lighthouses in the country."],["🧑‍✈️","Long ago, lighthouse keepers lived there and kept the light burning every night."],["🤖","Today most lighthouses run on their own with electric lights."]],
+    q:[["Lighthouses warn ships about…",["Rocks 🪨","Birthdays 🎂","Fish dinners 🐟"]],["Portland Head Light was first lit in…",["1791 🗼","2001 📱","1950 📺"]],["Long ago, who kept the light burning?",["Lighthouse keepers 🧑‍✈️","Seagulls 🐦","Lobsters 🦞"]],["Today most lighthouses use…",["Electric lights 💡","Candles only 🕯️","No light 🌑"]]] },
+  { id:"12-usa", title:"Our Country and States", icon:"🇺🇸", std:"Geography 1-2",
+    slides:[["🇺🇸","The United States has 50 states."],["🌎","It is in North America, between Canada and Mexico."],["🌊","The Atlantic Ocean is on the east coast. The Pacific Ocean is on the west coast."],["🧭","Maine is the state farthest to the northeast."]],
+    q:[["How many states are in the United States?",["50 🇺🇸","13 ➖","100 💯"]],["The United States is on the continent of…",["North America 🌎","Africa 🌍","Asia 🌏"]],["The ocean on the west coast is the…",["Pacific 🌊","Atlantic 🌊","Arctic 🧊"]],["Maine is in the…",["Northeast 🧭","Southwest 🌵","Middle of the ocean 🌊"]]] }
+ ]
+}
+};
+  Object.keys(MORE).forEach(b => { DISC[b] = DISC[b] || { sci: [], hist: [] }; ["sci", "hist"].forEach(s => { const have = new Set((DISC[b][s] || []).map(l => l.id)); (MORE[b][s] || []).forEach(l => { if (!have.has(l.id)) DISC[b][s].push(l); }); }); }); })();
 /* K-12 map: what each band covers (lessons are added band by band; titles here show what comes next). */
 const DISC_MAP = {
  K:   { sci:["Five senses","Living and not living","Plants","Weather","Handwashing","Healthy food","Pushes and pulls","Animals and their babies"], hist:["Family","Maps","Land and water","Long ago","Community helpers","Rules","Holidays and traditions","Maine symbols"] },
@@ -349,11 +557,11 @@ function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
 
 /* ---------- progress (on this computer, and synced through the family's Google script) ---------- */
 const PKEY = "disc-" + KIDID;
-let PROG = (() => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (e) { return {}; } })(); PROG.done = PROG.done || {};
+let PROG = (() => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (e) { return {}; } })(); PROG.done = PROG.done || {}; PROG.first = PROG.first || {}; PROG.rv = PROG.rv || {}; Object.keys(PROG.done).forEach(id => { if (!PROG.first[id]) PROG.first[id] = "before"; });
 function saveProg() { PROG.u = Date.now(); try { localStorage.setItem(PKEY, JSON.stringify(PROG)); } catch (e) {} if (KIDID && window.ESYNC) ESYNC.push(PKEY, () => JSON.stringify(PROG)); }
 function pullProg() { if (!KIDID || !window.ESYNC) return; ELT.kidPull(KIDID).then(() => $("bal").textContent = "🪙 " + ELT.coins(KIDID));
   ESYNC.pull([PKEY]).then(r => { const t = r[PKEY]; if (!t) return; let rem = null; try { rem = JSON.parse(t); } catch (e) { return; } if (!rem) return;
-    const m = Object.assign({}, rem.done || {}, PROG.done); const ch = Object.keys(m).length !== Object.keys(PROG.done).length; PROG.done = m; if (ch) { saveProg(); if (!LES) home(); } }); }
+    const m = Object.assign({}, rem.done || {}, PROG.done); const ch = Object.keys(m).length !== Object.keys(PROG.done).length; PROG.done = m; PROG.first = Object.assign({}, rem.first || {}, PROG.first); Object.keys(rem.rv || {}).forEach(id => { if ((rem.rv[id] || 0) > (PROG.rv[id] || 0)) PROG.rv[id] = rem.rv[id]; }); Object.keys(PROG.done).forEach(id => { if (!PROG.first[id]) PROG.first[id] = "before"; }); if (ch) { saveProg(); if (!LES) home(); } }); }
 
 /* ---------- report rows ---------- */
 const API = "https://script.google.com/macros/s/AKfycbzYfWcXdqHGsyWjqcJhbO3K7uMSsISDa1svMqrieukueZa01S6G2m1VHwWLo8bi-sliDA/exec";
@@ -365,13 +573,25 @@ function report(act, o) { if (!KID) return; o = o || {}; const d = new Date(), p
 function send() { if (busy || !KID) return; const key = "disc-pend-" + KIDID; let p = []; try { p = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} if (!p.length) return; if (window.OUTBOX && !OUTBOX.lock(key)) return; busy = true;
   const tab = KID.replace(/[\[\]\*\?\/\\:']/g, "").trim().slice(0, 50) + " report"; let fk = ""; try { fk = localStorage.getItem("echoledge-key") || ""; } catch (e) {}
   fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "appendRows", args: [tab, REP_HEAD, JSON.stringify(p), { kidId: KIDID }], key: fk }) })
-    .then(r => r.json()).then(j => { if (j && j.ok) { let now = []; try { now = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} try { localStorage.setItem(key, JSON.stringify(now.slice(p.length))); } catch (e) {} } busy = false; window.OUTBOX && OUTBOX.unlock(key); if (j && j.ok) send(); })
+    .then(r => r.json()).then(j => { if (!(j && j.ok)) { try { localStorage.setItem("elt-diag", JSON.stringify({ t: new Date().toString(), fn: "appendRows (science)", err: String((j && j.error) || "no reply").slice(0, 300) })); } catch (e) {} } if (j && j.ok) { let now = []; try { now = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} try { localStorage.setItem(key, JSON.stringify(now.slice(p.length))); } catch (e) {} } busy = false; window.OUTBOX && OUTBOX.unlock(key); if (j && j.ok) send(); })
     .catch(() => { busy = false; window.OUTBOX && OUTBOX.unlock(key); setTimeout(send, 60000); }); }
 setTimeout(send, 2000);
 
 /* ---------- lesson list ---------- */
 const lessons = s => (DISC[BAND] && DISC[BAND][s]) || [];
 const nextLesson = s => lessons(s).find(l => !PROG.done[l.id]) || null;
+/* New lessons per day: 2, so lessons are spread out and earlier ones come back in a Review mix. */
+const NEW_PER_DAY = 2;
+const newToday = s => lessons(s).filter(l => PROG.first[l.id] === new Date().toDateString()).length;
+const capped = s => newToday(s) >= NEW_PER_DAY;
+const doneList = s => lessons(s).filter(l => PROG.done[l.id]);
+const canReview = s => doneList(s).length >= 2;
+function reviewLesson(s) { const now = Date.now(), day = 864e5;
+  const ls = doneList(s).map(l => { const st = starsOf(l), last = PROG.rv[l.id] || 0, age = (now - last) / day; return { l, w: (4 - st) * 2 + Math.min(age, 30) + Math.random() * 2 }; }).sort((a, b) => b.w - a.w).slice(0, 5).map(x => x.l);
+  const qs = []; ls.forEach(l => { const q = l.q[Math.floor(Math.random() * l.q.length)]; qs.push(Object.assign([q[0], q[1]], { src: l.id, srcTitle: l.title })); });
+  while (qs.length < 5 && ls.length) { const l = ls[qs.length % ls.length], q = l.q[Math.floor(Math.random() * l.q.length)]; if (!qs.some(x => x[0] === q[0])) qs.push(Object.assign([q[0], q[1]], { src: l.id, srcTitle: l.title })); else break; }
+  return { id: "review", review: true, title: "Review mix", icon: "🔁", std: "review of " + ls.map(l => l.title).join(", "), slides: ls.map(l => l.slides[0]), q: qs, srcs: ls.map(l => l.id) }; }
+function playReview() { const l = reviewLesson(SUBJ); if (!l.q.length) return home(); LES = { l, i: 0, t0: Date.now(), q: 0, c: 0, miss: [], tried: false }; say("Review mix! Let's see what you remember."); setTimeout(ask, 1600); }
 const starsOf = l => { const d = PROG.done[l.id]; if (!d) return 0; const r = d.n ? d.c / d.n : 0; return r >= 1 ? 3 : r >= .6 ? 2 : 1; };
 let AC = null; function tone(f, d) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.2, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + (d || .25)); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || .25)); } catch (e) {} }
 function confetti(el) { const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 }; for (let i = 0; i < 14; i++) { const d = document.createElement("div"); d.className = "burst"; d.textContent = ["⭐", "✨", "🎉", "💫"][i % 4]; d.style.left = (r.left + r.width / 2) + "px"; d.style.top = (r.top + r.height / 2) + "px"; d.style.setProperty("--dx", (Math.random() * 300 - 150) + "px"); d.style.setProperty("--dy", (Math.random() * -260 - 40) + "px"); document.body.appendChild(d); setTimeout(() => d.remove(), 1100); } }
@@ -381,14 +601,14 @@ function home() { LES = null; hush(); const S = SUB[SUBJ]; document.documentElem
   const map = (DISC_MAP[DISC_BAND(GRADE)] || {})[SUBJ] || [];
   $("main").innerHTML = `<div class="tabs">${["sci", "hist"].map(s => `<button class="${s === SUBJ ? "on" : ""}" style="--c:${SUB[s].c}" onclick="SUBJ='${s}';startTimer();home()">${SUB[s].icon} ${SUB[s].name}</button>`).join("")}</div>
    <div class="card" style="text-align:center"><div style="font-size:64px">${nx ? nx.icon : "🎉"}</div>
-    <h2 style="margin:6px 0">${todayDone ? "✅ Done for today! " : ""}${nx ? "Next: " + esc(nx.title) : "You finished every lesson here!"}</h2>
-    <p class="muted">${nx ? "Watch the lesson, then answer a few questions. Each right answer earns a coin." : "More lessons are coming. You can watch any lesson again below."}</p>
-    ${nx ? `<button class="btn" onclick="play('${nx.id}')">▶ Watch the lesson</button>` : ""}
+    <h2 style="margin:6px 0">${todayDone ? "✅ Done for today! " : ""}${nx && !capped(SUBJ) ? "Next: " + esc(nx.title) : canReview(SUBJ) ? "🔁 Review mix" : nx ? "Next: " + esc(nx.title) : "You finished every lesson here!"}</h2>
+    <p class="muted">${nx && !capped(SUBJ) ? "Watch the lesson, then answer a few questions. Each right answer earns a coin." : canReview(SUBJ) ? (nx ? "You learned 2 new lessons today! New lesson tomorrow: " + esc(nx.title) + ". Now see what you remember from before." : "You finished every lesson! Keep them strong with a quick review.") : "More lessons are coming. You can watch any lesson again below."}</p>
+    ${nx && !capped(SUBJ) ? `<button class="btn" onclick="play('${nx.id}')">▶ Watch the lesson</button>${canReview(SUBJ) ? ` <button class="btn alt" onclick="playReview()">🔁 Review mix</button>` : ""}` : canReview(SUBJ) ? `<button class="btn" onclick="playReview()">🔁 Start the review mix</button>` : nx ? `<button class="btn" onclick="play('${nx.id}')">▶ Watch the lesson</button>` : ""}
     ${SUBJ === "hist" && todayDone ? `<p><a class="btn alt" style="text-decoration:none;display:inline-block" href="${"../world/?kid=" + encodeURIComponent(KID) + "&id=" + encodeURIComponent(KIDID)}">🌎 Map practice in World Explorer</a></p>` : ""}</div>
    <div class="card"><h3 style="margin:0 0 10px;text-align:center">🗺️ My ${S.name} trail · ⭐ ${L.reduce((t, l) => t + starsOf(l), 0)} of ${L.length * 3}</h3><div class="trail">${L.map((l, k) => { const st = PROG.done[l.id] ? "done" : nx && nx.id === l.id ? "next" : "lock";
-     return `<button class="stop ${st}" onclick="${st === "lock" ? "say('Finish the lessons before this one first!')" : `play('${l.id}')`}"><span class="node">${st === "next" ? '<span class="me">🧒</span>' : ""}${st === "lock" ? "🔒" : l.icon}</span><span><b>${esc(l.title)}</b><br><span class="stars">${"★".repeat(starsOf(l))}${"☆".repeat(3 - starsOf(l))}</span> <small class="muted">${st === "done" ? "Play again" : st === "next" ? "Up next!" : ""}</small></span></button>${k < L.length - 1 ? '<div class="path"></div>' : ""}`; }).join("")}</div></div>
-   ${map.length ? `<p class="small muted" style="margin-top:16px">Coming up in this grade band: ${map.slice(L.length).map(esc).join(" · ") || "—"}</p>` : ""}`;
-  say(nx ? `${S.name}. Next lesson: ${nx.title}. Tap watch the lesson.` : `You finished every lesson in ${S.name}!`); }
+     return `<button class="stop ${st}" onclick="${st === "lock" ? "say('Finish the lessons before this one first!')" : st === "next" && capped(SUBJ) ? "say('This one opens tomorrow. Try the review mix!')" : `play('${l.id}')`}"><span class="node">${st === "next" ? '<span class="me">🧒</span>' : ""}${st === "lock" ? "🔒" : l.icon}</span><span><b>${esc(l.title)}</b><br><span class="stars">${"★".repeat(starsOf(l))}${"☆".repeat(3 - starsOf(l))}</span> <small class="muted">${st === "done" ? "Play again" : st === "next" ? "Up next!" : ""}</small></span></button>${k < L.length - 1 ? '<div class="path"></div>' : ""}`; }).join("")}</div></div>
+   ${map.slice(L.length).length ? `<p class="small muted" style="margin-top:16px">Coming up in this grade band: ${map.slice(L.length).map(esc).join(" · ")}</p>` : ""}`;
+  say(nx && !capped(SUBJ) ? `${S.name}. Next lesson: ${nx.title}. Tap watch the lesson.` : canReview(SUBJ) ? `${S.name}. Time for a review mix!` : nx ? `${S.name}. Next lesson: ${nx.title}.` : `You finished every lesson in ${S.name}!`); }
 
 /* ---------- the lesson "video": narrated slides that move on by themselves ---------- */
 let LES = null;
@@ -409,8 +629,17 @@ function ask() { const { l, q } = LES; const [txt, opts] = l.q[q]; const order =
 function pick(b, k) { if (b.disabled) return; const { l, q } = LES;
   if (k === 0) { b.classList.add("ok"); document.querySelectorAll(".tile").forEach(x => x.disabled = true); if (!LES.tried) { LES.c++; LES.streak = (LES.streak || 0) + 1; ELT.addCoins(KIDID, 1, SUBJ); } tone(660, .12); setTimeout(() => tone(990, .18), 110); confetti(b); say(["Yes!", "That's right!", "Great job!", "You got it!"][Math.floor(Math.random() * 4)], () => setTimeout(nextQ, 500)); }
   else { b.classList.add("no"); b.disabled = true; if (!LES.tried) LES.miss.push(l.q[q][0]); LES.tried = true; LES.streak = 0; tone(220, .2); say("Not quite. Try again!"); } }
+function finishReview() { const { l, c, miss, t0 } = LES, n = l.q.length; l.srcs.forEach(id => PROG.rv[id] = Date.now());
+  /* a missed review question lowers that lesson's stars so it comes back sooner */
+  l.q.forEach(q => { if (miss.includes(q[0])) { const d = PROG.done[q.src]; if (d) d.c = Math.max(0, Math.min(d.c, d.n - 1) - 1); } }); saveProg();
+  const first = ELT.markDone(KIDID, SUBJ, "review");
+  report(SUB[SUBJ].row + ": Review mix", { min: Math.max(1, Math.round((Date.now() - t0) / 60000)), n, c, what: "Review: " + l.srcs.map(id => (lessons(SUBJ).find(x => x.id === id) || {}).title).join(", "), help: miss.join(" · "), notes: first ? "Done for today" : "" });
+  setTimeout(() => { confetti(null); [523, 659, 784].forEach((f, k) => setTimeout(() => tone(f, .25), k * 140)); }, 200);
+  $("main").innerHTML = `<div class="card" style="text-align:center"><div class="badge">🔁</div><h2>Review done!</h2><p>${c} of ${n} remembered the first time.</p><p class="muted">${first ? "That's today's " + SUB[SUBJ].name + "! +10 coins." : "Your brain is getting stronger!"}</p>
+    <div class="row">${ELT.left() > 0 ? `<button class="btn" onclick="playReview()">Another review 🔁</button>` : ""}<button class="btn alt" onclick="home()">Lessons</button><a class="btn alt" style="text-decoration:none" href="../">← My trail</a></div></div>`;
+  $("bal").textContent = "🪙 " + ELT.coins(KIDID); LES = null; say(`${c} of ${n} remembered. ${first ? "That's today's " + SUB[SUBJ].name + "!" : "Great remembering!"}`); }
 function nextQ() { LES.q++; if (LES.q < LES.l.q.length) ask(); else finish(); }
-function finish() { const { l, c, miss, t0 } = LES, n = l.q.length; PROG.done[l.id] = { d: new Date().toDateString(), c, n }; saveProg();
+function finish() { const { l, c, miss, t0 } = LES, n = l.q.length; if (l.review) return finishReview(); if (!PROG.first[l.id]) PROG.first[l.id] = new Date().toDateString(); PROG.done[l.id] = { d: new Date().toDateString(), c, n }; PROG.rv[l.id] = Date.now(); saveProg();
   const first = ELT.markDone(KIDID, SUBJ, "lesson");
   report(SUB[SUBJ].row + ": " + l.title, { min: Math.max(1, Math.round((Date.now() - t0) / 60000)), n, c, what: l.title + " (" + l.std + ")", help: miss.join(" · "), notes: first ? "Done for today" : "" });
   const stars = starsOf(l); setTimeout(() => { confetti(null); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => tone(f, .25), k * 140)); }, 200);
