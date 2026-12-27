@@ -823,7 +823,7 @@ const GK_GROWN_NOTE = `<p class="small muted">The trail aims for about 80% right
 /* Number Trail hooks for the growth kit */
 function gkOk(k, id) { const s = SK[id]; return !!s && openSkills(k).includes(s) && s.pre.every(p => isMastered(k, p)); }
 function gkGoalViewN() { const k = kidOf(); $app.innerHTML = gkGoalHTML(k, g => `data-act="gk-goal" data-v="${g}"`) + `<div class="row"><button class="ghost" data-act="home">Back</button></div>`; if (k.readAloud) speak(gkGoalSay(k)); }
-function gkGrowthViewN() { const k = kidOf(); $app.innerHTML = gkGrowthHTML(k) + `<div class="row"><button class="btn" data-act="play" data-kid="${app.cur}">▶ Let's go!</button><button class="btn alt" data-act="home">Home</button></div>`; if (k.readAloud) speak(gkGrowthSay(k)); }
+function gkGrowthViewN() { const k = kidOf(); $app.innerHTML = gkGrowthHTML(k) + benchRows(k) + `<div class="row"><button class="btn" data-act="play" data-kid="${app.cur}">▶ Let's go!</button><button class="btn alt" data-act="home">Home</button></div>`; if (k.readAloud) speak(gkGrowthSay(k)); }
 function gkGrownPanel() { return KIDS.map(id => gkGrownLine(app.kids[id])).join("") + GK_GROWN_NOTE; }
 /* ===== Number Trail engine: skills, problem generators, adaptive model (no DOM) ===== */
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -4118,6 +4118,8 @@ function renderMain() {
   if (s === "home") return renderHome();
   if (s === "goal") return gkGoalViewN();
   if (s === "growth") return gkGrowthViewN();
+  if (s === "benchIntro") return benchIntroView();
+  if (s === "benchDone") return benchDoneView();
   if (s === "stickers") return gmStickersView();
   if (s === "galaxy") return gmGalaxyView();
   if (s === "play") return pzMenuView();
@@ -4169,7 +4171,7 @@ function renderHome() {
       <div class="avatar">${esc((k.name || "?")[0].toUpperCase())}</div>
       <div class="kidname">${esc(k.name)}</div>
       <div class="muted small"><span class="starcount">⭐ ${k.stars}</span>${gameTokens(k) ? ` · <span class="starcount">🎁 ${gameTokens(k)}</span>` : ""}${(() => { const n = Object.values(k.flu || {}).filter(s => s.fluent).length; return n ? ` · <span class="starcount">⚡ ${n} facts</span>` : ""; })()}</div>
-    </button>${k.placed ? `<div class="extras"><button data-act="gk-growth" data-kid="${id}">🌱 My growth</button><button data-act="gm-stickers" data-kid="${id}">🐣 Creatures</button><button onclick="location.href='tools/?back='+encodeURIComponent(location.href)">🧮 Math tools</button>${arcadeUrl(k) ? `<button onclick="location.href=arcadeUrl(app.kids['${id}'])">🎮 Arcade · 🪙 ${ELT.coins(coinId(k))}</button>` : ""}${gameTokens(k) ? `<button data-act="rw-open" data-kid="${id}">🎁 Reward (${gameTokens(k)})</button>` : ""}</div>` : ""}</div>`; }).join("")}
+    </button>${k.placed ? `<div class="extras">${benchDue(k) ? `<button data-act="bench" data-kid="${id}" style="background:#fff3c4;border-color:#e0b100">📏 ${benchSeason().s} check-in</button>` : ""}<button data-act="gk-growth" data-kid="${id}">🌱 My growth</button><button data-act="gm-stickers" data-kid="${id}">🐣 Creatures</button><button onclick="location.href='tools/?back='+encodeURIComponent(location.href)">🧮 Math tools</button>${arcadeUrl(k) ? `<button onclick="location.href=arcadeUrl(app.kids['${id}'])">🎮 Arcade · 🪙 ${ELT.coins(coinId(k))}</button>` : ""}${gameTokens(k) ? `<button data-act="rw-open" data-kid="${id}">🎁 Reward (${gameTokens(k)})</button>` : ""}</div>` : ""}</div>`; }).join("")}
     ${app.kids.ghost ? `<button class="card kidcard namebtn ghostcard" data-act="play" data-kid="ghost" aria-label="Ghost of ${esc(app.kids.ghost.name)}, test only">
       <div class="donebadge" style="background:#ede7ff;color:#5b3fd1">Test only · not saved</div>
       <div class="avatar">👻</div><div class="kidname">${esc(app.kids.ghost.name)}</div>
@@ -4200,8 +4202,9 @@ function topBar0() {
   const k = kidOf(), S = app.sess;
   let prog;
   if (app.P) prog = `<div class="pbar" aria-label="quick check progress"><i style="width:${Math.min(100, Math.round(app.P.total / app.P.cap * 100))}%"></i></div>`;
+  else if (app.B || !S) prog = `<div class="pbar" aria-label="check-in progress"><i style="width:${app.B ? Math.round(100 * app.B.i / app.B.list.length) : 0}%"></i></div>`;
   else prog = `<div class="dots" aria-label="${S.n} of ${S.goal} done">${Array.from({ length: S.goal }, (_, i) => `<i class="${i < S.n ? "on" : ""}"></i>`).join("")}</div>`;
-  return `<div class="qtop"><button class="ghost" data-act="quit" aria-label="Stop and go home">✕</button><div><div class="nm">${esc(k.name)}</div>${prog}</div><div>${gmComboHTML(S)}<span class="starcount" aria-label="${k.stars} stars">⭐ ${k.stars}</span></div></div>`;
+  return `<div class="qtop"><button class="ghost" data-act="quit" aria-label="Stop and go home">✕</button><div><div class="nm">${esc(k.name)}</div>${prog}</div><div>${S ? gmComboHTML(S) : ""}<span class="starcount" aria-label="${k.stars} stars">⭐ ${k.stars}</span></div></div>`;
 }
 
 function ghostBrain(k) {   // what the app currently believes about this child
@@ -4595,7 +4598,7 @@ function renderQ() {
   ${app.toast ? `<div class="toast">${esc(app.toast)}</div>` : ""}
   <div class="card qcard${card ? " hascard" : ""}">
     ${card}${pop}
-    ${p.fix ? `<span class="tag fixtag">🔧 Fix-it: try one like it</span>` : p.comeback ? `<span class="tag fixtag">🔁 Remember this one?</span>` : p.dive ? `<span class="tag">Core Memory Upgrade · ${app.dive.i + 1} of ${app.dive.list.length}</span>` : p.place ? `<span class="tag">Quick check</span>` : p.srv ? `<span class="tag">🌀 Spiral review</span>` : p.review ? `<span class="tag">Review</span>` : SK[p.skill] && SK[p.skill].flu ? `<span class="tag">⚡ Fast facts</span>` : needsSpeed(kidOf(), p.skill) ? `<span class="tag">⚡ Speed check</span>` : ""}
+    ${p.fix ? `<span class="tag fixtag">🔧 Fix-it: try one like it</span>` : p.comeback ? `<span class="tag fixtag">🔁 Remember this one?</span>` : p.dive ? `<span class="tag">Core Memory Upgrade · ${app.dive.i + 1} of ${app.dive.list.length}</span>` : p.bench && app.B ? `<span class="tag">📏 Check-in · ${app.B.i + 1} of ${app.B.list.length}</span>` : p.place ? `<span class="tag">Quick check</span>` : p.srv ? `<span class="tag">🌀 Spiral review</span>` : p.review ? `<span class="tag">Review</span>` : SK[p.skill] && SK[p.skill].flu ? `<span class="tag">⚡ Fast facts</span>` : needsSpeed(kidOf(), p.skill) ? `<span class="tag">⚡ Speed check</span>` : ""}
     ${progStrip(p)}
     <div class="qline gm-q">${gmBuddy(fb ? (fb.ok ? "happy" : "think") : app.gmHint && app.gmHint.p === p ? "think" : "idle")}<div class="gm-bubble"><p class="qtext${long ? " long" : ""}">${esc(p.q)}</p></div>${canSpeak() ? `<button class="spk" data-act="say" aria-label="Read it to me">🔊</button>` : ""}</div>
     ${p.vis && !(p.fm && !fb && !(app.gmB && app.gmB.p === p && app.gmB.type)) ? `<div class="vis">${p.vis}</div>` : ""}
@@ -5206,7 +5209,7 @@ function ntReport(k, act, o) { if (!SITE_ID || !k || k.id !== KID_LOCK || k.ghos
 function ntSend(name) { if (NT_REP_BUSY || !SITE_ID || !name) return; const key = "nt-pend-" + SITE_ID; let p = []; try { p = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} if (!p.length) return; if (window.OUTBOX && !OUTBOX.lock(key)) return; NT_REP_BUSY = true;
   const tab = String(name).replace(/[\[\]\*\?\/\\:']/g, "").trim().slice(0, 50) + " report"; let fk = ""; try { fk = localStorage.getItem("echoledge-key") || ""; } catch (e) {}
   fetch(ECHO_API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "appendRows", args: [tab, REP_HEAD, JSON.stringify(p), { kidId: SITE_ID }], key: fk }) })
-    .then(r => r.json()).then(j => { if (j && j.ok) { let now = []; try { now = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} try { localStorage.setItem(key, JSON.stringify(now.slice(p.length))); } catch (e) {} } NT_REP_BUSY = false; window.OUTBOX && OUTBOX.unlock(key); if (j && j.ok) ntSend(name); })
+    .then(r => r.json()).then(j => { if (!(j && j.ok)) { try { localStorage.setItem("elt-diag", JSON.stringify({ t: new Date().toString(), fn: "appendRows (math)", err: String((j && j.error) || "no reply").slice(0, 300) })); } catch (e) {} } if (j && j.ok) { let now = []; try { now = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {} try { localStorage.setItem(key, JSON.stringify(now.slice(p.length))); } catch (e) {} } NT_REP_BUSY = false; window.OUTBOX && OUTBOX.unlock(key); if (j && j.ok) ntSend(name); })
     .catch(() => { NT_REP_BUSY = false; window.OUTBOX && OUTBOX.unlock(key); setTimeout(() => ntSend(name), 60000); }); }
 function ntSessRow(k, S) { if (!S || !S.n) return; const lg = (k.log || []).filter(x => x.t >= S.start), nm = id => { try { return skName(id); } catch (e) { return id; } };
   const all = [...new Set(lg.map(x => x.s).filter(Boolean))], miss = [...new Set(lg.filter(x => !x.ok).map(x => x.s).filter(Boolean))];
@@ -5246,15 +5249,57 @@ function show(prob) {
   render(); app.shownAt = Date.now();
   if (kidOf().readAloud) speak(prob.say || prob.q, "prompt", wait);
 }
+/* ===== Season check-ins (fall, winter, spring) for the portfolio's growth record =====
+   10 questions on this grade's skills, spread over the math areas, no hints or fix-its, the same "Got it!" after every answer.
+   Saved with the child's progress (k.bench) and sent as a report row, so the spring check can be compared with fall. */
+const BENCH_N = 10;
+const BENCH_AREA = { CC: "Counting", OA: "Adding & subtracting", NBT: "Place value", MD: "Measuring, time, money & data", G: "Shapes", NF: "Fractions", RP: "Ratios", NS: "Number system", EE: "Expressions", SP: "Statistics" };
+function benchSeason(d) { d = d || new Date(); const m = d.getMonth(), y = d.getFullYear(), sy = m >= 6 ? y : y - 1;
+  const s = m >= 8 && m <= 10 ? "Fall" : (m === 11 || m <= 1) ? "Winter" : m >= 2 && m <= 5 ? "Spring" : null;
+  return s ? { s, key: s + "-" + sy, label: s + " " + sy + "–" + String(sy + 1).slice(2) } : null; }
+function benchDue(k) { const S = benchSeason(); return !!(k && k.placed && !k.ghost && S && !(k.bench || []).some(b => b.key === S.key)); }
+function benchList(k) { const g = k.grade === "K" ? "K" : String(k.grade);
+  const pool = SKILLS.filter(x => x.g === g && !x.flu && typeof x.gen === "function"), by = {};
+  shuffle(pool).forEach(x => { (by[x.d] = by[x.d] || []).push(x.id); });
+  const areas = shuffle(Object.keys(by)), out = [];
+  for (let r = 0; out.length < BENCH_N && r < 20; r++) areas.forEach(a => { if (out.length < BENCH_N && by[a][r]) out.push(by[a][r]); });
+  return out; }
+function startBench(id) { app.cur = id; const k = kidOf(); const S = benchSeason(); if (!k || !S) return;
+  const list = benchList(k); if (!list.length) return;
+  app.P = null; app.dive = null; app.rebuildP = null; app.B = { list, i: 0, c: 0, by: {}, t0: Date.now(), key: S.key, label: S.label };
+  app.screen = "benchIntro"; render(); }
+function benchIntroView() { const k = kidOf(), B = app.B;
+  $app.innerHTML = `<div class="card" style="text-align:center;max-width:640px;margin:20px auto"><div style="font-size:64px">📏</div><h2>${esc(B.label)} check-in</h2>
+   <p>${B.list.length} questions to see how much you've grown. There are no hints this time — just try your best. It's okay to not know some!</p>
+   <div class="row" style="justify-content:center"><button class="btn" data-act="bench-go">▶ Start</button><button class="btn alt" data-act="home">Not now</button></div></div>`;
+  if (k.readAloud) speak(`${B.label.split(" ")[0]} check-in. ${B.list.length} questions to see how much you've grown. No hints this time. Just try your best.`); }
+function benchDone(k) { const B = app.B; app.B = null; const pct = Math.round(100 * B.c / B.list.length);
+  const prevAll = (k.bench || []).filter(b => b.key !== B.key), prev = prevAll[prevAll.length - 1];
+  const rec = { key: B.key, label: B.label, d: new Date().toDateString(), t: Date.now(), grade: k.grade, n: B.list.length, c: B.c, pct, by: B.by };
+  k.bench = prevAll.concat([rec]); save(k);
+  const areas = Object.entries(B.by).map(([d, v]) => (BENCH_AREA[d] || d) + " " + v[0] + "/" + v[1]);
+  const weak = Object.entries(B.by).filter(([d, v]) => v[0] < v[1]).map(([d]) => BENCH_AREA[d] || d);
+  try { ntReport(k, "📏 Math check-in: " + B.label, { min: Math.max(1, Math.round((Date.now() - B.t0) / 60000)), n: rec.n, c: rec.c, what: "Grade " + k.grade + " skills: " + areas.join(", "), help: weak.join(", "), notes: prev ? "Last check-in (" + prev.label + "): " + prev.pct + "%" : "First check-in of the year" }); } catch (e) {}
+  app.benchRec = rec; app.screen = "benchDone"; render(); }
+function benchRows(k) { const L = k.bench || []; if (!L.length) return "";
+  return `<div class="card"><h3 style="margin:0 0 8px">📏 Check-ins</h3>${L.map(b => `<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><b style="min-width:150px">${esc(b.label)}</b><span style="flex:1;height:16px;border-radius:9px;background:#e6e2d6;overflow:hidden"><i style="display:block;height:100%;width:${b.pct}%;background:#2f8f5b"></i></span><span>${b.c}/${b.n}</span></div>`).join("")}
+   ${L.length > 1 ? `<p class="muted small">Since ${esc(L[0].label)}: ${L[L.length - 1].pct - L[0].pct >= 0 ? "up " : "down "}${Math.abs(L[L.length - 1].pct - L[0].pct)} points.</p>` : `<p class="muted small">The next check-in opens ${({ Fall: "in December", Winter: "in March", Spring: "next September" })[(L[L.length - 1].label || "").split(" ")[0]] || "next season"}.</p>`}</div>`; }
+function benchDoneView() { const k = kidOf(), r = app.benchRec || {};
+  $app.innerHTML = `<div class="card" style="text-align:center;max-width:640px;margin:20px auto"><div style="font-size:64px">🌱</div><h2>Check-in done!</h2><p style="font-size:1.3rem">${r.c} of ${r.n}</p>
+   <p class="muted">Thank you for trying your best. Your grown-up can see how you've grown since last time.</p></div>${benchRows(k)}
+   <div class="row" style="justify-content:center"><button class="btn" data-act="play" data-kid="${app.cur}">▶ Keep going</button><button class="btn alt" data-act="home">Home</button></div>`;
+  if (typeof gmConfetti === "function") try { gmConfetti(); } catch (e) {}
+  if (k.readAloud) speak(`Check-in done! You got ${r.c} of ${r.n}. Thank you for trying your best.`); }
 function nextProblem() {
   if (["pz", "game", "gameOver", "rw", "stickers", "galaxy", "home"].includes(app.screen)) return;   // a late timer must not pull a child out of a reward
-  if (!app.cur || (!app.P && !app.sess)) return;   // a delayed "next" after the child already left
+  if (!app.cur || (!app.P && !app.sess && !app.B)) return;   // a delayed "next" after the child already left
   const k = kidOf();
   if (app.P) {
     const id = placeNext(app.P, k);
     if (!id) { k.placed = true; save(k); app.P = null; app.screen = "placeDone"; render(); return; }
     const p = SK[id].gen(placeLevel(id)); p.skill = id; p.place = true; if (FACT_SKILLS.has(id)) p.fact = factOf(p); show(p); return;
   }
+  if (app.B) { const B = app.B; if (B.i >= B.list.length) return benchDone(k); const id = B.list[B.i]; const p = SK[id].gen(2, k); p.skill = id; p.bench = true; show(p); return; }
   const S = app.sess;
   if (app.dive) {                                   // inside a Core Memory Upgrade
     const D = app.dive;
@@ -5426,6 +5471,8 @@ function answer(val) {
   k.log.push(Object.assign({ t: Date.now(), s: p.skill, ok: ok ? 1 : 0, pl: p.place ? 1 : 0 }, rush ? { rush: 1 } : {}, p.rebuild ? { rb: 1 } : {}, ok ? {} : { q: String(p.q || "").slice(0, 90), a: String(val).slice(0, 14), c: String(p.ans).slice(0, 14) }));
   const fl = p.fact ? fluNote(k, p, ok, ms) : null;
   const flash = fl && fl.newly ? `⚡ Lightning fact: ${p.q.replace("?", p.ans)}` : "";
+  if (p.bench) { const B = app.B; if (!B) return; B.i++; if (ok) B.c++; const d = (SK[p.skill] || {}).d || "?"; B.by[d] = B.by[d] || [0, 0]; B.by[d][1]++; if (ok) B.by[d][0]++;
+    Object.assign(k.log[k.log.length - 1], { pl: 1, bm: 1 }); save(k); app.fb = { ok: true, msg: "Got it!" }; render(); app.auto = true; setTimeout(nextProblem, 700); return; }
   if (p.place) {
     speedNote(k, p, ok, ms); placeAnswer(app.P, ok); save(k);
     app.fb = { ok, msg: "Got it!" }; render();
@@ -5494,7 +5541,7 @@ function endSession() {
   app.sess = null;
 }
 function goHome() {
-  app.rwPz = false; app.pzs = null; app.gmFocus = null; app.gmHint = null; stopGame(); if (GAS && !KID_LOCK) setTimeout(gasRefresh, 50); stopSpeak(); clearTimeout(app.cardTimer); if (app.sess) endSession(); app.dive = null; app.diveDue = null; app.factOpen = false; app.P = null; app.cur = null; app.toast = ""; app.confirm = null; app.screen = "home"; render(); }
+  app.rwPz = false; app.pzs = null; app.gmFocus = null; app.gmHint = null; stopGame(); if (GAS && !KID_LOCK) setTimeout(gasRefresh, 50); stopSpeak(); clearTimeout(app.cardTimer); if (app.sess) endSession(); app.B = null; app.dive = null; app.diveDue = null; app.factOpen = false; app.P = null; app.cur = null; app.toast = ""; app.confirm = null; app.screen = "home"; render(); }
 
 /* ---------- events ---------- */
 $app.addEventListener("click", e => {
@@ -5517,6 +5564,8 @@ $app.addEventListener("click", e => {
       app.screen = "home"; render(); break;
     }
     case "play": startPlay(b.dataset.kid); break;
+    case "bench": startBench(b.dataset.kid); break;
+    case "bench-go": nextProblem(); break;
     case "gk-growth": app.cur = b.dataset.kid; app.screen = "growth"; render(); break;
     case "gk-goal": gkSetGoalOn(k, b.dataset.v); save(k); stopSpeak(); app.screen = "galaxy"; render(); break;
     case "gk-feel": gkFeelOn(k, b.dataset.v); save(k); if (k.readAloud) speak(GK_FEEL_SAY[b.dataset.v]); render(); break;
@@ -5611,7 +5660,7 @@ document.addEventListener("keydown", e => {
   if (app.screen !== "q" && app.screen !== "gate") return;
   if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
   const p = app.prob;
-  if (app.screen === "q" && (app.fb || !p)) { if (e.key === "Enter" && app.fb && !app.fb.ok && !p.place) { if (!p.fix && !p.dive) fixTry(); else nextProblem(); } return; }
+  if (app.screen === "q" && (app.fb || !p)) { if (e.key === "Enter" && app.fb && !app.fb.ok && !p.place && !p.bench) { if (!p.fix && !p.dive) fixTry(); else nextProblem(); } return; }
   if (app.screen === "q" && p.write) return;   // writing is done with a finger or mouse, not keys
   if (app.screen === "q" && p.choices) { const i = Number(e.key) - 1; if (i >= 0 && i < p.choices.length) answer(p.choices[i]); return; }
   if (/^[0-9]$/.test(e.key) || (app.screen === "q" && p && (p.keys || "").includes(e.key))) { if (app.input.length < (app.screen === "q" ? 9 : 4)) { app.input += e.key; render(); } }
