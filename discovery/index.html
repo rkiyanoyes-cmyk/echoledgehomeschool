@@ -653,7 +653,7 @@ function finishBook() { const { l, c, miss, t0 } = LES, n = l.q.length; PROG.boo
 /* videos: played inside the page with YouTube's privacy mode, only ones a grown-up added */
 let VPLAY = null;
 function playVid(tid, i) { const v = (VIDS[tid] || [])[i]; if (!v) return; hush(); VPLAY = { v, t0: Date.now(), tid };
-  const o = document.createElement("div"); o.id = "vidov"; o.innerHTML = `<div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0&modestbranding=1&playsinline=1" title="${esc(v.title || "video")}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="btn" onclick="closeVid()">✓ Done watching</button></div>`;
+  const o = document.createElement("div"); o.id = "vidov"; o.innerHTML = `<div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0&modestbranding=1&playsinline=1&origin=${encodeURIComponent(location.origin)}" title="${esc(v.title || "video")}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><button class="btn" onclick="closeVid()">✓ Done watching</button></div>`;
   document.body.appendChild(o); }
 function closeVid() { const o = document.getElementById("vidov"); if (o) o.remove(); if (!VPLAY) return; const m = Math.max(1, Math.round((Date.now() - VPLAY.t0) / 60000));
   report("🎬 Science video: " + (VPLAY.v.title || VPLAY.v.id), { min: Math.min(m, 30), what: (SCI_TOPICS.find(t => t.id === VPLAY.tid) || {}).name || "" }); VPLAY = null; say("Great watching! What did you learn?"); }
