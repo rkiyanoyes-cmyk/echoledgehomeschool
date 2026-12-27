@@ -2502,10 +2502,12 @@ const TGTB_MATH = {
        "2.fracset": 100, "2.mixed": 102, "2.lines": 105, "2.symmetry": 106, "2.transform": 111, "3.perim": 112, "3.area": 114, "2.coord": 117 } };
 const TGTB_AHEAD = 3;
 function tgtbWeekdays(a, b) { let n = 0; const d = new Date(a); d.setHours(12, 0, 0, 0); const e = new Date(b); e.setHours(12, 0, 0, 0); while (d < e) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w < 6) n++; } return n; }
-function tgtbLesson(k) { const t = k && k.tgtb; if (!t || !t.n || !TGTB_MATH[k.grade]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
+/* Book lessons the family gave on Dec 27, 2026 (used until a grown-up changes them in Grown-ups). */
+const TGTB_DEF = { uqdzhhi8: { n: 44, at: Date.UTC(2026,11,27,17), auto: true }, "6ehbc6y5": { n: 50, at: Date.UTC(2026,11,27,17), auto: true } };
+function tgtbLesson(k) { const t = k && (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb); if (!t || !t.n || !TGTB_MATH[k.grade]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
 function tgtbHeld(k, s) { const L = tgtbLesson(k); if (!L) return false; const at = (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at > L + TGTB_AHEAD && !isMastered(k, s.id); }
 function tgtbTaught(k, s) { const L = tgtbLesson(k); const at = L && (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at <= L; }
-function tgtbPanel(k) { const has = !!TGTB_MATH[k.grade], t = k.tgtb || {}, L = tgtbLesson(k);
+function tgtbPanel(k) { const has = !!TGTB_MATH[k.grade], t = (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb) || {}, L = tgtbLesson(k);
   if (!has) return `<p class="small muted">Book matching is ready for Kindergarten and 2nd grade (Simply Good and Beautiful Math K and 2).</p>`;
   const book = k.grade === "K" ? "Math K" : "Math 2", held = SKILLS.filter(s => tgtbHeld(k, s)).length;
   return `<p class="small">Which <b>Simply Good and Beautiful ${book}</b> lesson is ${esc(k.name)} on? Number Trail practices what the book has taught and waits on topics it hasn't reached yet.</p>
