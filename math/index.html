@@ -1396,6 +1396,10 @@ function numLine(lo, hi, opt = {}) {   // opt: step (tick), every (label), hop [
 function lengthBars(items) {   // items: [name, length (1..10), colorClass]
   return `<svg class="lbars" viewBox="0 0 300 ${items.length * 34 + 6}" width="300" role="img" aria-label="ribbons">${items.map((it, i) => `<rect x="70" y="${6 + i * 34}" width="${it[1] * 22}" height="20" rx="10" class="lb${it[2]}"/><text x="62" y="${21 + i * 34}" text-anchor="end" class="lbn">${it[0]}</text>`).join("")}</svg>`;
 }
+function tallyMarks(n, small) { const sz = small ? 22 : 34; let out = ""; for (let g = 0; g < Math.ceil(n / 5); g++) { const c = Math.min(5, n - g * 5); let ln = ""; for (let i = 0; i < Math.min(c, 4); i++) ln += `<line x1="${6 + i * 8}" y1="4" x2="${6 + i * 8}" y2="${sz}" />`; if (c === 5) ln += `<line x1="1" y1="${sz - 4}" x2="35" y2="8" />`;
+    out += `<svg viewBox="0 0 38 ${sz + 6}" width="${small ? 30 : 46}" height="${sz + 6}" stroke="#3a3a3a" stroke-width="3" stroke-linecap="round" style="margin-right:6px">${ln}</svg>`; }
+  return `<div role="img" aria-label="${n} tally marks" style="display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center">${out}</div>`; }
+function vStack(a, b, op) { return `<div style="font:700 2.6rem ui-monospace,monospace;text-align:right;width:5ch;margin:0 auto;line-height:1.15"><div>${a}</div><div>${op} ${b}</div><div style="border-top:4px solid currentColor;height:.2em"></div></div>`; }
 function tallyChart(rows) {   // rows: [emoji, name, count]
   return `<div class="tchart">${rows.map(r => `<div class="trow"><span class="tl">${r[1]}</span><span class="tv">${r[0].repeat(r[2])}</span></div>`).join("")}</div>`;
 }
@@ -2361,6 +2365,99 @@ const SKILLS = [
     learn: "Mean: add all the numbers and divide by how many there are. Median: the middle number when they're in order. Range: biggest minus smallest.",
     gen(l) { const n = l === 0 ? 3 : 5, kind = l === 0 ? pick(["range", "median"]) : pick(["mean", "median", "range"]); let xs; do { xs = Array.from({ length: n }, () => R(1, 20)); } while (kind === "mean" && xs.reduce((a, b) => a + b, 0) % n); const sorted = xs.slice().sort((a, b) => a - b), sum = xs.reduce((a, b) => a + b, 0); const ans = kind === "mean" ? sum / n : kind === "median" ? sorted[n >> 1] : sorted[n - 1] - sorted[0]; return { q: `Find the ${kind} of: ${xs.join(", ")}`, ans: String(ans), explain: kind === "mean" ? `Sum is ${sum}. ${sum} ÷ ${n} = ${ans}.` : kind === "median" ? `In order: ${sorted.join(", ")}. The middle number is ${ans}.` : `${sorted[n - 1]} − ${sorted[0]} = ${ans}.` }; } },
   ...WORD_6,
+  /* ===== Topics the family's math book teaches that Number Trail didn't have (Dec 2026) ===== */
+  { id: "k.ordinal", g: "K", d: "CC", name: "First, second, third (order)", pre: ["k.count5"],
+    learn: "In a line, the one at the front is 1st (first). Next is 2nd (second), then 3rd (third), 4th, 5th…",
+    gen(l) { const n = l === 0 ? 3 : l === 1 ? 5 : 8, an = shuffle(["🐢", "🐇", "🦊", "🐻", "🐸", "🐷", "🐮", "🦁", "🐼", "🐵"]).slice(0, n), nm = { "🐢": "turtle", "🐇": "bunny", "🦊": "fox", "🐻": "bear", "🐸": "frog", "🐷": "pig", "🐮": "cow", "🦁": "lion", "🐼": "panda", "🐵": "monkey" };
+      const W = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"], i = R(0, n - 1);
+      const vis = `<div style="font-size:2.2rem;display:flex;gap:.35rem;align-items:flex-end;justify-content:center">🏁${an.map((a, j) => `<span style="display:inline-flex;flex-direction:column;align-items:center">${a}<small style="font-size:.8rem">${l === 0 ? W[j] : ""}</small></span>`).join("")}</div><p class="muted small" style="text-align:center">The race goes this way ⬅ to the flag.</p>`;
+      if (l === 2 && Math.random() < .5) return { q: `What place is the ${nm[an[i]]} in?`, vis, ans: W[i], choices: fdChoices(W[i], W.slice(0, n).filter(x => x !== W[i]).slice(0, 5)), explain: `Count from the flag: the ${nm[an[i]]} is ${W[i]}.` };
+      return { q: `Who is ${W[i]}?`, vis, ans: nm[an[i]], choices: fdChoices(nm[an[i]], an.filter((x, j) => j !== i).map(x => nm[x])), explain: `Start at the flag and count: ${an.slice(0, i + 1).map((a, j) => W[j] + " " + nm[a]).join(", ")}.` }; } },
+  { id: "k.tally", g: "K", d: "MD", name: "Tally marks", pre: ["k.count10"],
+    learn: "Each line is 1. After 4 lines, the 5th line goes across them to make a bundle of 5. Count bundles by 5s, then count the extra lines.",
+    gen(l) { const n = l === 0 ? R(1, 5) : l === 1 ? R(4, 10) : R(8, 20); return { q: "How many do the tally marks show?", vis: tallyMarks(n), ans: String(n), choices: numChoices(n, 4, 1, 25, l === 0 ? 2 : 3), explain: `${Math.floor(n / 5) ? Math.floor(n / 5) + " bundle" + (n >= 10 ? "s" : "") + " of 5 make " + Math.floor(n / 5) * 5 + (n % 5 ? ", plus " + n % 5 + " more" : "") : n + " single lines"} = ${n}.` }; } },
+  { id: "k.sort", g: "K", d: "MD", name: "Sort by color and shape", pre: [],
+    learn: "Sorting means putting things that are the same together. Look at the color, then look at the shape. Which one is different?",
+    gen(l) { const byShape = l > 0 && Math.random() < .5, C = [["🔴", "🟥", "red"], ["🔵", "🟦", "blue"], ["🟢", "🟩", "green"], ["🟡", "🟨", "yellow"]];
+      if (!byShape) { const [a, b] = shuffle(C).slice(0, 2), n = l === 0 ? 3 : 4, odd = R(0, n); const items = Array.from({ length: n + 1 }, (_, j) => j === odd ? b[0] : a[0]);
+        return { q: "Which one does NOT belong? (look at the color)", vis: `<div style="font-size:2.6rem;text-align:center">${items.join(" ")}</div>`, ans: `the ${b[2]} one`, choices: shuffle([`the ${b[2]} one`, `a ${a[2]} one`]), explain: `All the others are ${a[2]}. The ${b[2]} one is different.` }; }
+      const c = pick(C), n = 4, odd = R(0, n), items = Array.from({ length: n + 1 }, (_, j) => j === odd ? c[1] : c[0]);
+      return { q: "They are all the same color. Which one is a different SHAPE?", vis: `<div style="font-size:2.6rem;text-align:center">${items.join(" ")}</div>`, ans: "the square", choices: shuffle(["the square", "a circle"]), explain: "The others are circles. The square has corners." }; } },
+  { id: "k.vadd", g: "K", d: "OA", name: "Adding up and down (stacked)", pre: ["k.add5"],
+    learn: "Numbers can be stacked. Add the top number and the bottom number. The line means 'equals'.",
+    gen(l) { const top = R(1, l === 0 ? 4 : 6), bot = R(0, Math.min(l === 0 ? 4 : 9, 10 - top)), s = top + bot;
+      return { q: "Add the numbers.", vis: vStack(top, bot, "+"), ans: String(s), choices: numChoices(s, 4, 0, 12, 2), explain: `${top} + ${bot} = ${s}. Stacked or side by side, it's the same.` }; } },
+  { id: "k.symmetry", g: "K", d: "G", name: "Matching halves (symmetry)", pre: ["k.shapes"],
+    learn: "Fold it down the middle. If both halves match like a mirror, it has symmetry. A heart and a butterfly do!",
+    gen(l) { const S = ["A", "H", "M", "O", "T", "U", "V", "W", "X", "Y"], N = ["F", "G", "J", "L", "N", "P", "R", "S", "Z"]; const y = pick(S), ns = shuffle(N).slice(0, 2);
+      return { q: "Which letter has matching halves if you fold it down the middle?", vis: `<div style="text-align:center;font:700 3.2rem system-ui">${shuffle([y, ...ns]).join(" ")}</div>`, ans: y, choices: shuffle([y, ...ns]), explain: `Draw a line down the middle of ${y}: the left half and right half match.` }; } },
+  { id: "2.ordinal12", g: "2", d: "CC", name: "Order words to 12th", pre: ["f.calendar"],
+    learn: "1st, 2nd, 3rd, 4th … 12th. The months are in order: January is the 1st month and December is the 12th.",
+    gen(l) { const M = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], W = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"], i = R(l === 0 ? 0 : 3, 11);
+      if (Math.random() < .5) return { q: `Which month is the ${W[i]} month of the year?`, ans: M[i], choices: fdChoices(M[i], [M[(i + 1) % 12], M[(i + 11) % 12], M[(i + 2) % 12]]), explain: `Count the months: ${M.slice(0, i + 1).join(", ")}. The ${W[i]} is ${M[i]}.` };
+      return { q: `${M[i]} is the ___ month of the year.`, ans: W[i], choices: fdChoices(W[i], [W[(i + 1) % 12], W[(i + 11) % 12], W[(i + 2) % 12]]), explain: `Count from January: ${M[i]} is the ${W[i]} month.` }; } },
+  { id: "2.tallychart", g: "2", d: "MD", name: "Tally charts", pre: ["k.tally"],
+    learn: "Count each row of tallies by 5s, then add the extra lines. To compare, subtract the smaller count from the bigger one.",
+    gen(l) { const cats = shuffle([["🐶", "dogs"], ["🐱", "cats"], ["🐟", "fish"], ["🐰", "bunnies"]]).slice(0, 3), v = cats.map(() => R(3, l === 0 ? 12 : 22));
+      const vis = `<div class="tchart">${cats.map((c, j) => `<div class="trow"><span class="tl">${c[0]} ${c[1]}</span><span class="tv">${tallyMarks(v[j], true)}</span></div>`).join("")}</div>`, i = R(0, 2);
+      if (l === 0) return { q: `Favorite pets: how many kids picked ${cats[i][1]}?`, vis, ans: String(v[i]), choices: numChoices(v[i], 4, 1, 30, 3), explain: `Count by 5s, then the extra lines: ${v[i]}.` };
+      let j = (i + 1) % 3; if (v[i] === v[j]) v[i]++; const [a, b] = v[i] > v[j] ? [i, j] : [j, i];
+      if (l === 1) return { q: `How many more kids picked ${cats[a][1]} than ${cats[b][1]}?`, vis, ans: String(v[a] - v[b]), choices: numChoices(v[a] - v[b], 4, 0, 30, 3), explain: `${v[a]} − ${v[b]} = ${v[a] - v[b]}.` };
+      const tot = v[0] + v[1] + v[2]; return { q: "How many kids voted in all?", vis, ans: String(tot), choices: numChoices(tot, 4, 1, 80, 4), explain: `${v.join(" + ")} = ${tot}.` }; } },
+  { id: "2.dozen", g: "2", d: "OA", name: "A dozen and a half dozen", pre: ["2.add100"],
+    learn: "A dozen is 12. A half dozen is 6. Eggs often come by the dozen!",
+    gen(l) { const k = l === 0 ? pick([["a dozen", 12], ["a half dozen", 6]]) : pick([["2 dozen", 24], ["3 dozen", 36], ["a dozen and a half", 18], ["half a dozen", 6]]);
+      return { q: `How many eggs are in ${k[0]}?`, vis: `<div style="font-size:2rem;text-align:center">${"🥚".repeat(Math.min(k[1], 12))}${k[1] > 12 ? " …" : ""}</div>`, ans: String(k[1]), choices: fdChoices(k[1], [10, 12, 6, 24, 18, 20].filter(x => x !== k[1])), explain: `1 dozen = 12, so ${k[0]} = ${k[1]}.` }; } },
+  { id: "2.thousands", g: "2", d: "NBT", name: "Thousands, hundreds, tens and ones", pre: ["2.place3"],
+    learn: "In 4,382 the 4 means 4 thousands, the 3 means 3 hundreds, the 8 means 8 tens and the 2 means 2 ones.",
+    gen(l) { const th = R(1, 9), h = R(0, 9), t = R(0, 9), o = R(0, 9), n = th * 1000 + h * 100 + t * 10 + o, nf = n.toLocaleString("en-US");
+      if (l === 0) return { q: `What digit is in the THOUSANDS place in ${nf}?`, ans: String(th), choices: fdChoices(th, [h, t, o, (th % 9) + 1]), explain: `${nf}: the first digit, ${th}, is the thousands.` };
+      if (l === 1) return { q: `What number is ${th} thousands, ${h} hundreds, ${t} tens and ${o} ones?`, ans: nf, choices: fdChoices(nf, [(th * 1000 + t * 100 + h * 10 + o).toLocaleString("en-US"), (th * 100 + h * 10 + t).toLocaleString("en-US"), (n + 1000).toLocaleString("en-US")]), explain: `${th * 1000} + ${h * 100} + ${t * 10} + ${o} = ${nf}.` };
+      const d = pick([1000, 100, 10]); return { q: `What is ${d} more than ${nf}?`, ans: (n + d).toLocaleString("en-US"), choices: fdChoices((n + d).toLocaleString("en-US"), [(n + 1000).toLocaleString("en-US"), (n + 100).toLocaleString("en-US"), (n + 10).toLocaleString("en-US"), (n + 1).toLocaleString("en-US")]), explain: `Only one place changes: ${nf} + ${d} = ${(n + d).toLocaleString("en-US")}.` }; } },
+  { id: "2.venn", g: "2", d: "MD", name: "Venn diagrams", pre: ["2.evenodd"],
+    learn: "A Venn diagram has two circles. Things that fit both rules go in the middle where the circles overlap. Things that fit neither go outside.",
+    gen(l) { const n = R(1, 20), A = n % 2 === 0, B = n > 10; const ans = A && B ? "in the middle (both)" : A ? "only in Even" : B ? "only in Bigger than 10" : "outside (neither)";
+      const vis = `<svg viewBox="0 0 300 160" width="300" role="img" aria-label="Venn diagram"><circle cx="110" cy="80" r="70" fill="#cfe8ff" fill-opacity=".6" stroke="#3b78c2"/><circle cx="190" cy="80" r="70" fill="#ffe3b0" fill-opacity=".6" stroke="#c27a1b"/><text x="70" y="20" font-size="14">Even</text><text x="185" y="20" font-size="14">Bigger than 10</text></svg>`;
+      return { q: `Where does the number ${n} go?`, vis, ans, choices: ["only in Even", "in the middle (both)", "only in Bigger than 10", "outside (neither)"], explain: `${n} is ${A ? "even" : "odd"} and ${B ? "bigger than 10" : "not bigger than 10"}, so it goes ${ans}.` }; } },
+  { id: "2.median", g: "2", d: "MD", name: "The middle number (median)", pre: ["2.compare1000"],
+    learn: "Put the numbers in order from smallest to biggest. The median is the one in the middle.",
+    gen(l) { const n = l === 0 ? 3 : 5; let xs; do { xs = Array.from({ length: n }, () => R(1, l === 2 ? 60 : 20)); } while (new Set(xs).size < n); const s = xs.slice().sort((a, b) => a - b), m = s[(n - 1) / 2];
+      return { q: `What is the median of ${xs.join(", ")}?`, ans: String(m), choices: fdChoices(m, [s[0], s[n - 1], xs[(n - 1) / 2]]), explain: `In order: ${s.join(", ")}. The middle number is ${m}.` }; } },
+  { id: "2.liters", g: "2", d: "MD", name: "Liters and milliliters", pre: ["2.length"],
+    learn: "A liter is about a big water bottle. A milliliter is tiny, just a few drops. 1 liter = 1,000 milliliters.",
+    gen(l) { if (l === 2) { const L = R(2, 5); return { q: `How many milliliters are in ${L} liters?`, ans: (L * 1000).toLocaleString("en-US"), choices: fdChoices((L * 1000).toLocaleString("en-US"), [String(L * 100), String(L * 10), (L * 1000 + 1000).toLocaleString("en-US")]), explain: `1 liter = 1,000 mL, so ${L} liters = ${(L * 1000).toLocaleString("en-US")} mL.` }; }
+      const it = pick([["a big water bottle", "about 1 liter"], ["a spoonful of medicine", "about 5 milliliters"], ["a bathtub", "about 200 liters"], ["one raindrop", "less than 1 milliliter"]]);
+      return { q: `About how much water does ${it[0]} hold?`, ans: it[1], choices: shuffle(["about 1 liter", "about 5 milliliters", "about 200 liters", "less than 1 milliliter"]), explain: `${it[0][0].toUpperCase() + it[0].slice(1)} holds ${it[1]}.` }; } },
+  { id: "2.fracset", g: "2", d: "NF", name: "Fractions of a group", pre: ["2.thirds"],
+    learn: "The bottom number tells how many in the whole group. The top number tells how many we are talking about. 3 red out of 4 balls is 3/4.",
+    gen(l) { const n = l === 0 ? pick([2, 3, 4]) : pick([4, 5, 6, 8]), r = R(1, n - 1), items = shuffle([...Array(r).fill("🔴"), ...Array(n - r).fill("⚪")]);
+      return { q: "What fraction of the balls are red?", vis: `<div style="font-size:2.4rem;text-align:center">${items.join(" ")}</div>`, ans: `${r}/${n}`, choices: fdChoices(`${r}/${n}`, [`${n - r}/${n}`, `${r}/${n - r}`, `${n}/${r}`]), explain: `${r} red out of ${n} balls in all: ${r}/${n}.` }; } },
+  { id: "2.mixed", g: "2", d: "NF", name: "Mixed numbers", pre: ["2.thirds"],
+    learn: "A mixed number has whole ones and a fraction: 2 whole pies and half a pie is 2 1/2.",
+    gen(l) { const w = R(1, 3), f = pick(l === 0 ? [["1/2", "half"]] : [["1/2", "half"], ["1/4", "one fourth"], ["3/4", "three fourths"], ["1/3", "one third"]]);
+      return { q: `${w} whole pizza${w > 1 ? "s" : ""} and ${f[1]} of a pizza is…`, vis: `<div style="font-size:2.6rem;text-align:center">${"🍕".repeat(w)} + ${f[0]} 🍕</div>`, ans: `${w} ${f[0]}`, choices: fdChoices(`${w} ${f[0]}`, [`${w + 1} ${f[0]}`, `${f[0]} ${w}`, `${w}`]), explain: `${w} wholes and ${f[0]} more: ${w} ${f[0]}.` }; } },
+  { id: "2.lines", g: "2", d: "G", name: "Horizontal, vertical and square corners", pre: ["2.shapes"],
+    learn: "A horizontal line lies flat like the horizon. A vertical line stands straight up. A square corner (right angle) looks like the corner of a book.",
+    gen(l) { const k = pick(l === 0 ? ["horizontal", "vertical"] : ["horizontal", "vertical", "slanted", "square corner"]);
+      const P = { horizontal: '<line x1="20" y1="60" x2="160" y2="60"/>', vertical: '<line x1="90" y1="10" x2="90" y2="110"/>', slanted: '<line x1="25" y1="105" x2="155" y2="15"/>', "square corner": '<polyline points="40,20 40,100 140,100" fill="none"/>' };
+      return { q: k === "square corner" ? "What is this?" : "What kind of line is this?", vis: `<svg viewBox="0 0 180 120" width="180" stroke="#2f5d8a" stroke-width="6" stroke-linecap="round">${P[k]}</svg>`, ans: k, choices: l === 0 ? shuffle(["horizontal", "vertical"]) : shuffle(["horizontal", "vertical", "slanted", "square corner"]), explain: { horizontal: "It lies flat, like the horizon.", vertical: "It stands straight up and down.", slanted: "It leans: it isn't flat or straight up.", "square corner": "Two lines meet like the corner of a book: a right angle." }[k] }; } },
+  { id: "2.symmetry", g: "2", d: "G", name: "Lines of symmetry", pre: ["2.shapes"],
+    learn: "A line of symmetry splits a shape into two halves that match like a mirror. A square has 4, a rectangle has 2, and a circle has many.",
+    gen(l) { if (l === 0) { const S = ["A", "H", "M", "T", "U", "W", "X"], N = ["F", "G", "J", "L", "P", "R", "S", "Z"], y = pick(S); const opts = shuffle([y, ...shuffle(N).slice(0, 3)]);
+        return { q: "Which letter has a line of symmetry down the middle?", vis: `<div style="text-align:center;font:700 3rem system-ui">${opts.join(" ")}</div>`, ans: y, choices: opts, explain: `${y} folds down the middle into matching halves.` }; }
+      const s = pick([["square", "4"], ["rectangle", "2"], ["circle", "many"], ["triangle with 3 equal sides", "3"]]);
+      return { q: `How many lines of symmetry does a ${s[0]} have?`, vis: s[0].startsWith("triangle") ? shapeSVG("triangle") : shapeSVG(s[0]), ans: s[1], choices: fdChoices(s[1], ["1", "2", "3", "4", "many"].filter(x => x !== s[1])), explain: `A ${s[0]} has ${s[1]} line${s[1] === "1" ? "" : "s"} of symmetry.` }; } },
+  { id: "2.transform", g: "2", d: "G", name: "Slide, flip and turn", pre: ["2.shapes"],
+    learn: "A slide moves a shape without turning it. A flip makes a mirror image. A turn spins it around a point.",
+    gen(l) { const k = pick(["slide", "flip", "turn"]), T = { slide: "translateX(30px)", flip: "scaleX(-1)", turn: "rotate(90deg)" };
+      const vis = `<div style="display:flex;gap:2.5rem;justify-content:center;align-items:center;font:700 3.4rem system-ui"><span>F</span><span style="font-size:1.6rem">➡</span><span style="display:inline-block;transform:${T[k]}">F</span></div>`;
+      return { q: "How did the letter move?", vis, ans: k, choices: shuffle(["slide", "flip", "turn"]), explain: { slide: "It moved over without turning or flipping: a slide.", flip: "It became a mirror image: a flip.", turn: "It spun a quarter turn: a turn." }[k] }; } },
+  { id: "2.coord", g: "2", d: "G", name: "Points on a grid", pre: ["2.numline"],
+    learn: "To find a point (3, 2): go ACROSS 3 first, then UP 2. Across, then up — walk before you climb!",
+    gen(l) { const x = R(1, 5), y = R(1, 5), e = pick(["🍎", "⭐", "🐞", "🏠"]);
+      let g = ""; for (let i = 0; i <= 5; i++) g += `<line x1="${20 + i * 30}" y1="20" x2="${20 + i * 30}" y2="170" stroke="#bbb"/><line x1="20" y1="${170 - i * 30}" x2="170" y2="${170 - i * 30}" stroke="#bbb"/><text x="${17 + i * 30}" y="186" font-size="12">${i}</text><text x="4" y="${174 - i * 30}" font-size="12">${i}</text>`;
+      const vis = `<svg viewBox="0 0 190 190" width="220" role="img" aria-label="grid">${g}<text x="${20 + x * 30 - 11}" y="${170 - y * 30 + 8}" font-size="22">${e}</text></svg>`;
+      return { q: `What point is the ${e} at? (across, up)`, vis, ans: `(${x}, ${y})`, choices: fdChoices(`(${x}, ${y})`, [`(${y}, ${x})`, `(${x}, ${y === 5 ? 4 : y + 1})`, `(${x === 1 ? 2 : x - 1}, ${y})`]), explain: `Go across ${x}, then up ${y}: (${x}, ${y}).` }; } },
 ];
 const WORD_IDS = new Set(["k.word", "1.word", "1.word3", "2.word100", "2.word2step", "f.bars", "3.multword", "3.twostep", "4.compare", "4.wordrem", "4.fracword", "4.budget", "f.wordmix", "5.fracword", "5.decword", "6.wordeq", "6.smartbuy", "f.jpword"]);
 const LIFE_IDS = new Set(["f.twords", "f.clockparts", "f.hours", "f.tunits", "f.minutes", "f.calendar", "1.weekcount", "2.monthdays", "f.coinnames", "f.coinvalue", "f.countsame", "f.bills", "f.shop", "f.change", "f.dollars", "f.mwords", "f.nonstd", "f.units", "f.lendiff", "f.kitchen", "f.weight", "1.time", "2.time5", "2.ampm", "2.calendar", "2.thermo", "2.money", "2.billscoins", "2.length", "3.timemin", "3.elapsed", "3.paybill", "4.measure", "4.budget", "5.decword", "6.smartbuy"]);
@@ -2394,11 +2491,15 @@ const TGTB_MATH = {
   K: { "f.cwords": 1, "k.count5": 1, "k.numeral": 1, "k.howmany": 1, "f.abacus": 2, "f.dice": 2, "f.twords": 4, "k.position": 5, "k.next": 6, "k.compare": 8, "k.count10": 9,
        "f.write": 11, "k.add5": 16, "f.addwords": 16, "k.count20": 25, "k.teens": 25, "k.hop": 28, "k.ways": 29, "k.before": 30, "k.shapes": 31, "f.parts": 34, "k.bonds": 34,
        "f.abacus20": 37, "f.mwords": 38, "k.tens": 45, "k.add10": 46, "f.clockparts": 51, "k.leftright": 56, "k.word": 57, "k.compose": 58, "k.balance": 60, "k.countback": 65,
-       "k.patterns": 66, "k.jar": 76, "k.compnum": 82, "k.flu5": 88, "f.coinnames": 89, "k.sub5": 93, "k.sub10": 94, "k.make10": 103, "k.flatsolid": 106 },
+       "k.patterns": 66, "k.jar": 76, "k.compnum": 82, "k.flu5": 88, "f.coinnames": 89, "k.sub5": 93, "k.sub10": 94, "k.make10": 103, "k.flatsolid": 106,
+       "k.ordinal": 10, "k.tally": 19, "f.calendar": 27, "f.square": 44, "1.place": 48, "k.sort": 50, "1.time": 52, "1.data": 74, "k.vadd": 77, "1.growpat": 78, "1.skipcount": 81, "2.evenodd": 85, "1.doubles": 88, "f.coinvalue": 95, "1.halves": 98, "f.nonstd": 99, "k.symmetry": 114, "f.countsame": 116 },
   "2": { "2.place3": 1, "2.hundredpat": 1, "2.skip": 3, "2.billscoins": 5, "2.doubles": 6, "2.add100": 8, "2.sub100": 9, "2.time5": 12, "2.word100": 13, "2.calendar": 14, "2.monthdays": 14,
        "2.facts": 16, "2.compare1000": 20, "2.flusub20": 21, "2.money": 23, "2.numline": 30, "2.plus100": 34, "2.expanded": 35, "2.units2": 36, "f.units": 36, "2.add1000": 38,
        "2.ampm": 39, "f.shop": 40, "2.length": 45, "f.tunits": 47, "f.minutes": 47, "2.thirds": 49, "2.thermo": 58, "2.add4": 74, "2.shapes": 75, "2.arrays": 78,
-       "2.word2step": 83, "2.bar": 92, "2.lineplot": 93, "f.lendiff": 99, "2.rowscols": 114, "f.change": 116 } };
+       "2.word2step": 83, "2.bar": 92, "2.lineplot": 93, "f.lendiff": 99, "2.rowscols": 114, "f.change": 116,
+       "2.tallychart": 7, "1.doubles": 16, "2.ordinal12": 19, "3.round": 30, "2.dozen": 31, "1.turnaround": 37, "1.factfam": 43, "1.add3": 52, "f.dollars": 53, "2.thousands": 62, "1.missing": 66,
+       "3.groups": 71, "3.fractions": 76, "3.mult": 78, "f.weight": 80, "3.multword": 86, "3.twostep": 87, "2.venn": 88, "1.data": 91, "2.median": 94, "f.kitchen": 96, "2.liters": 98,
+       "2.fracset": 100, "2.mixed": 102, "2.lines": 105, "2.symmetry": 106, "2.transform": 111, "3.perim": 112, "3.area": 114, "2.coord": 117 } };
 const TGTB_AHEAD = 3;
 function tgtbWeekdays(a, b) { let n = 0; const d = new Date(a); d.setHours(12, 0, 0, 0); const e = new Date(b); e.setHours(12, 0, 0, 0); while (d < e) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w < 6) n++; } return n; }
 function tgtbLesson(k) { const t = k && k.tgtb; if (!t || !t.n || !TGTB_MATH[k.grade]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
@@ -2412,7 +2513,8 @@ function tgtbPanel(k) { const has = !!TGTB_MATH[k.grade], t = k.tgtb || {}, L = 
    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tgtb-auto" ${t.auto === false ? "" : "checked"}> Move up 1 lesson each weekday</label>
    <button class="btn" data-act="tgtb-save">Save</button></div>
    ${L ? `<p class="small muted">Now matching lesson ${L}${t.auto === false ? "" : " (counting weekdays since you set it)"}. ${held} later topics are waiting${held ? ", for example " + SKILLS.filter(s => tgtbHeld(k, s)).slice(0, 3).map(s => esc(s.name)).join(", ") : ""}.</p>` : ""}`; }
-const openSkills = kid => { const up = upperOpen(kid); return SKILLS.filter(s => (up || LOWER.has(s.g)) && !tgtbHeld(kid, s)); };
+const tgtbOpen = (kid, s) => { const L = tgtbLesson(kid), at = L && (TGTB_MATH[kid.grade] || {})[s.id]; return !!at && at <= L + TGTB_AHEAD; };
+const openSkills = kid => { const up = upperOpen(kid); return SKILLS.filter(s => (up || LOWER.has(s.g) || tgtbOpen(kid, s)) && !tgtbHeld(kid, s)); };
 const openGrades = kid => upperOpen(kid) ? GRADES : GRADES.filter(g => LOWER.has(g));
 // Common Core State Standards code for each skill (shown in the weekly report)
 const STD = {
@@ -2474,7 +2576,7 @@ function fluPick(kid, S) {
   return pick(ws);
 }
 function ancestors(id, out = new Set()) { for (const p of SK[id].pre) { if (!out.has(p)) { out.add(p); ancestors(p, out); } } return out; }
-function frontier(kid) { const f = openSkills(kid).filter(s => !isMastered(kid, s.id) && s.pre.every(p => isMastered(kid, p))); if (!tgtbLesson(kid)) return f; const a = f.filter(s => tgtbTaught(kid, s)), b = f.filter(s => !tgtbTaught(kid, s)); return a.concat(b); }
+function frontier(kid) { const os = openSkills(kid), oid = new Set(os.map(s => s.id)); const f = os.filter(s => !isMastered(kid, s.id) && s.pre.every(p => isMastered(kid, p) || (tgtbOpen(kid, s) && !oid.has(p)))); if (!tgtbLesson(kid)) return f; const a = f.filter(s => tgtbTaught(kid, s)), b = f.filter(s => !tgtbTaught(kid, s)); return a.concat(b); }
 function levelFor(kid, id) { return gkLevel(pOf(kid, id), gkChal(kid)); }
 function guessOf(prob) { return prob.choices ? 1 / prob.choices.length : 0.05; }
 
