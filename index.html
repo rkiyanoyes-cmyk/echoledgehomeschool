@@ -1790,6 +1790,13 @@ LV.forEach(lv=>{ const n=lv.n, g=lvGrade(n), prev=n>1?n-1:null, cards=lv.gk.leng
  ["2.twolong","2","Two-syllable words with long vowels","R3.2c",["og10.read","1.twosyl"]],["2.affix","2","Prefixes and suffixes","R3.2d",["og14.read"]],["2.pattern","2","Tricky spelling patterns","R3.2e",["og12.read"]],["2.irreg","2","Grade 2 heart words","R3.2f",["og12.heart"]]
 ].forEach(([id,g,name,code,pre])=>addSkill({id,g,d:code==="R3.Kc"||code==="R3.1g"||code==="R3.2f"?"HW":"PH",rope:code==="R3.Kc"||code==="R3.1g"||code==="R3.2f"?"sight":"decode",name,pre,std:code,learn:findStd(code).desc+".",gen:gm(code,g)}));
 
+/* Sight words from the family's reading book (The Good and the Beautiful Language Arts Level K), group by group.
+   A group comes up for practice once the book has reached the lesson that introduces it. */
+const TG_SIGHT=[{n:14,g:1,w:["you","me","love","she","go","he","the","we","to"]},{n:41,g:2,w:["so","no","be","of","look","are","do","for","or"]},
+  {n:81,g:3,w:["girl","two","little","boy","there","does","oh","goes","they","said","her"]},{n:111,g:4,w:["one","some","many","what","your","put","any","come","from"]}];
+TG_SIGHT.forEach(G=>addSkill({id:"tg.sight"+G.g,g:"K",d:"HW",rope:"sight",name:`Book sight words, group ${G.g}: ${G.w.slice(0,4).join(", ")}…`,std:"R3.Kc",pre:[],
+  learn:`These are sight words from your reading book. Look at the whole word and say it. Some letters don't follow the rules, so we learn them by heart.`,
+  gen:(l)=>{ const all=TG_SIGHT.filter(x=>x.g<=G.g).flatMap(x=>x.w), w=rand(G.w); return redReadItem(w,all); }}));
 /* =====================================================================
    GAP FILL against The Good and the Beautiful Language Arts K–2 outline: phonics patterns, b/d, s = /z/,
    syllable types, homophones, heteronyms, -er/-est, -ness/-ment. Mastery needs 95% right (FOUND).
@@ -2972,6 +2979,7 @@ function ufPick(kid,lastId){
   if(ufPhase(kid)==="grammar"){ const g=ufGram(kid,lastId); if(g) return g; }
   if(A.bookLA&&TGTB_LA[tgLevel(kid)]){ const rows=TGTB_LA[tgLevel(kid)].filter(([n])=>n<=A.bookLA), last=rows[rows.length-1], foc=(last?last[1]:[]).filter(n=>SK["uf"+n]); if(foc.length&&Math.random()<0.7){ const id="uf"+rand(foc.slice(-4)); if(id!==lastId) return {id,review:true}; } }
   { const bk=[...tgTaught(kid)].filter(n=>n>L&&SK["uf"+n]); if(bk.length&&Math.random()<0.2){ const id="uf"+rand(bk); if(id!==lastId) return {id,review:true}; } }
+  if(tgLevel(kid)==="K"&&tgLesson(kid)){ const gs=TG_SIGHT.filter(G=>G.n<=tgLesson(kid)&&SK["tg.sight"+G.g]); if(gs.length&&Math.random()<0.12){ const G=Math.random()<.6?gs[gs.length-1]:rand(gs); const id="tg.sight"+G.g; if(id!==lastId) return {id,review:true}; } }
   const rules=UF_RULES.filter(([id,n])=>n<=L&&SK[id]).map(([id])=>id);
   if(rules.length&&Math.random()<0.25){ const newest=rules[rules.length-1]; const id=Math.random()<0.5||rules.length===1?newest:rand(rules); return {id,review:id!==newest}; }
   const prev=[]; for(let n=L-1;n>=Math.max(1,L-12);n--) prev.push("uf"+n);
