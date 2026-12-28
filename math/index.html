@@ -2497,6 +2497,7 @@ function upperOpen(kid) {
    Each skill is tagged with the lesson where the book first teaches it. A skill the book hasn't reached yet
    (more than 3 lessons ahead) waits, unless the child already knows it; skills the book has taught come first. */
 const TGTB_MATH = {
+  "1": {"1.time":  4, "f.square":  50, "1.place":  5, "k.tally":  7, "1.skipcount":  8, "2.evenodd":  10, "f.calendar":  12, "1.compare100":  13, "1.counton":  14, "k.patterns":  15, "f.coinvalue":  16, "1.sub20":  17, "k.ordinal":  19, "k.countback":  20, "1.add20":  22, "1.doubles":  25, "1.data":  57, "1.word":  35, "1.turnaround":  36, "1.factfam":  46, "1.shapeattr":  47, "1.count120":  52, "f.countsame":  54, "1.growpat":  58, "1.halves":  63, "k.bonds":  66, "2.dozen":  70, "1.within40":  29, "1.missing":  49, "1.plus10":  89, "1.addtens":  90, "1.subtens":  91, "3.round":  92, "1.add3":  97, "k.flatsolid":  100, "k.symmetry":  103, "1.weekcount":  104, "f.nonstd":  106, "2.length":  107, "f.bills":  108, "1.equal":  13, "1.related":  44, "1.word3":  84, "f.hours":  98, "1.fluadd10":  114, "1.flusub10":  117, "1.zero":  36, "1.riddle":  86, "f.abacus100":  30, "f.split":  21},
   K: { "f.cwords": 1, "k.count5": 1, "k.numeral": 1, "k.howmany": 1, "f.abacus": 2, "f.dice": 2, "f.twords": 4, "k.position": 5, "k.next": 6, "k.compare": 8, "k.count10": 9,
        "f.write": 11, "k.add5": 16, "f.addwords": 16, "k.count20": 25, "k.teens": 25, "k.hop": 28, "k.ways": 29, "k.before": 30, "k.shapes": 31, "f.parts": 34, "k.bonds": 34,
        "f.abacus20": 37, "f.mwords": 38, "k.tens": 45, "k.add10": 46, "f.clockparts": 51, "k.leftright": 56, "k.word": 57, "k.compose": 58, "k.balance": 60, "k.countback": 65,
@@ -2513,26 +2514,28 @@ const TGTB_AHEAD = 3;
 function tgtbWeekdays(a, b) { let n = 0; const d = new Date(a); d.setHours(12, 0, 0, 0); const e = new Date(b); e.setHours(12, 0, 0, 0); while (d < e) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w < 6) n++; } return n; }
 /* Book lessons the family gave on Dec 27, 2026 (used until a grown-up changes them in Grown-ups). */
 const TGTB_DEF = { uqdzhhi8: { n: 44, at: Date.UTC(2026,11,27,17), auto: true }, "6ehbc6y5": { n: 50, at: Date.UTC(2026,11,27,17), auto: true } };
+/* Which math book level a child is in: the grown-up can move a child up (book-<id> "level"); otherwise his grade. */
+function tgtbLv(k) { try { const b = JSON.parse(localStorage.getItem("book-" + String((k && k.id) || "").replace(/^k_/, "")) || "null"); const lv = b && b.math && b.math.level; if (lv && TGTB_MATH[lv]) return lv; } catch (e) {} return k && k.grade; }
 function tgtbBook(k) { try { const b = JSON.parse(localStorage.getItem("book-" + String((k && k.id) || "").replace(/^k_/, "")) || "null"); const x = b && b.math; if (!x || !x.n || x.parts) return 0; return Math.min(120, x.n); } catch (e) { return 0; } }
-function tgtbLesson(k) { const bn = TGTB_MATH[k && k.grade] ? tgtbBook(k) : 0; if (bn) return Math.min(120, bn); { const d = k && TGTB_DEF[String(k.id || "").replace(/^k_/, "")]; if (d && k.tgtb === undefined) return d.n; } const t = k && (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb); if (!t || !t.n || !TGTB_MATH[k.grade]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
+function tgtbLesson(k) { const bn = TGTB_MATH[k && tgtbLv(k)] ? tgtbBook(k) : 0; if (bn) return Math.min(120, bn); { const d = k && TGTB_DEF[String(k.id || "").replace(/^k_/, "")]; if (d && k.tgtb === undefined) return d.n; } const t = k && (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb); if (!t || !t.n || !TGTB_MATH[tgtbLv(k)]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
 /* How far ahead of the book a child may practice: 3 lessons, and if he has mastered everything up to there, the window
    opens 5 lessons at a time so he always has something new (previewing the book's next topics). */
 let TGTB_AHEAD_MEMO = {};
-function tgtbAhead(k) { const L = tgtbLesson(k), M = TGTB_MATH[k.grade] || {}, key = (k.id || "") + ":" + L + ":" + Math.floor(Date.now() / 3000); if (TGTB_AHEAD_MEMO.key === key) return TGTB_AHEAD_MEMO.v;
+function tgtbAhead(k) { const L = tgtbLesson(k), M = TGTB_MATH[tgtbLv(k)] || {}, key = (k.id || "") + ":" + L + ":" + Math.floor(Date.now() / 3000); if (TGTB_AHEAD_MEMO.key === key) return TGTB_AHEAD_MEMO.v;
   let a = TGTB_AHEAD; const ids = Object.keys(M).filter(id => SK[id]);
   while (L + a < 125 && !ids.some(id => M[id] <= L + a && !isMastered(k, id))) a += 5;
   TGTB_AHEAD_MEMO = { key, v: a }; return a; }
-function tgtbHeld(k, s) { const L = tgtbLesson(k); if (!L) return false; const at = (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at > L + tgtbAhead(k) && !isMastered(k, s.id); }
-function tgtbTaught(k, s) { const L = tgtbLesson(k); const at = L && (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at <= L; }
-function tgtbPanel(k) { const has = !!TGTB_MATH[k.grade], t = (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb) || {}, L = tgtbLesson(k);
+function tgtbHeld(k, s) { const L = tgtbLesson(k); if (!L) return false; const at = (TGTB_MATH[tgtbLv(k)] || {})[s.id]; return !!at && at > L + tgtbAhead(k) && !isMastered(k, s.id); }
+function tgtbTaught(k, s) { const L = tgtbLesson(k); const at = L && (TGTB_MATH[tgtbLv(k)] || {})[s.id]; return !!at && at <= L; }
+function tgtbPanel(k) { const has = !!TGTB_MATH[tgtbLv(k)], t = (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb) || {}, L = tgtbLesson(k);
   if (!has) return `<p class="small muted">Book matching is ready for Kindergarten and 2nd grade (Simply Good and Beautiful Math K and 2).</p>`;
-  const book = k.grade === "K" ? "Math K" : "Math 2", held = SKILLS.filter(s => tgtbHeld(k, s)).length;
+  const book = "Math " + tgtbLv(k), held = SKILLS.filter(s => tgtbHeld(k, s)).length;
   return `<p class="small">Which <b>Simply Good and Beautiful ${book}</b> lesson is ${esc(k.name)} on? Number Trail practices what the book has taught and waits on topics it hasn't reached yet.</p>
    <div class="row" style="justify-content:flex-start;align-items:center"><label>Lesson <input type="number" id="tgtb-n" min="1" max="120" value="${L || ""}" style="width:90px"></label>
    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tgtb-auto" ${t.auto === false ? "" : "checked"}> Move up 1 lesson each weekday</label>
    <button class="btn" data-act="tgtb-save">Save</button></div>
    ${L ? `<p class="small muted">Now matching lesson ${L}${t.auto === false ? "" : " (counting weekdays since you set it)"}. ${held} later topics are waiting${held ? ", for example " + SKILLS.filter(s => tgtbHeld(k, s)).slice(0, 3).map(s => esc(s.name)).join(", ") : ""}.</p>` : ""}`; }
-const tgtbOpen = (kid, s) => { const L = tgtbLesson(kid), at = L && (TGTB_MATH[kid.grade] || {})[s.id]; return !!at && at <= L + tgtbAhead(kid); };
+const tgtbOpen = (kid, s) => { const L = tgtbLesson(kid), at = L && (TGTB_MATH[tgtbLv(kid)] || {})[s.id]; return !!at && at <= L + tgtbAhead(kid); };
 const openSkills = kid => { const up = upperOpen(kid); return SKILLS.filter(s => (up || LOWER.has(s.g) || tgtbOpen(kid, s)) && !tgtbHeld(kid, s)); };
 const openGrades = kid => upperOpen(kid) ? GRADES : GRADES.filter(g => LOWER.has(g));
 // Common Core State Standards code for each skill (shown in the weekly report)
@@ -2595,8 +2598,8 @@ function fluPick(kid, S) {
   return pick(ws);
 }
 function ancestors(id, out = new Set()) { for (const p of SK[id].pre) { if (!out.has(p)) { out.add(p); ancestors(p, out); } } return out; }
-function frontier(kid) { const os = openSkills(kid), oid = new Set(os.map(s => s.id)); const f = os.filter(s => !isMastered(kid, s.id) && s.pre.every(p => isMastered(kid, p) || (tgtbOpen(kid, s) && !oid.has(p)))); const L = tgtbLesson(kid); if (!L) return f; const at = s => (TGTB_MATH[kid.grade] || {})[s.id];
-  const BN = +SITE_Q.get("book") || 0; if (BN && TGTB_MATH[kid.grade]) { const ats = Object.values(TGTB_MATH[kid.grade]).filter(x => x <= BN), top = ats.length ? Math.max(...ats) : 0;
+function frontier(kid) { const os = openSkills(kid), oid = new Set(os.map(s => s.id)); const f = os.filter(s => !isMastered(kid, s.id) && s.pre.every(p => isMastered(kid, p) || (tgtbOpen(kid, s) && !oid.has(p)))); const L = tgtbLesson(kid); if (!L) return f; const at = s => (TGTB_MATH[tgtbLv(kid)] || {})[s.id];
+  const BN = +SITE_Q.get("book") || 0; if (BN && TGTB_MATH[tgtbLv(kid)]) { const ats = Object.values(TGTB_MATH[tgtbLv(kid)]).filter(x => x <= BN), top = ats.length ? Math.max(...ats) : 0;
     const foc = os.filter(s => at(s) && at(s) <= BN && at(s) >= top - 2 && !isMastered(kid, s.id)); if (foc.length) return foc.concat(f.filter(s => !foc.includes(s))); }
   /* this week's book topics first (taught in the last 12 lessons, newest first), then older book topics, then the rest */
   const recent = f.filter(s => at(s) && at(s) <= L && at(s) > L - 12).sort((x, y) => at(y) - at(x)), older = f.filter(s => at(s) && at(s) <= L - 12), rest = f.filter(s => !(at(s) && at(s) <= L));
