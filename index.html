@@ -3609,13 +3609,13 @@ function bkAwards(k,aw){ const planCh=bkPlan(k,aw); if(!aw||!Array.isArray(aw.li
   if(n){ bkSave(k,s); try{ toast("🎉 "+msgs.join(" · ")); }catch(e){} try{ say("Great job! "+msgs.join(". ")); }catch(e){} } return n||planCh; }
 /* Echo Ledge teaches the book lesson: math opens Number Trail on this lesson's skills; language arts starts Reading Trail on
    this lesson's phonics. (Lessons built from the course PDFs replace this as they're added.) */
-function bkStart(c){ const k=S.cur||kid(); if(!k) return; const s=bkGet(k), n=bkNow(s[c]); try{ reportRow(k,(c==="math"?"🔢":"📖")+" Started book lesson "+n+" with Echo Ledge",{what:BOOKC[c][k.grade].name+" lesson "+n+": "+bkTitle(c,k.grade,n)}); }catch(e){}
+function bkStart(c){ const k=S.cur||kid(); if(!k) return; const s=bkGet(k), n=bkNow(s[c]); try{ reportRow(k,(c==="math"?"🔢":"📖")+" Practiced book lesson "+n+" in Echo Ledge",{what:BOOKC[c][k.grade].name+" lesson "+n+": "+bkTitle(c,k.grade,n)}); }catch(e){}
   if(c==="math"){ const u=NT_URL+"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")+"&book="+n; window.open(u,"_blank"); return setTimeout(()=>dayView(k),300); }
   A.bookLA=n; dayRead(); }
 function bkTitle(c,g,n){ const B=BOOKC[c][g]; if(!B) return ""; if(B.titles) return B.titles[n-1]||""; const u=(B.units||[]).find(x=>n>=x[0]&&n<=x[1]); return u?u[2]:""; }
 function bkCard(k){ if(k.ghostCopy||k.stub) return ""; const s=bkGet(k), cs=["math","la"].filter(c=>s[c]&&BOOKC[c][k.grade]); if(!cs.length) return "";
   return `<div class="card" style="background:#fffaf0;border:2px solid #f0d9a8;padding:12px 16px"><b>📘 In your books</b>${cs.map(c=>{ const n=bkNow(s[c]), t=bkTitle(c,k.grade,n);
-    return `<div class="small" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span>${c==="math"?"🔢 Math":"📖 Language Arts"} lesson ${n}${t?`: ${esc(t)}`:""}</span>${s[c].by==="app"?`<button class="btn" style="padding:6px 14px;min-height:40px" onclick="bkStart('${c}')">▶ Start lesson ${n}</button>`:`<span class="muted">· with your grown-up</span>`}</div>`; }).join("")}
+    return `<div class="small" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span>${c==="math"?"🔢 Math":"📖 Language Arts"} lesson ${n}${t?`: ${esc(t)}`:""}</span>${s[c].by==="app"?`<button class="btn" style="padding:6px 14px;min-height:40px" onclick="bkStart('${c}')">▶ Practice lesson ${n}</button>`:`<span class="muted">· with your grown-up</span>`}</div>`; }).join("")}
    <div class="small muted" style="margin-top:4px">Your trail practices what your books are teaching. <button class="ghost" style="font-size:.8rem;padding:2px 8px" onclick="bkGate()">✏️ Grown-ups</button></div></div>`; }
 function bkGate(){ const k=S.cur||kid(); if(!k) return; const a=6+Math.floor(Math.random()*4), b=6+Math.floor(Math.random()*4), s=bkGet(k);
   app.innerHTML=header()+`<div class="card"><h2>✏️ Book lessons</h2><p>Grown-ups: what is ${a} × ${b}? <input id="bkq" type="number" style="width:90px"></p>
