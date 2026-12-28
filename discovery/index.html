@@ -56,7 +56,7 @@ window.ELT = (function () {
     if (rem.d === day()) { var D = rd("echoledge-done"); D[i] = D[i] || {}; for (var s in (rem.done || {})) if (!D[i][s]) { D[i][s] = rem.done[s]; ch = true; } try { localStorage.setItem("echoledge-done", JSON.stringify(D)); } catch (e) {}
       var T = rd("echoledge-time"); T[i] = T[i] || {}; for (var t in (rem.time || {})) if ((rem.time[t] || 0) > (T[i][t] || 0)) { T[i][t] = rem.time[t]; ch = true; } try { localStorage.setItem("echoledge-time", JSON.stringify(T)); } catch (e) {} }
     return ch; }
-  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }); }
+  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }, function (t) { try { kidMerge(i, JSON.parse(t)); } catch (e) {} }); }
   var lastPull = {};
   function kidPull(i) { if (!window.ESYNC || !i || Date.now() - (lastPull[i] || 0) < 20000) return Promise.resolve(false); lastPull[i] = Date.now(); return ESYNC.pull(["kid-" + i]).then(function (r) { var t = r["kid-" + i]; var rem = null; try { rem = t ? JSON.parse(t) : null; } catch (e) {} var ch = kidMerge(i, rem); kidPush(i); return ch; }); }
   return { kidPull: kidPull, kidPush: kidPush, coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
@@ -69,13 +69,22 @@ window.ESYNC = (function () {
   function call(fn, args) { if (!fk()) return Promise.reject("no family code");
     return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
       .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }).catch(function (e) { if (fn !== "syncPut") { try { localStorage.setItem("elt-diag", JSON.stringify({ t: new Date().toString(), fn: fn, err: String((e && (e.error || e.message)) || e).slice(0, 300) })); } catch (x) {} } throw e; }); }
-  var T = {}, F = {};
+  var T = {}, F = {}, M = {};
+  /* Every save merges first: read the cloud copy, fold it into this computer's copy, then save the combined copy,
+     so one computer never wipes out work done on another. A save that failed and is retried later is dropped
+     if the cloud already has something newer. */
+  function uOf(t) { try { var o = JSON.parse(t) || {}; return Math.max(o.u || 0, (o.coins && o.coins.u) || 0, o.updatedAt || 0); } catch (e) { return 0; } }
   function keep(k, text) { try { localStorage.setItem("esync-out-" + k, text); } catch (e) {} }
-  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; } keep(k, text);
-    call("syncPut", [k, text]).then(function () { try { if (localStorage.getItem("esync-out-" + k) === text) localStorage.removeItem("esync-out-" + k); } catch (e) {} })
-      .catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
-  function resend() { try { for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf("esync-out-") === 0) { var k = key.slice(10); if (!F[k]) { (function (t) { F[k] = function () { return t; }; })(localStorage.getItem(key)); send(k); } } } } catch (e) {} }
-  function push(k, getText) { F[k] = getText; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
+  function unkeep(k, text) { try { if (localStorage.getItem("esync-out-" + k) === text) localStorage.removeItem("esync-out-" + k); } catch (e) {} }
+  function put(k, text) { keep(k, text); call("syncPut", [k, text]).then(function () { unkeep(k, text); })
+      .catch(function () { if (!F[k]) { var g = function () { return text; }; g.stale = 1; F[k] = g; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var first; try { first = f(); } catch (e) { return; } keep(k, first);
+    call("syncGet", [[k]]).then(function (r) { var rem = r && r[k];
+      if (rem) { if (M[k] && !f.stale) { try { M[k](rem); } catch (e) {} } else if (uOf(rem) > uOf(first)) { unkeep(k, first); return; } }
+      var text; try { text = f.stale ? first : f(); } catch (e) { text = first; } if (text !== first) unkeep(k, first); put(k, text); })
+      .catch(function () { put(k, first); }); }
+  function resend() { try { for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf("esync-out-") === 0) { var k = key.slice(10); if (!F[k]) { (function (t) { var g = function () { return t; }; g.stale = 1; F[k] = g; })(localStorage.getItem(key)); send(k); } } } } catch (e) {} }
+  function push(k, getText, merge) { F[k] = getText; if (merge) M[k] = merge; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
   function flush() { Object.keys(F).forEach(send); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
   addEventListener("pagehide", flush);
@@ -614,7 +623,7 @@ const VKEY = "family-videos";
 const DEFAULT_VIDS = {"weather": [{"id": "fEiVi9TB_RQ", "title": "What Causes Thunder and Lightning?"}, {"id": "R0K7VKkksyc", "title": "Where Does Water Come From?"}, {"id": "DigBbR3FeP8", "title": "What Are Clouds Made Of?"}, {"id": "UQjT5uKp2hg", "title": "Why Are There Seasons?"}], "bugs": [{"id": "3166nK3Gym8", "title": "Inspect an Insect"}, {"id": "V5RSpMQQOpw", "title": "How Does a Caterpillar Become a Butterfly?"}, {"id": "ta154f5Rp5Y", "title": "Busy Bees! Bumblebees and Honeybees"}, {"id": "2IVb2Atu3Jc", "title": "How Do Ants Find Food?"}], "sea": [{"id": "fHVE4B-UjmM", "title": "Let's Learn the Ocean Zones!"}, {"id": "7tiZHrgc8Vc", "title": "The Deepest Part of the Ocean!"}, {"id": "hREPV58WNp0", "title": "5 Reasons Why Dolphins Are Awesome"}], "space": [{"id": "joq-IUFNkrw", "title": "Explore the Solar System: The Rocky Planets"}, {"id": "SeC22-94PMw", "title": "Explore the Solar System: The Gas Giants"}, {"id": "ppajpMosxQI", "title": "What Is the Milky Way?"}, {"id": "yXe0yxzYkjo", "title": "Why Does the Moon Change?"}], "animals": [{"id": "OhrhcsICrE8", "title": "Why Do Some Animals Hibernate?"}, {"id": "30CBDwYwdUk", "title": "The Secret of Frozen Frogs!"}, {"id": "KMdD6TTDZ_g", "title": "Explore the Rainforest!"}], "plants": [{"id": "tkFPyue5X3Q", "title": "How Does a Seed Become a Plant?"}, {"id": "WqgVks9NViQ", "title": "How Do Plant Seeds Travel?"}, {"id": "R9sn7HZM7uY", "title": "Look Inside a Flower!"}], "earth": [{"id": "if29mjcd5bc", "title": "What's the Dirt on... Dirt?"}, {"id": "YETdZyZI6es", "title": "Make Your Own Erosion!"}], "how": [{"id": "3-xKZKxXuu0", "title": "What Is Sound?"}, {"id": "nw8KaHglokQ", "title": "Let's Make Oobleck!"}], "body": [{"id": "XntinCBEC9U", "title": "How Do Soap and Water Make Us Clean?"}, {"id": "vRuh9aBwUdM", "title": "Your Super Skeleton!"}, {"id": "tF9-jLZNM10", "title": "How to Feel Your Heart Beat"}]};
 let VIDS = (() => { try { return JSON.parse(localStorage.getItem(VKEY) || "{}") || {}; } catch (e) { return {}; } })();
 Object.keys(DEFAULT_VIDS).forEach(t => { if (!Array.isArray(VIDS[t])) VIDS[t] = DEFAULT_VIDS[t].map(v => Object.assign({}, v)); });
-function saveVids() { VIDS.u = Date.now(); try { localStorage.setItem(VKEY, JSON.stringify(VIDS)); } catch (e) {} if (window.ESYNC) ESYNC.push(VKEY, () => JSON.stringify(VIDS)); }
+function saveVids() { VIDS.u = Date.now(); try { localStorage.setItem(VKEY, JSON.stringify(VIDS)); } catch (e) {} if (window.ESYNC) ESYNC.push(VKEY, () => JSON.stringify(VIDS), t => { try { const rem = JSON.parse(t); if (rem && (rem.u || 0) > (VIDS.u || 0)) { const mine = VIDS; VIDS = rem; Object.keys(mine).forEach(k => { if (k !== "u" && !(k in VIDS)) VIDS[k] = mine[k]; }); VIDS.u = Date.now(); } } catch (e) {} }); }
 function pullVids() { if (!window.ESYNC) return; ESYNC.pull([VKEY]).then(r => { let rem = null; try { rem = JSON.parse(r[VKEY] || "null"); } catch (e) {} if (rem && (rem.u || 0) > (VIDS.u || 0)) { VIDS = rem; Object.keys(DEFAULT_VIDS).forEach(t => { if (!Array.isArray(VIDS[t])) VIDS[t] = DEFAULT_VIDS[t].map(v => Object.assign({}, v)); }); try { localStorage.setItem(VKEY, JSON.stringify(VIDS)); } catch (e) {} if (!LES) home(); } }).catch(() => {}); }
 function ytId(u) { const m = String(u || "").trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(String(u || "").trim()) ? String(u).trim() : null); }
 function topicsHere() { const L = lessons("sci"), ids = new Set(L.map(l => l.id)), used = new Set(); const out = SCI_TOPICS.map(t => { const ls = t.ids.filter(i => ids.has(i)).map(i => { used.add(i); return L.find(l => l.id === i); }); return Object.assign({}, t, { ls }); });
@@ -768,7 +777,10 @@ function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
 /* ---------- progress (on this computer, and synced through the family's Google script) ---------- */
 const PKEY = "disc-" + KIDID;
 let PROG = (() => { try { return JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (e) { return {}; } })(); PROG.done = PROG.done || {}; PROG.first = PROG.first || {}; PROG.rv = PROG.rv || {}; Object.keys(PROG.done).forEach(id => { if (!PROG.first[id]) PROG.first[id] = "before"; });
-function saveProg() { PROG.u = Date.now(); try { localStorage.setItem(PKEY, JSON.stringify(PROG)); } catch (e) {} if (KIDID && window.ESYNC) ESYNC.push(PKEY, () => JSON.stringify(PROG)); }
+function mergeProg(rem) { if (!rem) return false; const m = Object.assign({}, rem.done || {}, PROG.done); const ch = Object.keys(m).length !== Object.keys(PROG.done).length; PROG.done = m;
+  PROG.first = Object.assign({}, rem.first || {}, PROG.first); PROG.books = Object.assign({}, rem.books || {}, PROG.books || {}); PROG.rv = PROG.rv || {}; Object.keys(rem.rv || {}).forEach(id => { if ((rem.rv[id] || 0) > (PROG.rv[id] || 0)) PROG.rv[id] = rem.rv[id]; });
+  Object.keys(PROG.done).forEach(id => { if (!PROG.first[id]) PROG.first[id] = "before"; }); try { localStorage.setItem(PKEY, JSON.stringify(PROG)); } catch (e) {} return ch; }
+function saveProg() { PROG.u = Date.now(); try { localStorage.setItem(PKEY, JSON.stringify(PROG)); } catch (e) {} if (KIDID && window.ESYNC) ESYNC.push(PKEY, () => JSON.stringify(PROG), t => { try { mergeProg(JSON.parse(t)); } catch (e) {} }); }
 function pullProg() { if (!KIDID || !window.ESYNC) return; ELT.kidPull(KIDID).then(() => $("bal").textContent = "🪙 " + ELT.coins(KIDID));
   ESYNC.pull([PKEY]).then(r => { const t = r[PKEY]; if (!t) return; let rem = null; try { rem = JSON.parse(t); } catch (e) { return; } if (!rem) return;
     const m = Object.assign({}, rem.done || {}, PROG.done); const ch = Object.keys(m).length !== Object.keys(PROG.done).length; PROG.done = m; PROG.first = Object.assign({}, rem.first || {}, PROG.first); PROG.books = Object.assign({}, rem.books || {}, PROG.books || {}); Object.keys(rem.rv || {}).forEach(id => { if ((rem.rv[id] || 0) > (PROG.rv[id] || 0)) PROG.rv[id] = rem.rv[id]; }); Object.keys(PROG.done).forEach(id => { if (!PROG.first[id]) PROG.first[id] = "before"; }); if (ch) { saveProg(); if (!LES) home(); } }); }

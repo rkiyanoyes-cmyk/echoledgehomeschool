@@ -238,7 +238,7 @@ window.ELT = (function () {
     if (rem.d === day()) { var D = rd("echoledge-done"); D[i] = D[i] || {}; for (var s in (rem.done || {})) if (!D[i][s]) { D[i][s] = rem.done[s]; ch = true; } try { localStorage.setItem("echoledge-done", JSON.stringify(D)); } catch (e) {}
       var T = rd("echoledge-time"); T[i] = T[i] || {}; for (var t in (rem.time || {})) if ((rem.time[t] || 0) > (T[i][t] || 0)) { T[i][t] = rem.time[t]; ch = true; } try { localStorage.setItem("echoledge-time", JSON.stringify(T)); } catch (e) {} }
     return ch; }
-  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }); }
+  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }, function (t) { try { kidMerge(i, JSON.parse(t)); } catch (e) {} }); }
   var lastPull = {};
   function kidPull(i) { if (!window.ESYNC || !i || Date.now() - (lastPull[i] || 0) < 20000) return Promise.resolve(false); lastPull[i] = Date.now(); return ESYNC.pull(["kid-" + i]).then(function (r) { var t = r["kid-" + i]; var rem = null; try { rem = t ? JSON.parse(t) : null; } catch (e) {} var ch = kidMerge(i, rem); kidPush(i); return ch; }); }
   return { kidPull: kidPull, kidPush: kidPush, coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
@@ -251,13 +251,22 @@ window.ESYNC = (function () {
   function call(fn, args) { if (!fk()) return Promise.reject("no family code");
     return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
       .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }).catch(function (e) { if (fn !== "syncPut") { try { localStorage.setItem("elt-diag", JSON.stringify({ t: new Date().toString(), fn: fn, err: String((e && (e.error || e.message)) || e).slice(0, 300) })); } catch (x) {} } throw e; }); }
-  var T = {}, F = {};
+  var T = {}, F = {}, M = {};
+  /* Every save merges first: read the cloud copy, fold it into this computer's copy, then save the combined copy,
+     so one computer never wipes out work done on another. A save that failed and is retried later is dropped
+     if the cloud already has something newer. */
+  function uOf(t) { try { var o = JSON.parse(t) || {}; return Math.max(o.u || 0, (o.coins && o.coins.u) || 0, o.updatedAt || 0); } catch (e) { return 0; } }
   function keep(k, text) { try { localStorage.setItem("esync-out-" + k, text); } catch (e) {} }
-  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; } keep(k, text);
-    call("syncPut", [k, text]).then(function () { try { if (localStorage.getItem("esync-out-" + k) === text) localStorage.removeItem("esync-out-" + k); } catch (e) {} })
-      .catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
-  function resend() { try { for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf("esync-out-") === 0) { var k = key.slice(10); if (!F[k]) { (function (t) { F[k] = function () { return t; }; })(localStorage.getItem(key)); send(k); } } } } catch (e) {} }
-  function push(k, getText) { F[k] = getText; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
+  function unkeep(k, text) { try { if (localStorage.getItem("esync-out-" + k) === text) localStorage.removeItem("esync-out-" + k); } catch (e) {} }
+  function put(k, text) { keep(k, text); call("syncPut", [k, text]).then(function () { unkeep(k, text); })
+      .catch(function () { if (!F[k]) { var g = function () { return text; }; g.stale = 1; F[k] = g; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var first; try { first = f(); } catch (e) { return; } keep(k, first);
+    call("syncGet", [[k]]).then(function (r) { var rem = r && r[k];
+      if (rem) { if (M[k] && !f.stale) { try { M[k](rem); } catch (e) {} } else if (uOf(rem) > uOf(first)) { unkeep(k, first); return; } }
+      var text; try { text = f.stale ? first : f(); } catch (e) { text = first; } if (text !== first) unkeep(k, first); put(k, text); })
+      .catch(function () { put(k, first); }); }
+  function resend() { try { for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf("esync-out-") === 0) { var k = key.slice(10); if (!F[k]) { (function (t) { var g = function () { return t; }; g.stale = 1; F[k] = g; })(localStorage.getItem(key)); send(k); } } } } catch (e) {} }
+  function push(k, getText, merge) { F[k] = getText; if (merge) M[k] = merge; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
   function flush() { Object.keys(F).forEach(send); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
   addEventListener("pagehide", flush);
@@ -402,7 +411,9 @@ async function setLevel(id){setTimeout(showStk,0);if(id===LVL&&id==="world"){dra
  show(W?"🌍":"📍",W?"Pick a game to start exploring!":LVM().intro+" Pick Learn or Find it.",W?"":"lvl_"+LVL);if(!W)play("lvl_"+LVL)}
 function master(key){if(!KID||TEST||KS.first[key])return null;const before=LEVELS.map((l,i)=>isU(i));KS.first[key]=1;saveKS();
  const i=LEVELS.findIndex((l,j)=>isU(j)&&!before[j]);drawMaps();return i>=0?LEVELS[i]:null}
-let ksT=0;function saveKS(){try{localStorage.setItem("we-ks-"+KID,JSON.stringify(KS))}catch(e){}if(KIDID&&window.ESYNC){const sk="we-"+KIDID;ESYNC.push(sk,()=>localStorage.getItem("we-ks-"+KID)||"{}")}clearTimeout(ksT);const k=KID,o=JSON.parse(JSON.stringify(KS));ksT=setTimeout(async()=>{try{if(DB)await DB.doc("kids/"+k).set(o)}catch(e){}},1200)}
+function weMergeKS(rem){if(!rem)return;const m={first:Object.assign({},rem.first||{},KS.first||{}),manual:[...new Set([...(rem.manual||[]),...(KS.manual||[])])]};for(const x in rem)if(!(x in m)&&!(x in KS))m[x]=rem[x];for(const x in KS)if(!(x in m))m[x]=KS[x];
+ if(rem.today&&(!KS.today||new Date(rem.today)>new Date(KS.today)))m.today=rem.today;if(rem.srs||KS.srs){m.srs=Object.assign({},rem.srs||{},KS.srs||{})}if(rem.best||KS.best){m.best=Object.assign({},rem.best||{},KS.best||{});for(const x in (rem.best||{}))if((rem.best[x]||0)>(m.best[x]||0))m.best[x]=rem.best[x]}KS=m;try{localStorage.setItem("we-ks-"+KID,JSON.stringify(KS))}catch(e){}}
+let ksT=0;function saveKS(){KS.u=Date.now();try{localStorage.setItem("we-ks-"+KID,JSON.stringify(KS))}catch(e){}if(KIDID&&window.ESYNC){const sk="we-"+KIDID;ESYNC.push(sk,()=>localStorage.getItem("we-ks-"+KID)||"{}",t=>{try{weMergeKS(JSON.parse(t))}catch(e){}})}clearTimeout(ksT);const k=KID,o=JSON.parse(JSON.stringify(KS));ksT=setTimeout(async()=>{try{if(DB)await DB.doc("kids/"+k).set(o)}catch(e){}},1200)}
 async function loadKS(){const k=KID;let loc=null;try{loc=JSON.parse(localStorage.getItem("we-ks-"+k)||"null")}catch(e){}KS=loc||{first:{},manual:[]};drawMaps();
  if(KIDID&&window.ESYNC){ELT.kidPull(KIDID);ESYNC.pull(["we-"+KIDID]).then(r=>{const s=r["we-"+KIDID];if(!s||k!==KID)return;let rem=null;try{rem=JSON.parse(s)}catch(e){return}if(!rem)return;
   const m={first:Object.assign({},rem.first||{},KS.first||{}),manual:[...new Set([...(rem.manual||[]),...(KS.manual||[])])]};for(const x in rem)if(!(x in m)&&!(x in KS))m[x]=rem[x];for(const x in KS)if(!(x in m))m[x]=KS[x];
@@ -418,8 +429,8 @@ function show(pic,text,key){$("pic").innerHTML=pic;$("say").textContent=text;$("
 function clearMarks(){clearTimeout(window.__nearT);document.querySelectorAll(".ok,.no,.peek,.near").forEach(e=>e.classList.remove("ok","no","peek","near"))}
 /* Just-right help: aims for about 4 in 5 found on the first try. Under 60% lately → the place and one other glow from the start
    (a choice of two). 60–80% → after 6 seconds the place and two others glow. Over 80% → no help. */
-function weAcc(){try{const a=JSON.parse(localStorage.getItem("we-acc-"+(KIDID||"x"))||"[]");return a.length<4?null:a.reduce((x,y)=>x+y,0)/a.length}catch(e){return null}}
-function weAccAdd(ok){try{const k="we-acc-"+(KIDID||"x"),a=JSON.parse(localStorage.getItem(k)||"[]");a.push(ok?1:0);localStorage.setItem(k,JSON.stringify(a.slice(-12)))}catch(e){}}
+function weAcc(){try{let a=JSON.parse(localStorage.getItem("we-acc-"+(KIDID||"x"))||"[]");if(a.length<4&&KS&&Array.isArray(KS.acc))a=KS.acc;return a.length<4?null:a.reduce((x,y)=>x+y,0)/a.length}catch(e){return null}}
+function weAccAdd(ok){try{const k="we-acc-"+(KIDID||"x"),a=JSON.parse(localStorage.getItem(k)||"[]");a.push(ok?1:0);localStorage.setItem(k,JSON.stringify(a.slice(-12)));if(KS){KS.acc=a.slice(-12);saveKS()}}catch(e){}}
 function weHelp(ans){if(S.mode!=="find"&&S.mode!=="animals"&&S.mode!=="history")return;const a=weAcc(),young=typeof GRADE==="string"&&(GRADE==="K"||GRADE==="1");const lv=a==null?(young?1:0):a<0.6?2:a<0.8?1:0;if(!lv)return;
  const same=i=>{try{return !(typeof REG!=="undefined"&&REG[ans]&&REG[i])||!!REG[i].sea===!!REG[ans].sea}catch(e){return true}},ids=[...new Set([...document.querySelectorAll("[data-id]")].map(e=>e.dataset.id))].filter(i=>i!==ans&&same(i)),dec=shuffle(ids).slice(0,lv===2?1:2),go=()=>{[ans,...dec].forEach(i=>document.querySelectorAll(`[data-id="${i}"]`).forEach(e=>e.classList.add("near")))};
  if(lv===2)go();else window.__nearT=setTimeout(()=>{if(!S.busy&&S.tries===0)go()},6000)}
@@ -725,7 +736,7 @@ nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!imp
   function finish() { const t = TD; TD = null;
     try { report("🌎 Today's Explorer Plan", { min: Math.max(1, Math.round((now() - t.t0) / 60000)), n: t.n, c: t.c, what: (t.lv === "world" ? "Continents and oceans" : LVM().name) + " map; story: " + t.story.title + " (" + t.story.when + ")", help: [...new Set(t.miss)].slice(0, 8).join(", "), notes: "Map quiz " + (t.quiz ? t.quiz.pct + "% in " + mmss(t.quiz.ms) + " (" + t.quiz.n + " places)" : "") + " · story · remember-it " + t.rc + " of " + (t.rq || []).length }); } catch (e) {}
     try { if (KIDID && window.ELT && !TEST) { ELT.addCoins(KIDID, t.c, "geo"); ELT.markDone(KIDID, "geo", "plan"); } } catch (e) {}
-    try { localStorage.setItem("we-today-" + KID, new Date().toDateString()); } catch (e) {}
+    try { localStorage.setItem("we-today-" + KID, new Date().toDateString()); KS.today = new Date().toDateString(); saveKS(); } catch (e) {}
     overlay(`<div class="pic">🌟</div><h2>Today's plan done!</h2><p>Map quiz: <b>${t.quiz ? t.quiz.pct + "%" : ""}</b>. Story: <b>${esc2(t.story.title)}</b>. You remembered ${t.rc} of ${(t.rq || []).length}.</p><p>Want more? Try <b>Find it</b>, <b>Animals</b> or <b>Time travel</b>.</p><button class="go" id="tdok">Back to the map</button>`);
     $("tdok").onclick = () => { close(); S = { mode: "", q: [], i: 0, stars: 0, tries: 0, busy: false }; document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", "false")); drawStars(); show("🌍", "Great job! Pick a game, or go back to your trail.", ""); };
     say("Today's plan is done! Great exploring.");
@@ -740,7 +751,7 @@ nav button[data-m="today"]{background:#ffd166!important;border-color:#e0a800!imp
   const nav = document.querySelector("nav"); const bt = document.createElement("button"); bt.dataset.m = "today"; bt.setAttribute("aria-pressed", "false"); bt.innerHTML = "<b>⭐</b>Today"; nav.insertBefore(bt, nav.firstChild);
   bt.onclick = () => begin();
   window.WE_TODAY = { begin, stories: STORIES, clues: CLUES, _t: { S: () => S, item: () => item(), tap: id => tap(id), IDS, KS: () => KS } };   // _t is for automated checks
-  setTimeout(() => { let doneToday = false; try { doneToday = localStorage.getItem("we-today-" + KID) === new Date().toDateString(); } catch (e) {}
+  setTimeout(() => { let doneToday = false; try { doneToday = localStorage.getItem("we-today-" + KID) === new Date().toDateString() || (KS && KS.today === new Date().toDateString()); } catch (e) {}
     if (Q.get("kid") && KID && !doneToday && !S.mode) { show("⭐", "Tap ⭐ Today to start today's plan!", ""); bt.animate && bt.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 900, iterations: 4 }); } }, 1500);
 })();
 

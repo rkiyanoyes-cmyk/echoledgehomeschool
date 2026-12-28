@@ -56,7 +56,7 @@ window.ELT = (function () {
     if (rem.d === day()) { var D = rd("echoledge-done"); D[i] = D[i] || {}; for (var s in (rem.done || {})) if (!D[i][s]) { D[i][s] = rem.done[s]; ch = true; } try { localStorage.setItem("echoledge-done", JSON.stringify(D)); } catch (e) {}
       var T = rd("echoledge-time"); T[i] = T[i] || {}; for (var t in (rem.time || {})) if ((rem.time[t] || 0) > (T[i][t] || 0)) { T[i][t] = rem.time[t]; ch = true; } try { localStorage.setItem("echoledge-time", JSON.stringify(T)); } catch (e) {} }
     return ch; }
-  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }); }
+  function kidPush(i) { if (window.ESYNC && i) ESYNC.push("kid-" + i, function () { return JSON.stringify(kidRec(i)); }, function (t) { try { kidMerge(i, JSON.parse(t)); } catch (e) {} }); }
   var lastPull = {};
   function kidPull(i) { if (!window.ESYNC || !i || Date.now() - (lastPull[i] || 0) < 20000) return Promise.resolve(false); lastPull[i] = Date.now(); return ESYNC.pull(["kid-" + i]).then(function (r) { var t = r["kid-" + i]; var rem = null; try { rem = t ? JSON.parse(t) : null; } catch (e) {} var ch = kidMerge(i, rem); kidPush(i); return ch; }); }
   return { kidPull: kidPull, kidPush: kidPush, coins: coins, addCoins: addCoins, earn: earn, spend: spend, start: start, stop: stop, used: used, left: function () { return Math.max(0, LIM - used()); }, done: done, markDone: markDone, wall: wall, LIM: LIM };
@@ -69,13 +69,22 @@ window.ESYNC = (function () {
   function call(fn, args) { if (!fk()) return Promise.reject("no family code");
     return fetch(API, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args, key: fk() }) })
       .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw j; return j.result; }).catch(function (e) { if (fn !== "syncPut") { try { localStorage.setItem("elt-diag", JSON.stringify({ t: new Date().toString(), fn: fn, err: String((e && (e.error || e.message)) || e).slice(0, 300) })); } catch (x) {} } throw e; }); }
-  var T = {}, F = {};
+  var T = {}, F = {}, M = {};
+  /* Every save merges first: read the cloud copy, fold it into this computer's copy, then save the combined copy,
+     so one computer never wipes out work done on another. A save that failed and is retried later is dropped
+     if the cloud already has something newer. */
+  function uOf(t) { try { var o = JSON.parse(t) || {}; return Math.max(o.u || 0, (o.coins && o.coins.u) || 0, o.updatedAt || 0); } catch (e) { return 0; } }
   function keep(k, text) { try { localStorage.setItem("esync-out-" + k, text); } catch (e) {} }
-  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var text; try { text = f(); } catch (e) { return; } keep(k, text);
-    call("syncPut", [k, text]).then(function () { try { if (localStorage.getItem("esync-out-" + k) === text) localStorage.removeItem("esync-out-" + k); } catch (e) {} })
-      .catch(function () { if (!F[k]) { F[k] = function () { return text; }; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
-  function resend() { try { for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf("esync-out-") === 0) { var k = key.slice(10); if (!F[k]) { (function (t) { F[k] = function () { return t; }; })(localStorage.getItem(key)); send(k); } } } } catch (e) {} }
-  function push(k, getText) { F[k] = getText; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
+  function unkeep(k, text) { try { if (localStorage.getItem("esync-out-" + k) === text) localStorage.removeItem("esync-out-" + k); } catch (e) {} }
+  function put(k, text) { keep(k, text); call("syncPut", [k, text]).then(function () { unkeep(k, text); })
+      .catch(function () { if (!F[k]) { var g = function () { return text; }; g.stale = 1; F[k] = g; T[k] = setTimeout(function () { send(k); }, 60000); } }); }
+  function send(k) { var f = F[k]; if (!f) return; delete F[k]; clearTimeout(T[k]); var first; try { first = f(); } catch (e) { return; } keep(k, first);
+    call("syncGet", [[k]]).then(function (r) { var rem = r && r[k];
+      if (rem) { if (M[k] && !f.stale) { try { M[k](rem); } catch (e) {} } else if (uOf(rem) > uOf(first)) { unkeep(k, first); return; } }
+      var text; try { text = f.stale ? first : f(); } catch (e) { text = first; } if (text !== first) unkeep(k, first); put(k, text); })
+      .catch(function () { put(k, first); }); }
+  function resend() { try { for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf("esync-out-") === 0) { var k = key.slice(10); if (!F[k]) { (function (t) { var g = function () { return t; }; g.stale = 1; F[k] = g; })(localStorage.getItem(key)); send(k); } } } } catch (e) {} }
+  function push(k, getText, merge) { F[k] = getText; if (merge) M[k] = merge; clearTimeout(T[k]); T[k] = setTimeout(function () { send(k); }, 2500); }
   function flush() { Object.keys(F).forEach(send); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) flush(); });
   addEventListener("pagehide", flush);
