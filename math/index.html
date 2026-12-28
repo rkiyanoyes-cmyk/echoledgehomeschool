@@ -2515,7 +2515,14 @@ function tgtbWeekdays(a, b) { let n = 0; const d = new Date(a); d.setHours(12, 0
 const TGTB_DEF = { uqdzhhi8: { n: 44, at: Date.UTC(2026,11,27,17), auto: true }, "6ehbc6y5": { n: 50, at: Date.UTC(2026,11,27,17), auto: true } };
 function tgtbBook(k) { try { const b = JSON.parse(localStorage.getItem("book-" + String((k && k.id) || "").replace(/^k_/, "")) || "null"); const x = b && b.math; if (!x || !x.n || x.parts) return 0; return Math.min(120, x.n); } catch (e) { return 0; } }
 function tgtbLesson(k) { const bn = TGTB_MATH[k && k.grade] ? tgtbBook(k) : 0; if (bn) return Math.min(120, bn); { const d = k && TGTB_DEF[String(k.id || "").replace(/^k_/, "")]; if (d && k.tgtb === undefined) return d.n; } const t = k && (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb); if (!t || !t.n || !TGTB_MATH[k.grade]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
-function tgtbHeld(k, s) { const L = tgtbLesson(k); if (!L) return false; const at = (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at > L + TGTB_AHEAD && !isMastered(k, s.id); }
+/* How far ahead of the book a child may practice: 3 lessons, and if he has mastered everything up to there, the window
+   opens 5 lessons at a time so he always has something new (previewing the book's next topics). */
+let TGTB_AHEAD_MEMO = {};
+function tgtbAhead(k) { const L = tgtbLesson(k), M = TGTB_MATH[k.grade] || {}, key = (k.id || "") + ":" + L + ":" + Math.floor(Date.now() / 3000); if (TGTB_AHEAD_MEMO.key === key) return TGTB_AHEAD_MEMO.v;
+  let a = TGTB_AHEAD; const ids = Object.keys(M).filter(id => SK[id]);
+  while (L + a < 125 && !ids.some(id => M[id] <= L + a && !isMastered(k, id))) a += 5;
+  TGTB_AHEAD_MEMO = { key, v: a }; return a; }
+function tgtbHeld(k, s) { const L = tgtbLesson(k); if (!L) return false; const at = (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at > L + tgtbAhead(k) && !isMastered(k, s.id); }
 function tgtbTaught(k, s) { const L = tgtbLesson(k); const at = L && (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at <= L; }
 function tgtbPanel(k) { const has = !!TGTB_MATH[k.grade], t = (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb) || {}, L = tgtbLesson(k);
   if (!has) return `<p class="small muted">Book matching is ready for Kindergarten and 2nd grade (Simply Good and Beautiful Math K and 2).</p>`;
@@ -2525,7 +2532,7 @@ function tgtbPanel(k) { const has = !!TGTB_MATH[k.grade], t = (k.tgtb === undefi
    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tgtb-auto" ${t.auto === false ? "" : "checked"}> Move up 1 lesson each weekday</label>
    <button class="btn" data-act="tgtb-save">Save</button></div>
    ${L ? `<p class="small muted">Now matching lesson ${L}${t.auto === false ? "" : " (counting weekdays since you set it)"}. ${held} later topics are waiting${held ? ", for example " + SKILLS.filter(s => tgtbHeld(k, s)).slice(0, 3).map(s => esc(s.name)).join(", ") : ""}.</p>` : ""}`; }
-const tgtbOpen = (kid, s) => { const L = tgtbLesson(kid), at = L && (TGTB_MATH[kid.grade] || {})[s.id]; return !!at && at <= L + TGTB_AHEAD; };
+const tgtbOpen = (kid, s) => { const L = tgtbLesson(kid), at = L && (TGTB_MATH[kid.grade] || {})[s.id]; return !!at && at <= L + tgtbAhead(kid); };
 const openSkills = kid => { const up = upperOpen(kid); return SKILLS.filter(s => (up || LOWER.has(s.g) || tgtbOpen(kid, s)) && !tgtbHeld(kid, s)); };
 const openGrades = kid => upperOpen(kid) ? GRADES : GRADES.filter(g => LOWER.has(g));
 // Common Core State Standards code for each skill (shown in the weekly report)
