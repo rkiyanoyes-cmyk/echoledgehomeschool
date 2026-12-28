@@ -2513,8 +2513,8 @@ const TGTB_AHEAD = 3;
 function tgtbWeekdays(a, b) { let n = 0; const d = new Date(a); d.setHours(12, 0, 0, 0); const e = new Date(b); e.setHours(12, 0, 0, 0); while (d < e) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w < 6) n++; } return n; }
 /* Book lessons the family gave on Dec 27, 2026 (used until a grown-up changes them in Grown-ups). */
 const TGTB_DEF = { uqdzhhi8: { n: 44, at: Date.UTC(2026,11,27,17), auto: true }, "6ehbc6y5": { n: 50, at: Date.UTC(2026,11,27,17), auto: true } };
-function tgtbBook(k) { try { const b = JSON.parse(localStorage.getItem("book-" + String((k && k.id) || "").replace(/^k_/, "")) || "null"); const x = b && b.math; if (!x || !x.n || x.parts) return 0; return x.auto === false ? x.n : x.n + tgtbWeekdays(x.at || Date.UTC(2026, 11, 27, 17), Date.now()); } catch (e) { return 0; } }
-function tgtbLesson(k) { const bn = TGTB_MATH[k && k.grade] ? tgtbBook(k) : 0; if (bn) return Math.min(120, bn); const t = k && (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb); if (!t || !t.n || !TGTB_MATH[k.grade]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
+function tgtbBook(k) { try { const b = JSON.parse(localStorage.getItem("book-" + String((k && k.id) || "").replace(/^k_/, "")) || "null"); const x = b && b.math; if (!x || !x.n || x.parts) return 0; return Math.min(120, x.n); } catch (e) { return 0; } }
+function tgtbLesson(k) { const bn = TGTB_MATH[k && k.grade] ? tgtbBook(k) : 0; if (bn) return Math.min(120, bn); { const d = k && TGTB_DEF[String(k.id || "").replace(/^k_/, "")]; if (d && k.tgtb === undefined) return d.n; } const t = k && (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb); if (!t || !t.n || !TGTB_MATH[k.grade]) return 0; return Math.min(120, t.auto === false ? t.n : t.n + tgtbWeekdays(t.at || Date.now(), Date.now())); }
 function tgtbHeld(k, s) { const L = tgtbLesson(k); if (!L) return false; const at = (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at > L + TGTB_AHEAD && !isMastered(k, s.id); }
 function tgtbTaught(k, s) { const L = tgtbLesson(k); const at = L && (TGTB_MATH[k.grade] || {})[s.id]; return !!at && at <= L; }
 function tgtbPanel(k) { const has = !!TGTB_MATH[k.grade], t = (k.tgtb === undefined ? TGTB_DEF[String(k.id || "").replace(/^k_/, "")] : k.tgtb) || {}, L = tgtbLesson(k);
@@ -2589,6 +2589,8 @@ function fluPick(kid, S) {
 }
 function ancestors(id, out = new Set()) { for (const p of SK[id].pre) { if (!out.has(p)) { out.add(p); ancestors(p, out); } } return out; }
 function frontier(kid) { const os = openSkills(kid), oid = new Set(os.map(s => s.id)); const f = os.filter(s => !isMastered(kid, s.id) && s.pre.every(p => isMastered(kid, p) || (tgtbOpen(kid, s) && !oid.has(p)))); const L = tgtbLesson(kid); if (!L) return f; const at = s => (TGTB_MATH[kid.grade] || {})[s.id];
+  const BN = +SITE_Q.get("book") || 0; if (BN && TGTB_MATH[kid.grade]) { const ats = Object.values(TGTB_MATH[kid.grade]).filter(x => x <= BN), top = ats.length ? Math.max(...ats) : 0;
+    const foc = os.filter(s => at(s) && at(s) <= BN && at(s) >= top - 2 && !isMastered(kid, s.id)); if (foc.length) return foc.concat(f.filter(s => !foc.includes(s))); }
   /* this week's book topics first (taught in the last 12 lessons, newest first), then older book topics, then the rest */
   const recent = f.filter(s => at(s) && at(s) <= L && at(s) > L - 12).sort((x, y) => at(y) - at(x)), older = f.filter(s => at(s) && at(s) <= L - 12), rest = f.filter(s => !(at(s) && at(s) <= L));
   return recent.concat(older, rest); }

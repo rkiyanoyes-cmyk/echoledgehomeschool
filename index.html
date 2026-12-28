@@ -2953,7 +2953,7 @@ function wotdView(k,go){ const w=wotdFor(k); k.wotd.shown=true; saveKid(k); stop
 const TGTB_LA={K:[[1,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]],[11,[20]],[21,[21]],[28,[22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41]],[52,[44]],[55,[43]],[67,[42]],[74,[73]],[77,[84]],[86,[45]],[90,[48]],[93,[103]],[95,[46,47,49]],[99,[51,65]],[104,[85]],[116,[64]]],"2":[[1,[32]],[6,[66]],[7,[66,68]],[8,[54,55,56,57,58,59]],[11,[98]],[13,[42]],[14,[82]],[24,[89,90]],[29,[113]],[32,[85,114]],[36,[60,61,117]],[38,[91,96,115]],[41,[21]],[43,[50]],[45,[69]],[46,[103,104]],[51,[94]],[52,[91]],[54,[80,81]],[65,[98]],[68,[70]],[72,[114]],[76,[87]],[81,[116]],[83,[109]],[89,[119]],[91,[112]],[99,[111]],[105,[77]],[106,[114]],[108,[118]],[110,[124,125]],[115,[73,74]]]};
 function tgWeekdays(a,b){ let n=0; const d=new Date(a); d.setHours(12,0,0,0); const e=new Date(b); e.setHours(12,0,0,0); while(d<e){ d.setDate(d.getDate()+1); const w=d.getDay(); if(w&&w<6) n++; } return n; }
 const TG_DEF={uqdzhhi8:{n:10,at:Date.UTC(2026,11,27,17),auto:true},"6ehbc6y5":{n:41,at:Date.UTC(2026,11,27,17),auto:true}};   // book lessons the family gave on Dec 27
-function tgLesson(k){ try{ if(TGTB_LA[k.grade]&&typeof bkGet==="function"){ const b=bkGet(k); if(b.la&&b.la.n) return bkNow(b.la); } }catch(e){} const t=k&&(k.tgtbLA===undefined?TG_DEF[k.ghostOf||k.id]:k.tgtbLA); if(!t||!t.n||!TGTB_LA[k.grade]) return 0; return Math.min(120,t.auto===false?t.n:t.n+tgWeekdays(t.at||Date.now(),Date.now())); }
+function tgLesson(k){ try{ if(TGTB_LA[k.grade]&&typeof bkGet==="function"){ const b=bkGet(k); if(b.la&&b.la.n) return bkNow(b.la); } }catch(e){} if(k&&TG_DEF[k.ghostOf||k.id]) return TG_DEF[k.ghostOf||k.id].n; const t=k&&(k.tgtbLA===undefined?TG_DEF[k.ghostOf||k.id]:k.tgtbLA); if(!t||!t.n||!TGTB_LA[k.grade]) return 0; return Math.min(120,t.auto===false?t.n:t.n+tgWeekdays(t.at||Date.now(),Date.now())); }
 function tgTaught(k){ const L=tgLesson(k), out=new Set(); if(!L) return out; (TGTB_LA[k.grade]||[]).forEach(([n,u])=>{ if(n<=L) u.forEach(x=>out.add(x)); }); return out; }
 function tgSuggest(k){ const t=tgTaught(k); let n=0; while(t.has(n+1)) n++; return n; }
 function tgSet(id){ const k=KIDS().find(x=>x.id===id); if(!k) return; const v=parseInt((document.getElementById("tg-n-"+id)||{}).value,10), auto=!!(document.getElementById("tg-a-"+id)||{}).checked;
@@ -2969,6 +2969,7 @@ function ufPick(kid,lastId){
   if(kid) ufLesson(kid);
   if(kid&&kid.ufPlace&&!kid.ufPlace.done&&!A.P){ const pp=ufPlacePick(kid); if(pp){ UF_PLACING=true; return pp; } } UF_PLACING=false; const L=ufLesson(kid); if(!L||A.P||(A.sess&&A.sess.focus)) return null;
   if(ufPhase(kid)==="grammar"){ const g=ufGram(kid,lastId); if(g) return g; }
+  if(A.bookLA&&TGTB_LA[kid.grade]){ const rows=TGTB_LA[kid.grade].filter(([n])=>n<=A.bookLA), last=rows[rows.length-1], foc=(last?last[1]:[]).filter(n=>SK["uf"+n]); if(foc.length&&Math.random()<0.7){ const id="uf"+rand(foc.slice(-4)); if(id!==lastId) return {id,review:true}; } }
   { const bk=[...tgTaught(kid)].filter(n=>n>L&&SK["uf"+n]); if(bk.length&&Math.random()<0.2){ const id="uf"+rand(bk); if(id!==lastId) return {id,review:true}; } }
   const rules=UF_RULES.filter(([id,n])=>n<=L&&SK[id]).map(([id])=>id);
   if(rules.length&&Math.random()<0.25){ const newest=rules[rules.length-1]; const id=Math.random()<0.5||rules.length===1?newest:rand(rules); return {id,review:id!==newest}; }
@@ -3588,32 +3589,41 @@ function bkKey(k){ return "book-"+(k.ghostOf||k.id); }
 function bkDays(a){ let n=0; const d=new Date(a); d.setHours(12,0,0,0); const e=new Date(); e.setHours(12,0,0,0); while(d<e){ d.setDate(d.getDate()+1); const w=d.getDay(); if(w&&w<6) n++; } return n; }
 function bkGet(k){ let s=null; try{ s=JSON.parse(localStorage.getItem(bkKey(k))||"null"); }catch(e){} if(s&&s.math&&s.math.parts) s=null;   /* old checklist format */
   if(!s){ const st=BK_START[k.ghostOf||k.id]||{}; s={u:0,applied:[]}; ["math","la"].forEach(c=>{ if(BOOKC[c][k.grade]&&st[c]) s[c]={n:st[c],at:BK_AT}; }); } s.applied=s.applied||[]; return s; }
-function bkNow(x){ return x&&x.n?Math.min(120,x.auto===false?x.n:x.n+bkDays(x.at||BK_AT)):0; }
+function bkNow(x){ return x&&x.n?Math.min(120,x.n):0; }
 function bkMerge(k,rem){ if(!rem) return; const cur=bkGet(k); const m={u:Math.max(rem.u||0,cur.u||0),applied:[...new Set([...(rem.applied||[]),...(cur.applied||[])])]};
   ["math","la"].forEach(c=>{ const a=cur[c], b=rem[c]; m[c]=!a?b:!b?a:((b.at||0)>(a.at||0)?b:a); }); try{ localStorage.setItem(bkKey(k),JSON.stringify(m)); }catch(e){} }
 function bkSave(k,s){ s.u=Date.now(); try{ localStorage.setItem(bkKey(k),JSON.stringify(s)); }catch(e){} if(window.ESYNC) try{ ESYNC.push(bkKey(k),()=>localStorage.getItem(bkKey(k))||JSON.stringify(s),t=>{ try{ bkMerge(k,JSON.parse(t)); }catch(e){} }); }catch(e){} }
 function bkPull(k){ if(!window.ESYNC) return; try{ ESYNC.pull([bkKey(k),"grownup-awards"]).then(r=>{ let rem=null; try{ rem=JSON.parse(r[bkKey(k)]||"null"); }catch(e){} if(rem&&!(rem.math&&rem.math.parts)) bkMerge(k,rem);
     let aw=null; try{ aw=JSON.parse(r["grownup-awards"]||"null"); }catch(e){} const got=bkAwards(k,aw); if((rem||got)&&S.cur===k&&typeof DAY_RR==="function") DAY_RR(); }).catch(()=>{}); }catch(e){} }
 /* Awards from the grown-up (written by Claude): {list:[{id, kid, coins, why, lesson:{math, la}, date}]} */
-function bkAwards(k,aw){ if(!aw||!Array.isArray(aw.list)||k.ghostCopy||k.stub) return 0; const id=k.ghostOf||k.id, s=bkGet(k); let n=0, msgs=[];
+function bkPlan(k,aw){ const p=aw&&aw.plan&&aw.plan[k.ghostOf||k.id]; if(!p||k.ghostCopy||k.stub) return 0; const s=bkGet(k); let ch=0;
+  ["math","la"].forEach(c=>{ const x=p[c]; if(!x||!BOOKC[c][k.grade]) return; const at=Date.parse(x.set||aw.set||"")||0, cur=s[c]||{};
+    if(at>(cur.at||0)||(at===(cur.at||0)&&(x.n!==cur.n||x.by!==cur.by))){ s[c]={n:Math.max(1,Math.min(120,+x.n||cur.n||1)),by:x.by==="app"?"app":"parent",at}; ch=1; } });
+  if(ch) bkSave(k,s); return ch; }
+function bkAwards(k,aw){ const planCh=bkPlan(k,aw); if(!aw||!Array.isArray(aw.list)||k.ghostCopy||k.stub) return planCh; const id=k.ghostOf||k.id, s=bkGet(k); let n=0, msgs=[];
   aw.list.filter(a=>a&&a.id&&a.kid===id&&!s.applied.includes(a.id)).forEach(a=>{ s.applied.push(a.id); n++;
     const c=Math.max(0,Math.min(100,+a.coins||0)); if(c&&window.ELT) try{ ELT.addCoins(k.id,c,"grown-up: "+String(a.why||"book lesson").slice(0,60)); }catch(e){}
-    const at=a.date?Date.parse(a.date+"T12:00:00"):Date.now(); ["math","la"].forEach(cc=>{ if(a.lesson&&a.lesson[cc]&&BOOKC[cc][k.grade]) s[cc]={n:Math.max(1,Math.min(120,+a.lesson[cc])),at}; });
+    const at=a.date?Date.parse(a.date+"T12:00:00"):Date.now(); ["math","la"].forEach(cc=>{ if(a.lesson&&a.lesson[cc]&&BOOKC[cc][k.grade]) s[cc]={n:Math.max(1,Math.min(120,+a.lesson[cc])),by:(s[cc]||{}).by||"parent",at}; });
     try{ reportRow(k,"📘 "+String(a.why||"Book lesson done").slice(0,120),{what:"Told to Claude by the grown-up"+(a.date?" ("+a.date+")":""),notes:c?"+"+c+" coins":""}); }catch(e){}
     msgs.push((a.why||"Book lesson done")+(c?" +"+c+" coins":"")); });
-  if(n){ bkSave(k,s); try{ toast("🎉 "+msgs.join(" · ")); }catch(e){} try{ say("Great job! "+msgs.join(". ")); }catch(e){} } return n; }
+  if(n){ bkSave(k,s); try{ toast("🎉 "+msgs.join(" · ")); }catch(e){} try{ say("Great job! "+msgs.join(". ")); }catch(e){} } return n||planCh; }
+/* Echo Ledge teaches the book lesson: math opens Number Trail on this lesson's skills; language arts starts Reading Trail on
+   this lesson's phonics. (Lessons built from the course PDFs replace this as they're added.) */
+function bkStart(c){ const k=S.cur||kid(); if(!k) return; const s=bkGet(k), n=bkNow(s[c]); try{ reportRow(k,(c==="math"?"🔢":"📖")+" Started book lesson "+n+" with Echo Ledge",{what:BOOKC[c][k.grade].name+" lesson "+n+": "+bkTitle(c,k.grade,n)}); }catch(e){}
+  if(c==="math"){ const u=NT_URL+"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")+"&book="+n; window.open(u,"_blank"); return setTimeout(()=>dayView(k),300); }
+  A.bookLA=n; dayRead(); }
 function bkTitle(c,g,n){ const B=BOOKC[c][g]; if(!B) return ""; if(B.titles) return B.titles[n-1]||""; const u=(B.units||[]).find(x=>n>=x[0]&&n<=x[1]); return u?u[2]:""; }
 function bkCard(k){ if(k.ghostCopy||k.stub) return ""; const s=bkGet(k), cs=["math","la"].filter(c=>s[c]&&BOOKC[c][k.grade]); if(!cs.length) return "";
   return `<div class="card" style="background:#fffaf0;border:2px solid #f0d9a8;padding:12px 16px"><b>📘 In your books</b>${cs.map(c=>{ const n=bkNow(s[c]), t=bkTitle(c,k.grade,n);
-    return `<div class="small" style="margin-top:4px">${c==="math"?"🔢 Math":"📖 Language Arts"} lesson ${n}${t?`: ${esc(t)}`:""}</div>`; }).join("")}
+    return `<div class="small" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span>${c==="math"?"🔢 Math":"📖 Language Arts"} lesson ${n}${t?`: ${esc(t)}`:""}</span>${s[c].by==="app"?`<button class="btn" style="padding:6px 14px;min-height:40px" onclick="bkStart('${c}')">▶ Start lesson ${n}</button>`:`<span class="muted">· with your grown-up</span>`}</div>`; }).join("")}
    <div class="small muted" style="margin-top:4px">Your trail practices what your books are teaching. <button class="ghost" style="font-size:.8rem;padding:2px 8px" onclick="bkGate()">✏️ Grown-ups</button></div></div>`; }
 function bkGate(){ const k=S.cur||kid(); if(!k) return; const a=6+Math.floor(Math.random()*4), b=6+Math.floor(Math.random()*4), s=bkGet(k);
   app.innerHTML=header()+`<div class="card"><h2>✏️ Book lessons</h2><p>Grown-ups: what is ${a} × ${b}? <input id="bkq" type="number" style="width:90px"></p>
    ${["math","la"].filter(c=>s[c]).map(c=>`<p><a href="${BOOKC[c][k.grade].url}" target="_blank" rel="noopener">${esc(BOOKC[c][k.grade].name)} ↗</a>: today's lesson <input id="bkn-${c}" type="number" min="1" max="120" value="${bkNow(s[c])}" style="width:90px"></p>`).join("")}
-   <p class="small muted">The lesson moves up 1 each weekday from here. Fix it any time the book and the app don't match.</p>
+   <p class="small muted">The lesson only changes when you change it here or tell Claude.</p>
    <div class="row"><button class="btn" onclick="bkSet(${a*b})">Save</button><button class="ghost" onclick="dayView()">Cancel</button></div></div>`; }
 function bkSet(ans){ const k=S.cur||kid(); if(!k) return; if(+(document.getElementById("bkq")||{}).value!==ans) return dayView(k); const s=bkGet(k);
-  ["math","la"].forEach(c=>{ const v=parseInt((document.getElementById("bkn-"+c)||{}).value,10); if(s[c]&&v>=1&&v<=120) s[c]={n:v,at:Date.now()}; });
+  ["math","la"].forEach(c=>{ const v=parseInt((document.getElementById("bkn-"+c)||{}).value,10); if(s[c]&&v>=1&&v<=120) s[c]={n:v,by:s[c].by||"parent",at:Date.now()}; });
   bkSave(k,s); try{ reportRow(k,"✏️ Grown-up set the book lessons",{what:["math","la"].filter(c=>s[c]).map(c=>(c==="math"?"Math ":"Language Arts ")+bkNow(s[c])).join(", ")}); }catch(e){} dayView(k); }
 function dayView(k){ k=k||kid(); if(!k) return home(); if(A.sess) try{ endSession(); }catch(e){} S.cur=k; rerender=DAY_RR=()=>dayView(k); stopSay(); try{ coinSync(k); }catch(e){} if(window.RT_SITE&&window.ELT) ELT.kidPull(k.id).then(ch=>{ if(ch) dayRefresh(); }); bkPull(k); const D=day3(k), r=readDoneToday(k), SITE=!!window.RT_SITE&&window.ELT, m=SITE?ELT.done(k.id,"math"):!!D.math, g=SITE?ELT.done(k.id,"geo"):!!D.geo; const sc=SITE&&ELT.done(k.id,"sci"), ALL=SITE?(m&&r&&sc&&g):(m&&r&&g);
   const step=(n,icon,name,done,open,btn,note)=>`<div class="daystep ${done?"dsdone":open?"open":"locked"}"><div class="dayicon">${done?"✅":open?icon:"🔒"}</div><div style="flex:1;text-align:left"><b>${n}. ${name}</b><div class="small muted">${note}</div></div>${open&&!done?btn:done?`<span class="small">Done!</span>`:""}</div>`;
