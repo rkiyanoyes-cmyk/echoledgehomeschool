@@ -3647,7 +3647,7 @@ function dayView(k){ k=k||kid(); if(!k) return home(); if(A.sess) try{ endSessio
     ${ALL?`<div style="text-align:center;font-size:1.3rem">🎉 All done for today!</div>`:""}
     ${SITE?`<div class="daystep ${ALL?"open":"locked"}"><div class="dayicon">${ALL?"🎮":"🔒"}</div><div style="flex:1;text-align:left"><b>Arcade</b> <span style="background:#ffcf3a;color:#5a3b00;border-radius:99px;padding:2px 10px;font-weight:800">🪙 ${ELT.coins(k.id)}</span><div class="small muted">${ALL?"Spend your coins on games!":"Opens when your trail is done. Earn coins by getting answers right."}</div></div>${ALL?`<button class="btn" onclick="arcadeOpen()">Play ▶</button>`:""}</div>`:""}
     <div class="row"><button class="ghost" onclick="goHome()">← Back</button></div></div>`;
-  say(ALL?`All done for today, ${k.name}! Great job!`:!m?`Hi ${k.name}! First, Number Trail.`:!r?`Great math! Next, Reading Trail.`:SITE&&!sc?`Next, Science and Health!`:`Next, World Explorer!`); }
+  /* No spoken greeting on the trail steps page (family asked). */ }
 function nextProblem(){ A.hint=null; const k=kid(); if(!k) return;
   if(A.P){ const id=placeNext(A.P,k); if(!id){ k.placed=true; saveKid(k); A.P=null; renderPlaceDone(); return; } show(makeProblem(k,id,false,true)); return; }
   const s=A.sess; if(!s) return;
