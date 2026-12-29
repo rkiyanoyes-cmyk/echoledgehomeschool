@@ -3566,9 +3566,11 @@ function dayRefresh(){ if(DAY_RR&&rerender===DAY_RR&&!document.hidden) DAY_RR();
 addEventListener("storage",e=>{ if((e.key||"")==="echoledge-done") dayRefresh(); }); addEventListener("focus",dayRefresh); document.addEventListener("visibilitychange",dayRefresh);
 const readDoneToday = k => (typeof ufOn==="function"&&ufOn(k))?(ufMs(k)>=UF_DAY_MS||ufTotal(k)>=UF_LIMIT_MS||doneToday(k)):doneToday(k);
 function dayRead(){ const k=kid(); if(!k) return; stopSay(); wotdFor(k); if(!k.wotd.shown) return wotdView(k,()=>beginSession()); beginSession(); }
-function dayOpen(which){ const k=kid(); if(!k) return; const D=day3(k); D[which]=true; saveKid(k); try{ reportRow(k,which==="math"?"🔢 Opened Number Trail":"🌎 Opened World Explorer",{notes:"Its scores are kept in that app"}); }catch(e){} const u=(which==="math"?NT_URL:GEO_URL)+(window.RT_SITE?"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"):""); window.open(u,"_blank"); setTimeout(()=>dayView(k),300); }
+function dayOpen(which){ const k=kid(); if(!k) return; const D=day3(k); D[which]=true; saveKid(k); try{ reportRow(k,which==="math"?"🔢 Opened Number Trail":"🌎 Opened World Explorer",{notes:"Its scores are kept in that app"}); }catch(e){} const u=(which==="math"?NT_URL:GEO_URL)+(window.RT_SITE?"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"):""); trailGo(u); }
+/* Open the next step in this same tab (after a moment, so saves can finish). */
+function trailGo(u){ try{ document.body.insertAdjacentHTML("beforeend",`<div style="position:fixed;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.85);z-index:9999;font-size:1.6rem;font-weight:800">Opening… ▶</div>`); }catch(e){} setTimeout(()=>{ location.href=u; },700); }
 function arcadeOpen(){ const k=kid(); if(!k) return; location.href="arcade/?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")+"&need=math,read,sci,geo"; }
-function discOpen(s){ const k=kid(); if(!k) return; try{ reportRow(k,s==="sci"?"🔬 Opened Science & Health":"🏛️ Opened History & Geography",{notes:"Lesson scores are in the rows that follow"}); }catch(e){} window.open("discovery/?s="+s+"&kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"),"_blank"); }
+function discOpen(s){ const k=kid(); if(!k) return; try{ reportRow(k,s==="sci"?"🔬 Opened Science & Health":"🏛️ Opened History & Geography",{notes:"Lesson scores are in the rows that follow"}); }catch(e){} trailGo("discovery/?s="+s+"&kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")); }
 /* For grown-ups: say so on the trail if this computer can't save to the spreadsheet, or rows are still waiting. */
 function saveNote(){ if(!window.RT_SITE) return ""; let key=""; try{ key=localStorage.getItem("echoledge-key")||""; }catch(e){}
   if(!key) return `<p class="small" style="margin:0;padding:8px 12px;border-radius:10px;background:#fde8e8;color:#8a1c1c">⚠️ Grown-ups: this computer isn't saving to the spreadsheet. Open <b>Grown-ups</b> and enter the family code once.</p>`;
@@ -3619,7 +3621,7 @@ function bkAwards(k,aw){ const planCh=bkPlan(k,aw); if(!aw||!Array.isArray(aw.li
 /* Echo Ledge teaches the book lesson: math opens Number Trail on this lesson's skills; language arts starts Reading Trail on
    this lesson's phonics. (Lessons built from the course PDFs replace this as they're added.) */
 function bkStart(c){ const k=S.cur||kid(); if(!k) return; const s=bkGet(k), n=bkNow(s[c]); try{ reportRow(k,(c==="math"?"🔢":"📖")+" Practiced book lesson "+n+" in Echo Ledge",{what:BOOKC[c][bkG(k,c,s)].name+" lesson "+n+": "+bkTitle(c,bkG(k,c,s),n)}); }catch(e){}
-  if(c==="math"){ const u=NT_URL+"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")+"&book="+n; window.open(u,"_blank"); return setTimeout(()=>dayView(k),300); }
+  if(c==="math"){ const u=NT_URL+"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")+"&book="+n; trailGo(u); return setTimeout(()=>dayView(k),300); }
   A.bookLA=n; dayRead(); }
 function bkG(k,c,st){ const x=(st||bkGet(k))[c]; return x&&x.level&&BOOKC[c][x.level]?x.level:k.grade; }
 function bkTitle(c,g,n){ const B=BOOKC[c][g]; if(!B) return ""; if(B.titles) return B.titles[n-1]||""; const u=(B.units||[]).find(x=>n>=x[0]&&n<=x[1]); return u?u[2]:""; }
@@ -5717,6 +5719,8 @@ function mapPanel(k){ const levels=mapLevels(k), cl=curLevel(k);
    ===================================================================== */
 if(window.RT_SITE&&!famKey()) famGate(); else { home();
 if(GAS) gasStart(); }
+/* Coming back from Number Trail, Science or World Explorer: reopen that boy's trail. */
+(function(){ let id=""; try{ id=new URLSearchParams(location.search).get("trail")||""; if(id) history.replaceState(null,"",location.pathname); }catch(e){} if(!id) return; let n=0; const t=setInterval(()=>{ n++; const k=KIDS().find(x=>x.id===id); if(k){ clearInterval(t); try{ kidGo(id,"play"); }catch(e){} } else if(n>120) clearInterval(t); },250); })();
 if(!GAS){ const ok=L.get("onlykid",""); if(ok){ ONLYKID=ok; KIDMODE=true; home(); } }
 (async ()=>{
   if(!(window.claude && typeof window.claude.use==="function")) return;

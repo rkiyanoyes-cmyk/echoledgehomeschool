@@ -32,7 +32,7 @@ nav button b{font-size:22px;line-height:1}
 nav button[aria-pressed=true]{background:var(--sun);color:#16324f}
 </style>
 <main>
-<header><h1>World <span>Explorer</span></h1><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a id="back" href="../" style="color:#fff;font-weight:700;text-decoration:none;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 14px">← My trail</a><div id="kids"><span>Explorer:</span></div><div id="stars" aria-live="polite"></div><button id="gu" aria-label="Grown-ups" title="Grown-ups">🔒</button><button id="fs" aria-label="Full screen" title="Full screen">⛶</button></div></header>
+<header><h1>World <span>Explorer</span></h1><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a id="back" href="../" onclick="try{var i=new URLSearchParams(location.search).get('id');if(i){location.href='../?trail='+encodeURIComponent(i);return false;}}catch(e){}" style="color:#fff;font-weight:700;text-decoration:none;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 14px">← My trail</a><div id="kids"><span>Explorer:</span></div><div id="stars" aria-live="polite"></div><button id="gu" aria-label="Grown-ups" title="Grown-ups">🔒</button><button id="fs" aria-label="Full screen" title="Full screen">⛶</button></div></header>
 <nav>
 <button data-m="learn" aria-pressed="false"><b>🌍</b>Learn</button>
 <button data-m="find" aria-pressed="false"><b>🔍</b>Find it</button>
