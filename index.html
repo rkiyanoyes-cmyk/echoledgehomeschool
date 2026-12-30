@@ -3567,8 +3567,14 @@ addEventListener("storage",e=>{ if((e.key||"")==="echoledge-done") dayRefresh();
 const readDoneToday = k => (typeof ufOn==="function"&&ufOn(k))?(ufMs(k)>=UF_DAY_MS||ufTotal(k)>=UF_LIMIT_MS||doneToday(k)):doneToday(k);
 function dayRead(){ const k=kid(); if(!k) return; stopSay(); wotdFor(k); if(!k.wotd.shown) return wotdView(k,()=>beginSession()); beginSession(); }
 function dayOpen(which){ const k=kid(); if(!k) return; const D=day3(k); D[which]=true; saveKid(k); try{ reportRow(k,which==="math"?"🔢 Opened Number Trail":"🌎 Opened World Explorer",{notes:"Its scores are kept in that app"}); }catch(e){} const u=(which==="math"?NT_URL:GEO_URL)+(window.RT_SITE?"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"):""); trailGo(u); }
+/* Coming back with the browser's Back button (or switching back to this tab): the page can be the old copy from before Number Trail, still showing Reading as locked. Redraw the trail so finished steps unlock. */
+function trailRefresh(){ try{ document.querySelectorAll(".trailOpening").forEach(x=>x.remove()); if(app.querySelector(".daystep")&&S.cur&&!A.sess) dayView(S.cur); }catch(e){} }
+window.addEventListener("pageshow",e=>{ if(e.persisted) trailRefresh(); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") trailRefresh(); });
+window.addEventListener("focus",trailRefresh);
+window.addEventListener("storage",e=>{ if(e.key==="echoledge-done") trailRefresh(); });
 /* Open the next step in this same tab (after a moment, so saves can finish). */
-function trailGo(u){ try{ document.body.insertAdjacentHTML("beforeend",`<div style="position:fixed;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.85);z-index:9999;font-size:1.6rem;font-weight:800">Opening… ▶</div>`); }catch(e){} setTimeout(()=>{ location.href=u; },700); }
+function trailGo(u){ try{ if(S.cur) sessionStorage.setItem("elTrailKid",JSON.stringify({id:S.cur.id,t:Date.now()})); }catch(e){} try{ document.body.insertAdjacentHTML("beforeend",`<div class="trailOpening" style="position:fixed;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.85);z-index:9999;font-size:1.6rem;font-weight:800">Opening… ▶</div>`); }catch(e){} setTimeout(()=>{ location.href=u; },700); }
 function arcadeOpen(){ const k=kid(); if(!k) return; location.href="arcade/?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")+"&need=math,read,sci,geo"; }
 function discOpen(s){ const k=kid(); if(!k) return; try{ reportRow(k,s==="sci"?"🔬 Opened Science & Health":"🏛️ Opened History & Geography",{notes:"Lesson scores are in the rows that follow"}); }catch(e){} trailGo("discovery/?s="+s+"&kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K")); }
 /* For grown-ups: say so on the trail if this computer can't save to the spreadsheet, or rows are still waiting. */
@@ -5728,7 +5734,7 @@ function mapPanel(k){ const levels=mapLevels(k), cl=curLevel(k);
 if(window.RT_SITE&&!famKey()) famGate(); else { home();
 if(GAS) gasStart(); }
 /* Coming back from Number Trail, Science or World Explorer: reopen that boy's trail. */
-(function(){ let id=""; try{ id=new URLSearchParams(location.search).get("trail")||""; if(id) history.replaceState(null,"",location.pathname); }catch(e){} if(!id) return; let n=0; const t=setInterval(()=>{ n++; const k=KIDS().find(x=>x.id===id); if(k){ clearInterval(t); try{ kidGo(id,"play"); }catch(e){} } else if(n>120) clearInterval(t); },250); })();
+(function(){ let id=""; try{ id=new URLSearchParams(location.search).get("trail")||""; if(id) history.replaceState(null,"",location.pathname); }catch(e){} try{ const b=JSON.parse(sessionStorage.getItem("elTrailKid")||"null"); sessionStorage.removeItem("elTrailKid"); if(!id&&b&&b.id&&Date.now()-b.t<3*3600e3) id=b.id; }catch(e){} if(!id) return; let n=0; const t=setInterval(()=>{ n++; const k=KIDS().find(x=>x.id===id); if(k){ clearInterval(t); try{ kidGo(id,"play"); }catch(e){} } else if(n>120) clearInterval(t); },250); })();
 if(!GAS){ const ok=L.get("onlykid",""); if(ok){ ONLYKID=ok; KIDMODE=true; home(); } }
 (async ()=>{
   if(!(window.claude && typeof window.claude.use==="function")) return;
