@@ -3562,13 +3562,15 @@ const NT_URL=(window.RT_SITE?"math/":"https://script.google.com/macros/s/AKfycbx
 const GEO_URL=(window.RT_SITE?"world/":"https://claude.ai/artifact/QoMv2hsKUEAHainnTcxwFb");
 function day3(k){ const t=ufToday(); if(!k.day3||k.day3.d!==t) k.day3={d:t}; return k.day3; }
 let DAY_RR=null;
-function dayRefresh(){ if(DAY_RR&&rerender===DAY_RR&&!document.hidden) DAY_RR(); }
+/* Redraw the trail only while it is still on screen, never in the middle of Reading or another step. */
+function onTrail(){ try{ return !!(DAY_RR&&rerender===DAY_RR&&!A.sess&&app.querySelector(".daystep")); }catch(e){ return false; } }
+function dayRefresh(){ if(onTrail()&&!document.hidden) DAY_RR(); }
 addEventListener("storage",e=>{ if((e.key||"")==="echoledge-done") dayRefresh(); }); addEventListener("focus",dayRefresh); document.addEventListener("visibilitychange",dayRefresh);
 const readDoneToday = k => (typeof ufOn==="function"&&ufOn(k))?(ufMs(k)>=UF_DAY_MS||ufTotal(k)>=UF_LIMIT_MS||doneToday(k)):doneToday(k);
 function dayRead(){ const k=kid(); if(!k) return; stopSay(); wotdFor(k); if(!k.wotd.shown) return wotdView(k,()=>beginSession()); beginSession(); }
 function dayOpen(which){ const k=kid(); if(!k) return; const D=day3(k); D[which]=true; saveKid(k); try{ reportRow(k,which==="math"?"🔢 Opened Number Trail":"🌎 Opened World Explorer",{notes:"Its scores are kept in that app"}); }catch(e){} const u=(which==="math"?NT_URL:GEO_URL)+(window.RT_SITE?"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"):""); trailGo(u); }
 /* Coming back with the browser's Back button (or switching back to this tab): the page can be the old copy from before Number Trail, still showing Reading as locked. Redraw the trail so finished steps unlock. */
-function trailRefresh(){ try{ document.querySelectorAll(".trailOpening").forEach(x=>x.remove()); if(app.querySelector(".daystep")&&S.cur&&!A.sess) dayView(S.cur); }catch(e){} }
+function trailRefresh(){ try{ document.querySelectorAll(".trailOpening").forEach(x=>x.remove()); if(S.cur&&onTrail()) dayView(S.cur); }catch(e){} }
 window.addEventListener("pageshow",e=>{ if(e.persisted) trailRefresh(); });
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") trailRefresh(); });
 window.addEventListener("focus",trailRefresh);
@@ -3611,7 +3613,7 @@ function bkMerge(k,rem){ if(!rem) return; const cur=bkGet(k); const m={u:Math.ma
   ["math","la"].forEach(c=>{ const a=cur[c], b=rem[c]; m[c]=!a?b:!b?a:((b.at||0)>(a.at||0)?b:a); }); try{ localStorage.setItem(bkKey(k),JSON.stringify(m)); }catch(e){} }
 function bkSave(k,s){ s.u=Date.now(); try{ localStorage.setItem(bkKey(k),JSON.stringify(s)); }catch(e){} if(window.ESYNC) try{ ESYNC.push(bkKey(k),()=>localStorage.getItem(bkKey(k))||JSON.stringify(s),t=>{ try{ bkMerge(k,JSON.parse(t)); }catch(e){} }); }catch(e){} }
 function bkPull(k){ if(!window.ESYNC) return; try{ ESYNC.pull([bkKey(k),"grownup-awards"]).then(r=>{ let rem=null; try{ rem=JSON.parse(r[bkKey(k)]||"null"); }catch(e){} if(rem&&!(rem.math&&rem.math.parts)) bkMerge(k,rem);
-    let aw=null; try{ aw=JSON.parse(r["grownup-awards"]||"null"); }catch(e){} const got=bkAwards(k,aw); if((rem||got)&&S.cur===k&&typeof DAY_RR==="function") DAY_RR(); }).catch(()=>{}); }catch(e){} }
+    let aw=null; try{ aw=JSON.parse(r["grownup-awards"]||"null"); }catch(e){} const before=JSON.stringify(bkGet(k)); const got=bkAwards(k,aw); if((got||JSON.stringify(bkGet(k))!==before||rem)&&S.cur===k&&onTrail()) DAY_RR(); }).catch(()=>{}); }catch(e){} }
 /* Awards from the grown-up (written by Claude): {list:[{id, kid, coins, why, lesson:{math, la}, date}]} */
 function bkPlan(k,aw){ const p=aw&&aw.plan&&aw.plan[k.ghostOf||k.id]; if(!p||k.ghostCopy||k.stub) return 0; const s=bkGet(k); let ch=0;
   ["math","la"].forEach(c=>{ const x=p[c]; const lv=x&&x.level&&BOOKC[c][x.level]?x.level:null; if(!x||!(BOOKC[c][k.grade]||lv)) return; const at=Date.parse(x.set||aw.set||"")||0, cur=s[c]||{};
