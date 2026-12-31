@@ -610,6 +610,7 @@ button.pz-brick,button.pz-cc,button.pz-pc{cursor:pointer;background:#fffdf6;bord
 .gameq{font-family:var(--display);font-size:2.2rem;font-weight:700;text-align:center;background:var(--card);border:3px solid var(--star);border-radius:16px;padding:4px 12px;justify-self:center}
 .qcard .coins .coin.dime i { width: 72px; height: 72px; } .qcard .coins .coin.penny i { width: 77px; height: 77px; } .qcard .coins .coin.nickel i { width: 85px; height: 85px; } .qcard .coins .coin.quarter i { width: 97px; height: 97px; }
 /* backs: Union Shield penny, Monticello nickel, torch dime, eagle quarter */
+.why-card{background:#fff8e6;border:2px solid #e8c77a;border-radius:16px;padding:12px 14px;margin:6px 0}.why-tag{font-weight:800;color:#8a5a00;font-size:.9rem}.why-pic{font-size:2.2rem;letter-spacing:.08em;text-align:center;margin:6px 0}.why-opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -4804,15 +4805,71 @@ function lsGen(id, avoid) {
   addVis(ex, id, 0);
   ex.lsChoices = lsChoices(ex); ex.lsSteps = lsStepsOf(ex); return ex;
 }
+/* ===== 📜 WHY cards: history teaches the why (before a new math lesson) =====
+   Each card: a true story from history about why people needed this math, then one question.
+   Shown once per story every 3 weeks, before Pip's "Watch me". */
+const WHY = {
+  count: { pic: "🐑🐑🐑 🪨🪨🪨", title: "Why do we count?", lines: ["Long ago, before numbers had names, shepherds kept track of their sheep with pebbles.", "One pebble for each sheep. At night they matched each sheep to a pebble.", "If a pebble was left over, a sheep was lost! Counting keeps track of what matters."], q: "Why did shepherds use pebbles?", opts: ["To keep track of their sheep", "To build a house", "To play a game"], a: 0 },
+  tally: { pic: "🦴 ||||  ||||", title: "The oldest tally marks", lines: ["More than 20,000 years ago in Africa, someone cut rows of marks into a bone.", "We call it the Ishango bone. It may be one of the oldest counting tools ever found.", "Tally marks help us count things one at a time, without losing our place."], q: "What did people mark to count, long ago?", opts: ["A bone", "A phone", "A TV"], a: 0 },
+  trade: { pic: "🌾🐐 ⇄ 🏺🐟", title: "Why add and take away?", lines: ["Long ago, people traded at markets: a goat for some grain, fish for a clay pot.", "Traders added up what they had, and took away what they gave.", "Adding and subtracting kept every trade fair, so nobody was cheated."], q: "Why did traders add and take away?", opts: ["To keep trades fair", "To make it rain", "To grow taller"], a: 0 },
+  zero: { pic: "0️⃣ 🇮🇳", title: "Who gave us zero?", lines: ["For a long time, people had no number for 'nothing'.", "About 1,500 years ago, mathematicians in India began using zero as a real number.", "Zero let people write big numbers like 100 and 1,000 easily. It changed math forever."], q: "Where did zero as a number come from?", opts: ["India", "The moon", "A video game"], a: 0 },
+  place: { pic: "🧮 ●●● ●●", title: "Beads that count by tens", lines: ["Traders in China and Japan pushed beads on an abacus to add fast.", "Each row of beads means ten times more than the row next to it: ones, tens, hundreds.", "Our numbers work the same way. That is why place value matters."], q: "On an abacus, each row is worth…", opts: ["Ten times more than the next row", "The same as every row", "Nothing at all"], a: 0 },
+  equal: { pic: "＝ 📜 1557", title: "Who invented the equal sign?", lines: ["In 1557, a Welsh teacher named Robert Recorde got tired of writing 'is equal to' again and again.", "So he drew two lines of the same length: =.", "He said nothing could be more equal than two lines the same. We still use his sign!"], q: "Why did Robert Recorde draw two lines?", opts: ["Two lines the same length mean 'equal'", "He was drawing a road", "He spilled his ink"], a: 0 },
+  mult: { pic: "🌱🌱🌱🌱🌱🌱 ×5 rows", title: "Why multiply?", lines: ["Farmers planted crops in neat rows. Five rows of six plants is a lot to count one by one!", "So people learned to multiply: 5 rows of 6 is 30.", "About 4,000 years ago, people in Babylon wrote times tables on clay tablets to help them."], q: "What did people in Babylon write times tables on?", opts: ["Clay tablets", "Paper towels", "Tablets with screens"], a: 0 },
+  div: { pic: "🍞🍞🍞 ÷ 👷👷👷", title: "Sharing bread fairly", lines: ["In ancient Egypt, workers were often paid in loaves of bread.", "Scribes, the people who could read and write, had to share the loaves out fairly.", "Dividing makes sure everyone gets the same fair share."], q: "Why did Egyptian scribes divide?", opts: ["To share bread fairly", "To paint pictures", "To build boats faster"], a: 0 },
+  frac: { pic: "🍞 ½ ¼ 📜", title: "Fractions from Egypt", lines: ["An Egyptian scroll called the Rhind Papyrus is about 3,500 years old.", "It has problems like sharing 9 loaves of bread among 10 people.", "Nobody gets a whole loaf, so you need fractions: parts of a whole."], q: "When do you need fractions?", opts: ["When you share something into parts", "Only at bedtime", "Never"], a: 0 },
+  time: { pic: "☀️ 🕰️ 🚂", title: "Why tell time?", lines: ["Long ago, people told time by the sun's shadow on a sundial.", "Later, clocks with gears let a whole town keep the same time.", "When trains came, everyone needed the same time, so trains would not miss each other."], q: "What did people use before clocks?", opts: ["The sun's shadow on a sundial", "A cell phone", "A TV"], a: 0 },
+  cal: { pic: "🌙 🌱 📅", title: "Why a calendar?", lines: ["Early farmers watched the moon and the seasons to know when to plant.", "A month is about how long the moon takes to go from full moon to full moon again.", "Calendars tell us when to plant, when to celebrate and when to rest."], q: "What helped early farmers know when to plant?", opts: ["Watching the moon and seasons", "Asking a robot", "Flipping a coin"], a: 0 },
+  money: { pic: "🐟 ⇄ 🏺   🪙", title: "Why coins?", lines: ["Before coins, people traded things, like a basket of fish for a pot. That was tricky!", "What if the potter did not want fish?", "About 2,600 years ago, in a land called Lydia, people made some of the first coins. Money made trading easy."], q: "Why were coins easier than trading fish?", opts: ["Everyone would take coins", "Coins smell nice", "Fish are heavy"], a: 0 },
+  measure: { pic: "💪 cubit  🦶 foot  📏", title: "Why rulers?", lines: ["In ancient Egypt, a 'cubit' was the length of an arm, from the elbow to the fingertip.", "A 'foot' was measured with a real foot! But everyone's arms and feet are different sizes.", "So people agreed on the same rulers. Now a foot is the same everywhere."], q: "Why did people make standard rulers?", opts: ["Everyone's feet are different sizes", "Feet are too stinky", "Rulers are fun to eat"], a: 0 },
+  weigh: { pic: "⚖️ 🧂 🪨", title: "Fair weighing", lines: ["Long ago, merchants sold spices, grain and gold by weight.", "They used a balance scale, with stones of a known weight on one side.", "When the scale was level, both sides were equal, so nobody was cheated."], q: "What does a level balance scale tell you?", opts: ["Both sides weigh the same", "It is broken", "It is lunchtime"], a: 0 },
+  shape: { pic: "🌊 🔺⬛ 🪢", title: "Earth measuring", lines: ["Every year the Nile River in Egypt flooded and washed away the lines between farms.", "'Rope-stretchers' used knotted ropes and shapes to mark the fields again.", "The word geometry means 'earth measuring'. Shapes helped every farmer get his land back."], q: "What does the word geometry mean?", opts: ["Earth measuring", "Very tall", "A kind of dinosaur"], a: 0 },
+  area: { pic: "🌾 ▭ 🪵", title: "Fences and fields", lines: ["Farmers needed to know two things about a field.", "How much fence goes all the way around it: that is the perimeter.", "How much seed it takes to cover it: that is the area. Both saved them money and work."], q: "The fence around a field is its…", opts: ["Perimeter", "Area", "Weather"], a: 0 },
+  data: { pic: "📊 🏥 🕯️", title: "A chart that saved lives", lines: ["In the 1850s, a nurse named Florence Nightingale cared for soldiers in a war.", "She noticed more soldiers got sick from dirty hospitals than from the fighting.", "She drew charts to show it. Leaders saw her charts and cleaned up hospitals. Charts can change the world!"], q: "How did Florence Nightingale help?", opts: ["She drew charts that made hospitals cleaner", "She built a rocket", "She invented pizza"], a: 0 },
+  pattern: { pic: "🐇 1 1 2 3 5 8 🌻", title: "A pattern in nature", lines: ["In 1202, an Italian man called Fibonacci wrote about a puzzle with rabbits.", "The answer made a pattern: 1, 1, 2, 3, 5, 8. Each number is the two before it added together.", "The same pattern shows up in pinecones and sunflowers. Patterns help us understand the world."], q: "In 1, 1, 2, 3, 5, 8, what comes next?", opts: ["13", "9", "10"], a: 0 },
+  symm: { pic: "🕌 ✦ 🧶", title: "Beautiful patterns", lines: ["Weavers, potters and tile makers all over the world used symmetry to make beautiful things.", "In Spain, a palace called the Alhambra is covered in tiles with mirror-image patterns.", "Symmetry means one half matches the other half, like a reflection."], q: "Symmetry means…", opts: ["One half matches the other half", "Everything is round", "It is very loud"], a: 0 },
+  neg: { pic: "🟥 🟫 🇨🇳", title: "Numbers below zero", lines: ["More than 2,000 years ago, Chinese mathematicians counted with little rods.", "Red rods meant money you had. Black rods meant money you owed.", "That is the idea of negative numbers: amounts less than zero, like owing or very cold weather."], q: "What did black rods stand for?", opts: ["Money you owed", "Money you found", "Pizza slices"], a: 0 },
+  dec: { pic: "📘 1585 · 0.1", title: "Decimals for everyone", lines: ["In 1585, Simon Stevin, from what is now Belgium, wrote a little book about decimals.", "He showed how splitting things into tenths and hundredths makes money and measuring easy.", "That is why we write $2.50 and 1.5 meters today."], q: "Decimals help us split things into…", opts: ["Tenths and hundredths", "Colors", "Animals"], a: 0 },
+  alg: { pic: "📗 🌙 Baghdad  x = ?", title: "Finding the missing number", lines: ["About 1,200 years ago in Baghdad, a scholar named al-Khwarizmi wrote a book on finding missing numbers.", "People used his ideas to share land and money fairly.", "The word 'algebra' comes from the title of his book!"], q: "The word algebra comes from…", opts: ["al-Khwarizmi's book", "A song", "A sandwich"], a: 0 },
+  pct: { pic: "💯 🇮🇹 %", title: "Out of a hundred", lines: ["Merchants in Italy long ago figured costs 'per cento': for every hundred.", "That is where the word percent comes from.", "Percents help us compare things fairly, like sales and test scores."], q: "Percent means…", opts: ["For every hundred", "For every cat", "Very fast"], a: 0 },
+  ratio: { pic: "🎵 🪕 2:1", title: "Music and ratios", lines: ["The ancient Greeks found that two strings sound nice together when their lengths make a simple ratio.", "A string half as long sings the same note, only higher. That is a ratio of 2 to 1.", "Ratios compare two amounts. Bakers, builders and musicians all use them."], q: "A ratio compares…", opts: ["Two amounts", "Two colors", "Two days"], a: 0 },
+  prime: { pic: "🔢 ✗ ✗ 2 3 5 7", title: "Sifting for primes", lines: ["About 2,200 years ago, a Greek thinker named Eratosthenes wanted to find prime numbers.", "He crossed out every number that is a multiple of another, like sifting sand.", "The numbers left over were the primes. Today primes help keep secret messages safe online."], q: "Today, prime numbers help…", opts: ["Keep messages safe online", "Bake cookies", "Grow grass"], a: 0 },
+  power: { pic: "🏖️ 10 × 10 × 10…", title: "Counting grains of sand", lines: ["Over 2,000 years ago, Archimedes wondered how many grains of sand would fill the whole universe.", "The number was too big to write the usual way.", "So he counted using powers of ten. That idea helps us write huge numbers today."], q: "Archimedes used powers of ten to count…", opts: ["Grains of sand", "His socks", "Birds"], a: 0 },
+  coord: { pic: "🪰 ▦ (3, 2)", title: "A fly on the ceiling", lines: ["In the 1600s, a French thinker named René Descartes made a grid of numbers to show where points are.", "A famous story says he got the idea watching a fly crawl on his ceiling.", "Today the same grid is used for maps, video games and finding places."], q: "A number grid helps us show…", opts: ["Where things are", "How things taste", "What time it is"], a: 0 },
+  volume: { pic: "🛁 💧 👑", title: "How much space?", lines: ["A famous story says Archimedes stepped into his bath and saw the water rise.", "He realized the water moved by the same amount of space he took up.", "That is volume: how much space something fills. It helped him test a king's crown!"], q: "Volume is…", opts: ["How much space something fills", "How loud a song is", "How hot it is"], a: 0 },
+  temp: { pic: "🌡️ 1714 ❄️☀️", title: "Measuring hot and cold", lines: ["In 1714, Daniel Fahrenheit made a thermometer using mercury in a glass tube.", "For the first time, people everywhere could measure hot and cold the same way.", "Doctors use thermometers to check for fevers, and farmers use them to protect their crops."], q: "A thermometer measures…", opts: ["How hot or cold it is", "How long a road is", "How heavy a dog is"], a: 0 },
+  stats: { pic: "🌾📊 ⚖️", title: "The middle and the average", lines: ["Long ago, rulers wanted to know how much grain a typical farm grew.", "Some farms grew a lot, some a little. So they found the average: the fair middle amount.", "Averages help us understand a whole group with just one number."], q: "An average helps us…", opts: ["Understand a whole group with one number", "Paint a fence", "Sing faster"], a: 0 }
+};
+/* Which story goes with which skill (first match wins). */
+const WHY_MAP = [
+  [/^f\.jp|flumul|3\.mult|4\.compare/, "mult"], [/tentimes/, "place"], [/turnaround|twostep/, "trade"], [/tunits/, "time"], [/k\.compare|compnum/, "count"], [/order3/, "measure"], [/logic/, "pattern"],
+  [/k\.tally|2\.tally/, "tally"], [/1\.equal|k\.balance|3\.balance/, "equal"], [/zero|1\.zero/, "zero"],
+  [/fib|pat|square|hundredpat|riddle|magic|code/, "pattern"], [/symm|transform|lines|k\.sort/, "symm"],
+  [/coord/, "coord"], [/neg|absval/, "neg"], [/percent|smartbuy/, "pct"], [/ratio|unitrate/, "ratio"],
+  [/factor|gcf|prime|evenodd/, "prime"], [/expon|powers10/, "power"], [/equat|expr|wordeq|missing|chunkeq|order$/, "alg"],
+  [/dec/, "dec"], [/frac|halves|thirds|mixed|fracset/, "frac"], [/volume/, "volume"], [/thermo/, "temp"],
+  [/stats|median/, "stats"], [/data|bar$|lineplot|venn|tallychart/, "data"], [/area|perim|rowscols/, "area"],
+  [/shape|angles|compose|flatsolid|position|leftright/, "shape"], [/weight|balance|liters|kitchen/, "weigh"],
+  [/length|units|measure|mwords|nonstd|lendiff|convert/, "measure"], [/calendar|monthdays|weekcount/, "cal"],
+  [/time|clock|hours|minutes|elapsed|tunits|twords|ampm/, "time"], [/coin|money|dollar|bills|shop|change|paybill|budget/, "money"],
+  [/div|chunkdiv|wordrem/, "div"], [/mult|arrays|groups|jp|skip|dozen|zeroone|tentimes|compare$|3\.numpat|factfam/, "mult"],
+  [/place|abacus|teens|tens|expanded|thousands|round|plus10|plus100|subtens|addtens|numline|compare/, "place"],
+  [/count|cwords|write|dice|numeral|howmany|next|before|ordinal|jar|quick|hop/, "count"],
+  [/add|sub|bonds|make10|ways|parts|split|bars|word|known|doubles|related|turnaround|flu|facts|within|zeros|vadd/, "trade"]
+];
+function whyFor(id) { for (const [re, w] of WHY_MAP) if (re.test(id)) return w; return null; }
+function whyDue(k, w) { const t = (k.why || {})[w]; return w && WHY[w] && !(t && Date.now() - t < 21 * 864e5); }
 function lsBegin(id) {
   const s = SK[id], ex = lsGen(id, []);
   app.lessonEx = ex;
   app.ls = { id, phase: "intro", learn: lsSplit(s.learn), i: 0, ex, steps: ex.lsSteps, j: 0, seen: [ex.q], cur: null, together: 0, total: 0, calm: pick(LS_CALM) };
   if (!app.ls.learn.length) app.ls.phase = "watch";
+  try { const k = kidOf(), w = whyFor(id); if (!app.fromSheet && whyDue(k, w)) { app.ls.why = w; app.ls.after = app.ls.phase; app.ls.phase = "why"; app.ls.wl = 0; app.ls.wpick = null; } } catch (e) {}
   render(); lsSayStep();
 }
 function lsSayStep() {
   const L = app.ls, k = kidOf(); if (!L || !k.readAloud) return;
+  if (L.phase === "why") { const W = WHY[L.why]; speak(L.wpick != null ? (L.wpick === W.a ? "Yes! " : "Good try. The answer is: ") + W.opts[W.a] + ". Now let's learn how." : (L.wl === 0 ? W.title + ". " : "") + W.lines[L.wl] + (L.wl >= W.lines.length - 1 ? " " + W.q : "")); return; }
   if (L.phase === "intro") speak((L.i === 0 ? L.calm + " " : "") + L.learn[L.i]);
   else if (L.phase === "watch") speak(L.j === 0 ? `Watch me. I'll go slowly. ${L.ex.say || L.ex.q}` : L.j <= L.steps.length ? L.steps[L.j - 1].t : `So the answer is ${L.ex.ans}.`);
   else if (L.cur) speak((L.phase === "you" ? "Your turn. Try this one by yourself. " : "Let's do one together. ") + (L.cur.p.say || L.cur.p.q));
@@ -4845,7 +4902,14 @@ function renderLesson() {
   const tag = app.fromSheet ? "📝 From your worksheet: let's look again" : st && st.relearn ? "Let's look again, slowly" : "New on the trail";
   const spk = canSpeak() ? `<button class="btn alt" data-act="ls-say">🔊 Read it to me</button>` : "";
   let body = "";
-  if (L.phase === "intro") {
+  if (L.phase === "why") {
+    const W = WHY[L.why], all = L.wl >= W.lines.length - 1, order = L.wo || (L.wo = W.opts.map((_, i) => i).sort(() => Math.random() - .5));
+    body = `<div class="why-card"><div class="why-tag">📜 The why · a story from history</div><h3 style="margin:.2em 0">${esc(W.title)}</h3><div class="why-pic" aria-hidden="true">${W.pic}</div>
+      <div class="ls-talk">${gmBuddy(L.wpick === W.a ? "happy" : "idle", 60)}<div class="ls-lines">${W.lines.slice(0, Math.min(L.wl + 1, W.lines.length)).map((t, n) => `<p class="ls-line${n === L.wl ? " pop" : ""}">${esc(t)}</p>`).join("")}</div></div>
+      ${all ? `<p class="qtext" style="font-size:1.15rem">🤔 ${esc(W.q)}</p><div class="why-opts">${order.map(i => `<button class="btn ${L.wpick == null ? "alt" : i === W.a ? "" : "ghost"}" ${L.wpick != null ? "disabled" : ""} data-act="why-pick" data-v="${i}">${L.wpick != null && i === W.a ? "✓ " : ""}${esc(W.opts[i])}</button>`).join("")}</div>
+        ${L.wpick != null ? `<p class="ls-line pop">${L.wpick === W.a ? "Yes! You got it. 🌟" : `Good try! It's: <b>${esc(W.opts[W.a])}</b>.`} That's <b>why</b> people needed this. Now let's learn <b>how</b>.</p>` : ""}` : ""}</div>
+      <div class="row" style="justify-content:flex-start">${spk}${!all ? `<button class="btn" data-act="why-next">Next ▶</button>` : L.wpick != null ? `<button class="btn" data-act="why-go">Now show me how ▶</button>` : ""}${L.wpick == null ? `<button class="btn ghost" data-act="why-go" style="margin-left:auto">Skip story</button>` : ""}</div>`;
+  } else if (L.phase === "intro") {
     body = `<div class="ls-talk">${gmBuddy("idle", 72)}<div class="ls-lines">${L.i === 0 ? `<p class="ls-line">${esc(L.calm)}</p>` : ""}${L.learn.slice(0, L.i + 1).map((t, n) => `<p class="ls-line${n === L.i ? " pop" : ""}">${esc(t)}</p>`).join("")}</div></div>
       <div class="row" style="justify-content:flex-start">${L.i ? `<button class="btn alt" data-act="ls-back">◀ Back</button>` : ""}${spk}<button class="btn" data-act="ls-next">${L.i + 1 < L.learn.length ? "Next ▶" : "Show me how ▶"}</button></div>`;
   } else if (L.phase === "watch") {
@@ -4902,11 +4966,15 @@ function lsHandle(b) {
   const L = app.ls; if (!L) return false;
   const act = b.dataset.act, k = kidOf();
   if (act === "ls-say") {
-    if (L.phase === "intro") speak(L.learn.slice(0, L.i + 1).join(" "));
+    if (L.phase === "why") { const W = WHY[L.why]; speak(W.title + ". " + W.lines.slice(0, L.wl + 1).join(" ") + (L.wl >= W.lines.length - 1 ? " " + W.q + " " + W.opts.join(", or ") : "")); }
+    else if (L.phase === "intro") speak(L.learn.slice(0, L.i + 1).join(" "));
     else if (L.phase === "watch") speak(`${L.ex.say || L.ex.q} ${L.steps.slice(0, L.j).map(x => x.t).join(" ")}${L.j > L.steps.length ? ` The answer is ${L.ex.ans}.` : ""}`);
     else { const C = L.cur; speak(`${C.coach ? C.coach + " " : ""}${C.p.say || C.p.q} ${C.p.lsSteps.slice(0, lsHintN(C)).map(x => x.t).join(" ")}`); }
     return true;
   }
+  if (act === "why-next") { L.wl++; render(); lsSayStep(); return true; }
+  if (act === "why-pick") { const W = WHY[L.why]; if (L.wpick == null) { L.wpick = +b.dataset.v; try { if (L.wpick === W.a && typeof addCoins === "function") 0; } catch (e) {} } render(); lsSayStep(); return true; }
+  if (act === "why-go") { (k.why = k.why || {})[L.why] = Date.now(); L.phase = L.after || "intro"; save(k); stopSpeak(); render(); lsSayStep(); return true; }
   if (act === "ls-next") {
     if (L.phase === "intro") { if (L.i + 1 < L.learn.length) L.i++; else { L.phase = "watch"; L.j = 0; } render(); lsSayStep(); return true; }
     if (L.phase === "watch") { if (L.j <= L.steps.length) { L.j++; render(); lsSayStep(); } else lsNewTry("together"); return true; }
@@ -5713,7 +5781,7 @@ $app.addEventListener("click", e => {
   if (b.dataset.act.startsWith("gm-") && gmHandle(b)) return;
   if (b.dataset.act.startsWith("pz-") && pzHandle(b)) return;
   if (b.dataset.act.startsWith("rw-") && rwHandle(b)) return;
-  if (b.dataset.act.startsWith("ls-") && lsHandle(b)) return;
+  if ((b.dataset.act.startsWith("ls-") || b.dataset.act.startsWith("why-")) && lsHandle(b)) return;
   if (b.dataset.act.startsWith("fx-") && fxHandle(b)) return;
   const act = b.dataset.act, k = app.cur ? kidOf() : null;
   app.auto = false;
