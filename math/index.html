@@ -2808,7 +2808,11 @@ function jpExplain(a, b) { return jpSteps(a, b).map(s => s.t).join(" "); }
 
 function makeProblem(kid, id, review, lastQ) {
   const lvl = review ? 2 : levelFor(kid, id);
-  let prob, g = 0; do { prob = SK[id].gen(lvl, kid); } while (prob.q === lastQ && g++ < 10);
+  /* No repeats in one sitting: remember each question asked this session and try hard for a fresh one. */
+  const ss = app.sess ? (app.sess.seenQ || (app.sess.seenQ = new Set())) : null, sig = p => id + "¦" + p.q + "¦" + (p.ans != null ? p.ans : p.a);
+  let prob, first = null, g = 0; do { prob = SK[id].gen(lvl, kid); if (!first) first = prob; } while ((prob.q === lastQ || (ss && ss.has(sig(prob)))) && g++ < (ss ? 30 : 10));
+  if (prob.q === lastQ && first.q !== lastQ) prob = first;
+  if (ss) ss.add(sig(prob));
   prob.skill = id; prob.level = lvl; prob.review = review; return addVis(prob, id, lvl);
 }
 

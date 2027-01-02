@@ -2936,6 +2936,73 @@ function wotdFor(k){ const bands=WOTD_BANDS[k.grade]||["1","2"]; const list=BIGW
   const seen=new Set(); const uniq=list.filter(x=>!seen.has(x.w)&&seen.add(x.w)); const today=new Date().toDateString();
   if(!k.wotd||k.wotd.d!==today){ const i=k.wotd?((k.wotd.i||0)+1)%uniq.length:0; k.wotd={d:today,i,shown:false}; }
   return uniq[k.wotd.i%uniq.length]; }
+/* ===== 📕 Dictionary detective (grade 2 and up): look the word up in YOUR paper dictionary, then tap the meaning that matches.
+   Definitions here are our own simple wording. g = lowest grade. */
+const DICT=[
+ {w:"gentle",d:"kind and soft, not rough",g:2},{w:"enormous",d:"very, very big",g:2},{w:"shiver",d:"to shake because you are cold or scared",g:2},
+ {w:"harvest",d:"to gather crops when they are ripe",g:2},{w:"burrow",d:"a hole in the ground that an animal digs to live in",g:2},
+ {w:"puddle",d:"a small pool of water on the ground",g:2},{w:"whisper",d:"to speak very softly",g:2},{w:"gather",d:"to bring things together into one place",g:2},
+ {w:"nibble",d:"to eat with small, quick bites",g:2},{w:"brave",d:"not afraid to do something hard or scary",g:2},{w:"crumb",d:"a tiny piece of bread or cake",g:2},
+ {w:"journey",d:"a trip from one place to another",g:2},{w:"meadow",d:"a field of grass and wildflowers",g:2},{w:"pebble",d:"a small, smooth stone",g:2},
+ {w:"giggle",d:"to laugh in a silly, high way",g:2},{w:"wobble",d:"to move unsteadily from side to side",g:2},{w:"hatch",d:"to break out of an egg",g:2},
+ {w:"tidy",d:"neat, with things put where they belong",g:2},{w:"hollow",d:"empty inside",g:2},{w:"shelter",d:"a place that keeps you safe from weather or danger",g:2},
+ {w:"glisten",d:"to shine with a wet, sparkly look",g:3},{w:"cautious",d:"careful to stay away from danger",g:3},{w:"flutter",d:"to move wings or flap quickly and lightly",g:3},
+ {w:"migrate",d:"to move to another place when the seasons change",g:3},{w:"orchard",d:"a place where fruit trees are grown",g:3},{w:"stubborn",d:"not willing to change your mind",g:3},
+ {w:"timid",d:"shy and easily scared",g:3},{w:"predator",d:"an animal that hunts other animals for food",g:3},{w:"gust",d:"a sudden, strong rush of wind",g:3},
+ {w:"harbor",d:"a safe place by the shore where boats stay",g:3},{w:"ancient",d:"very, very old; from long ago",g:3},{w:"astonish",d:"to surprise someone very much",g:3},
+ {w:"compass",d:"a tool with a needle that points north",g:3},{w:"fragile",d:"easy to break",g:3},{w:"glacier",d:"a huge, slow-moving sheet of ice",g:3},
+ {w:"remedy",d:"something that cures or helps fix a problem",g:3},{w:"summit",d:"the very top of a mountain",g:3},{w:"trudge",d:"to walk slowly with heavy steps",g:3},
+ {w:"vast",d:"very large in size or amount",g:3},{w:"weary",d:"very tired",g:3},
+ {w:"abundant",d:"more than enough; plenty",g:4},{w:"reluctant",d:"not wanting to do something",g:4},{w:"frigid",d:"extremely cold",g:4},
+ {w:"persevere",d:"to keep trying even when it is hard",g:4},{w:"drought",d:"a long time with little or no rain",g:4},{w:"exhausted",d:"completely worn out",g:4},
+ {w:"humble",d:"not thinking you are better than others",g:4},{w:"investigate",d:"to look into something carefully to find out the facts",g:4},
+ {w:"nocturnal",d:"active at night instead of during the day",g:4},{w:"peculiar",d:"strange or unusual",g:4},{w:"scarce",d:"hard to find; not enough",g:4},
+ {w:"tranquil",d:"calm and peaceful",g:4},{w:"vivid",d:"bright, strong and clear",g:4},{w:"eager",d:"wanting very much to do something",g:4},
+ {w:"elaborate",d:"having many careful details",g:5},{w:"diligent",d:"hard-working and careful",g:5},{w:"inevitable",d:"sure to happen; cannot be stopped",g:5},
+ {w:"meticulous",d:"paying very careful attention to every detail",g:5},{w:"obsolete",d:"no longer used because something newer replaced it",g:5},
+ {w:"resilient",d:"able to bounce back after something hard",g:5},{w:"skeptical",d:"doubting that something is true",g:5},{w:"vigilant",d:"watching carefully for danger",g:5},
+ {w:"ambiguous",d:"having more than one possible meaning",g:6},{w:"benevolent",d:"kind and wanting to do good",g:6},{w:"candid",d:"honest and direct",g:6},
+ {w:"frugal",d:"careful not to waste money",g:6},{w:"lethargic",d:"slow and without energy",g:6},{w:"prudent",d:"wise and careful about the future",g:6}
+];
+function dictGrade(k){ const g=k.grade==="K"?0:parseInt(k.grade,10)||0; return g; }
+function dictOn(k){ return dictGrade(k)>=2; }
+function dictFor(k){ const G=dictGrade(k), list=DICT.filter(x=>x.g<=G&&x.g>=Math.max(2,G-1)); const today=new Date().toDateString();
+  if(!k.dict||k.dict.d!==today){ const i=k.dict?((k.dict.i||0)+1):0; k.dict={d:today,i,done:false,tries:0,wrong:[]}; }
+  return list[k.dict.i%list.length]; }
+function dictChoices(k,w){ const G=dictGrade(k); let h=0; for(const c of w.w+k.dict.d) h=(h*31+c.charCodeAt(0))>>>0;
+  const others=DICT.filter(x=>x.w!==w.w&&Math.abs(x.g-w.g)<=1); const a=others[h%others.length], b=others[(h>>5)%others.length]!==a?others[(h>>5)%others.length]:others[(h+7)%others.length];
+  const c=[w.d,a.d,b.d]; const o=[[0,1,2],[1,0,2],[2,1,0],[1,2,0],[0,2,1],[2,0,1]][h%6]; return o.map(i=>c[i]); }
+/* Where the word's first letter sits in the book: front, middle or back. */
+function dictWhere(w){ const c=w.w[0].toLowerCase(); return c<="g"?"front":c<="q"?"middle":"back"; }
+function dictBookSVG(w){ const c=w.w[0].toUpperCase(), pos=(c.charCodeAt(0)-65)/25;
+  return `<svg viewBox="0 0 320 150" width="100%" style="max-width:360px" role="img" aria-label="Open your paper dictionary">
+    <rect x="70" y="8" width="180" height="120" rx="10" fill="#1aa3d9"/><rect x="78" y="14" width="164" height="108" rx="8" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>
+    <circle cx="160" cy="68" r="46" fill="#fff"/><text x="160" y="60" text-anchor="middle" font-size="15" font-weight="700" fill="#1a1a1a" font-family="Georgia,serif">My</text>
+    <text x="160" y="80" text-anchor="middle" font-size="17" font-weight="700" fill="#1a7fc0" font-family="Georgia,serif">Dictionary</text><text x="160" y="98" text-anchor="middle" font-size="20">📖</text>
+    <rect x="66" y="8" width="10" height="120" rx="3" fill="#137aa8"/>
+    <line x1="30" y1="140" x2="290" y2="140" stroke="#999" stroke-width="3" stroke-linecap="round"/>
+    <text x="30" y="135" font-size="11" fill="#666">A</text><text x="284" y="135" font-size="11" fill="#666">Z</text>
+    <circle cx="${30+pos*260}" cy="140" r="8" fill="#e8a400"/><text x="${30+pos*260}" y="144" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${c}</text></svg>`; }
+function dictView(k,go){ const w=dictFor(k); saveKid(k); stopSay(); const ch=dictChoices(k,w), D=k.dict, where=dictWhere(w), L=w.w[0].toUpperCase();
+  window.__dictGo=go;
+  app.innerHTML=header()+`<div class="card" style="text-align:center"><div class="small muted">📕 Dictionary detective</div>
+    <p style="font-size:1.15rem;margin:6px 0"><b>Get your dictionary!</b> Look up this word:</p>
+    <h1 style="font-size:2.8rem;margin:2px 0;letter-spacing:.02em">${esc(w.w)}</h1>
+    ${dictBookSVG(w)}
+    <div style="display:grid;gap:6px;text-align:left;max-width:460px;margin:8px auto">
+      <div class="small" style="font-size:1rem">1️⃣ It starts with <b>${L}</b>. ${L} words are near the <b>${where}</b> of your dictionary.</div>
+      <div class="small" style="font-size:1rem">2️⃣ Look at the <b>guide words</b> at the top of each page. Find the page where <b>${esc(w.w)}</b> fits between them.</div>
+      <div class="small" style="font-size:1rem">3️⃣ Read what it means. Then tap the meaning below that matches your dictionary.</div></div>
+    ${D.done?`<p style="font-size:1.2rem">✅ <b>${esc(w.w)}</b> means <b>${esc(w.d)}</b>. Great detective work!</p><button class="btn" onclick="__dictGo()">Keep going ▶</button>`:
+    `<div style="display:grid;gap:8px;max-width:460px;margin:8px auto">${ch.map(t=>`<button class="btn ${D.wrong.includes(t)?"ghost":"alt"}" ${D.wrong.includes(t)?"disabled":""} style="text-align:left;white-space:normal" onclick="dictPick(this.dataset.t)" data-t="${esc(t)}">${D.wrong.includes(t)?"✗ ":""}${esc(t)}</button>`).join("")}</div>
+    ${D.wrong.length?`<p class="small">Not that one. Look again in your dictionary: read the meaning next to <b>${esc(w.w)}</b>. 🔍</p>`:""}
+    <div class="row" style="justify-content:center"><button class="minib" onclick="say('Look up the word ${esc(w.w)} in your dictionary. It starts with ${L}, near the ${where} of the book.')">🔊 Hear it</button><button class="minib" onclick="dictSkip()">No dictionary today</button></div>`}</div>`;
+  if(!D.done&&!D.wrong.length) say(`Dictionary detective! Get your dictionary and look up the word ${w.w}. It starts with ${L}, near the ${where} of the book.`); }
+function dictPick(t){ const k=kid(); if(!k) return; const w=dictFor(k), D=k.dict; if(D.done) return; D.tries++;
+  if(t===w.d){ D.done=true; const c=D.wrong.length?1:3; try{ ELT.addCoins(k.id,c,"dictionary"); }catch(e){} try{ reportRow(k,"📕 Dictionary detective",{what:`${w.w}: ${w.d}`,notes:D.wrong.length?`Found it on try ${D.tries}`:"Right the first time"}); }catch(e){} try{ toast(`🎉 +${c} coins, dictionary detective!`); }catch(e){} say(`Yes! ${w.w} means ${w.d}.`); }
+  else { D.wrong.push(t); say("Not that one. Look again in your dictionary."); }
+  saveKid(k); dictView(k,window.__dictGo); }
+function dictSkip(){ const k=kid(); if(!k) return; k.dict.done=true; k.dict.skipped=true; saveKid(k); try{ reportRow(k,"📕 Dictionary detective skipped",{notes:"No dictionary today"}); }catch(e){} (window.__dictGo||beginSession)(); }
 function wotdSay(w){ return `Word of the day: ${w.w}. ${w.w} means ${w.mean}. ${w.ex.replace("___",w.w)}`; }
 function wotdView(k,go){ const w=wotdFor(k); k.wotd.shown=true; saveKid(k); stopSay(); try{ reportRow(k,"🌟 Word of the day",{what:`${w.w}: ${w.mean}`,notes:w.book?"From "+w.book:""}); }catch(e){}
   app.innerHTML=header()+`<div class="card" style="text-align:center"><div class="small muted">Word of the Day</div>
@@ -3015,13 +3082,18 @@ function gpcStatus(h){ if(!h||!h.length) return "new"; const l3=h.slice(-3); if(
 const GSTAT={new:"Not yet",learning:"Learning",accurate:"Accurate",fluent:"Fluent"};
 function guessOf(it){ return it.type==="spell"||it.type==="dict"?0.02:it.type==="order"?0.17:it.choices?1/it.choices.length:0.05; }
 /* Quick check: never the same question twice. Each question's wording, word and answer choices are remembered for that check. */
+/* Same question = same prompt, word and answer (the wrong choices do not matter). */
+function sSig(it){ if(!it) return ""; return [it.skill||"",it.prompt||it.q||"",it.word||"",it.speak||"",it.answer||it.a||""].join("¦").toLowerCase(); }
 function qSig(it){ if(!it) return ""; const ch=(it.choices||it.opts||[]).map(c=>typeof c==="object"?(c.t||c.text||c.w||c.label||JSON.stringify(c)):c).sort().join("|");
   return [it.prompt||it.q||"",it.word||"",it.speak||"",it.answer||it.a||"",ch].join("¦"); }
 function placeSeen(kid){ const key=(A.P?"P":"U")+":"+((kid.ufPlace&&kid.ufPlace.started)||""); if(!A.qSeen||A.qSeenKey!==key){ A.qSeen=new Set(kid._qSeen&&kid._qSeen.key===key?kid._qSeen.list:[]); A.qSeenKey=key; } return A.qSeen; }
 function makeProblem(kid,id,review,place,full){ GATE_K=kid; const S0=SK[id]; const lvl=place||review||full?2:levelFor(kid,id); let it=null, g=0;
   const inCheck=!!place||!!(kid.ufPlace&&!kid.ufPlace.done), seen=inCheck?placeSeen(kid):null;
-  while(g++<(inCheck?25:5)){ let x=null; try{ x=S0.gen(lvl,kid); }catch(e){ console.warn(id,e); } if(!x) continue; if(!seen||!seen.has(qSig(x))){ it=x; break; } if(!it) it=x; }
+  /* No repeats in one sitting: remember every question asked this session and try hard for a fresh one. */
+  const ss=!inCheck&&A.sess?(A.sess.seenQ||(A.sess.seenQ=new Set())):null;
+  while(g++<(inCheck?25:ss?30:5)){ let x=null; try{ x=S0.gen(lvl,kid); }catch(e){ console.warn(id,e); } if(!x) continue; const sg=qSig(x), s2=sSig(x); if((!seen||!seen.has(sg))&&(!ss||!ss.has(s2))){ it=x; break; } if(!it) it=x; }
   if(seen&&it){ seen.add(qSig(it)); kid._qSeen={key:A.qSeenKey,list:[...seen].slice(-300)}; }
+  if(ss&&it) ss.add(sSig(it));
   if(!it) it=makeItem("R2.Ka","K"); it.skill=id; it.level=lvl; it.review=review; it.full=!!full; it.place=!!place; if((S0.comp && lvl===0) || (LANG_D.includes(S0.d) && !S0.lvl)) it.forceRA=true; return it; }
 /* ===== Quick Fix: anything missed gets a short lesson right away (teach it → see it → try it twice),
    then comes back later this session, tomorrow, and in 3 days so it sticks. ===== */
@@ -3567,7 +3639,7 @@ function onTrail(){ try{ return !!(DAY_RR&&rerender===DAY_RR&&!A.sess&&app.query
 function dayRefresh(){ if(onTrail()&&!document.hidden) DAY_RR(); }
 addEventListener("storage",e=>{ if((e.key||"")==="echoledge-done") dayRefresh(); }); addEventListener("focus",dayRefresh); document.addEventListener("visibilitychange",dayRefresh);
 const readDoneToday = k => (typeof ufOn==="function"&&ufOn(k))?(ufMs(k)>=UF_DAY_MS||ufTotal(k)>=UF_LIMIT_MS||doneToday(k)):doneToday(k);
-function dayRead(){ const k=kid(); if(!k) return; stopSay(); wotdFor(k); if(!k.wotd.shown) return wotdView(k,()=>beginSession()); beginSession(); }
+function dayRead(){ const k=kid(); if(!k) return; stopSay(); wotdFor(k); const next=()=>{ const kk=kid(); if(kk&&dictOn(kk)){ dictFor(kk); if(!kk.dict.done) return dictView(kk,()=>beginSession()); } beginSession(); }; if(!k.wotd.shown) return wotdView(k,next); next(); }
 function dayOpen(which){ const k=kid(); if(!k) return; const D=day3(k); D[which]=true; saveKid(k); try{ reportRow(k,which==="math"?"🔢 Opened Number Trail":"🌎 Opened World Explorer",{notes:"Its scores are kept in that app"}); }catch(e){} const u=(which==="math"?NT_URL:GEO_URL)+(window.RT_SITE?"?kid="+encodeURIComponent(k.name)+"&id="+encodeURIComponent(k.id)+"&grade="+encodeURIComponent(k.grade||"K"):""); trailGo(u); }
 /* Coming back with the browser's Back button (or switching back to this tab): the page can be the old copy from before Number Trail, still showing Reading as locked. Redraw the trail so finished steps unlock. */
 function trailRefresh(){ try{ document.querySelectorAll(".trailOpening").forEach(x=>x.remove()); if(S.cur&&onTrail()) dayView(S.cur); }catch(e){} }
